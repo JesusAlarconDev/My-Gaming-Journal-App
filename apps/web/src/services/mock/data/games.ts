@@ -4,6 +4,7 @@ export const MOCK_GAMES: Game[] = [
   {
     id: 'game-stardew',
     title: 'Stardew Valley',
+    coverUrl: '/mock/covers/stardew.svg',
     platforms: ['PC', 'Switch'],
     genres: ['Simulación', 'RPG'],
     releaseYear: 2016,
@@ -13,6 +14,7 @@ export const MOCK_GAMES: Game[] = [
   {
     id: 'game-zelda-botw',
     title: 'The Legend of Zelda: Breath of the Wild',
+    coverUrl: '/mock/covers/zelda.svg',
     platforms: ['Switch'],
     genres: ['Aventura', 'Mundo abierto'],
     releaseYear: 2017,
@@ -21,6 +23,7 @@ export const MOCK_GAMES: Game[] = [
   {
     id: 'game-hades',
     title: 'Hades',
+    coverUrl: '/mock/covers/hades.svg',
     platforms: ['PC', 'Switch', 'PS5'],
     genres: ['Roguelike', 'Acción'],
     releaseYear: 2020,
@@ -29,6 +32,7 @@ export const MOCK_GAMES: Game[] = [
   {
     id: 'game-celeste',
     title: 'Celeste',
+    coverUrl: '/mock/covers/celeste.svg',
     platforms: ['PC', 'Switch'],
     genres: ['Plataformas'],
     releaseYear: 2018,
@@ -37,6 +41,7 @@ export const MOCK_GAMES: Game[] = [
   {
     id: 'game-disco',
     title: 'Disco Elysium',
+    coverUrl: '/mock/covers/disco.svg',
     platforms: ['PC'],
     genres: ['RPG', 'Narrativa'],
     releaseYear: 2019,
@@ -52,6 +57,7 @@ export const MOCK_GAMES: Game[] = [
   {
     id: 'game-hollow',
     title: 'Hollow Knight',
+    coverUrl: '/mock/covers/hollow.svg',
     platforms: ['PC', 'Switch'],
     genres: ['Metroidvania'],
     releaseYear: 2017,

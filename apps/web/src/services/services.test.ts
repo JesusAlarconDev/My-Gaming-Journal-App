@@ -62,9 +62,18 @@ describe('mock services', () => {
     expect(entries.some((e) => !e.suggestedGames?.length)).toBe(true);
   });
 
-  it('has no captures in the mock data, so the book shows placeholders', async () => {
+  it('has 0 to 3 sample captures per entry, so the book shows photos and empty frames', async () => {
     const entries = await services.journal.listEntries();
-    entries.forEach((e) => expect(e.images).toEqual([]));
+    entries.forEach((e) => expect(e.images.length).toBeLessThanOrEqual(3));
+    expect(entries.some((e) => e.images.length === 3)).toBe(true);
+    expect(entries.some((e) => e.images.length > 0 && e.images.length < 3)).toBe(true);
+    expect(entries.some((e) => e.images.length === 0)).toBe(true);
+  });
+
+  it('gives most games a sample cover and leaves one without, to keep the placeholder', async () => {
+    const games = await services.games.listGames();
+    expect(games.filter((g) => g.coverUrl).length).toBeGreaterThan(games.length / 2);
+    expect(games.some((g) => !g.coverUrl)).toBe(true);
   });
 
   it('does not expose mutable mock data', async () => {
