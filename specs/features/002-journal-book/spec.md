@@ -170,6 +170,8 @@ Ninguna pendiente de clarificar. Las suposiciones 1–9 fueron confirmadas por e
 
 **Cambio posterior (revisión visual F2):** el usuario pidió que en pantallas muy pequeñas (≈ 550 px) las capturas se vean de una en una con botones izquierda/derecha (RF-13). Umbral, extremos y caso sin capturas confirmados por el usuario (ver Decisiones).
 
+**Cambio posterior (003):** la spec `003-create-edit-entries` (aprobada) cambia el orden del libro a cronológico, de la más antigua a la más reciente (RF-9 y el sentido de anterior/siguiente en RF-8), hace que el libro se abra y reabra en la última entrada (suposición 7) y añade a la segunda página un bloque con fechas y tiempo jugado (RF-5). Los cambios se aplican al implementar la 003; hasta entonces esta spec describe el comportamiento actual.
+
 ## 13. Notas para una feature futura: añadir entradas
 
 Ideas recogidas durante la clarificación; **no forman parte del alcance de 002** y se decidirán en su propia spec:
