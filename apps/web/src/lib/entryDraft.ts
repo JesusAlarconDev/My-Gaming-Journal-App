@@ -100,8 +100,8 @@ function toIsoDay(day: string): string | undefined {
   return day === '' ? undefined : `${day}T00:00:00.000Z`;
 }
 
-/** The entry data to send to the service. The draft must already be valid (`validateDraft`). */
-export function draftToInput(draft: EntryDraft, gameId: string): JournalEntryInput {
+/** What the player wrote, without the game. The draft must already be valid (`validateDraft`). */
+export function draftToFields(draft: EntryDraft): Omit<JournalEntryInput, 'gameId'> {
   if (!draft.status) throw new Error('Cannot build an entry without a status.');
 
   const categoryRatings: CategoryRatings = {};
@@ -110,7 +110,7 @@ export function draftToInput(draft: EntryDraft, gameId: string): JournalEntryInp
     if (value !== undefined) categoryRatings[category] = value;
   }
 
-  const input: JournalEntryInput = { gameId, status: draft.status };
+  const input: Omit<JournalEntryInput, 'gameId'> = { status: draft.status };
   if (draft.rating !== undefined) input.rating = draft.rating;
   const review = textOrUndefined(draft.review);
   if (review) input.review = review;
@@ -126,6 +126,11 @@ export function draftToInput(draft: EntryDraft, gameId: string): JournalEntryInp
   const playtimeMinutes = hmToMinutes(draft.hours, draft.minutes);
   if (playtimeMinutes !== undefined) input.playtimeMinutes = playtimeMinutes;
   return input;
+}
+
+/** The entry data to create an entry for `gameId`. The draft must already be valid. */
+export function draftToInput(draft: EntryDraft, gameId: string): JournalEntryInput {
+  return { gameId, ...draftToFields(draft) };
 }
 
 export type DraftField =

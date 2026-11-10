@@ -125,6 +125,7 @@ export const es = {
     },
     errors: {
       gameRequired: 'Elige un juego.',
+      duplicateEntry: 'Ya tienes una entrada de este juego.',
       titleRequired: 'Escribe el título del juego.',
       titleTooLong: 'El título no puede pasar de {max} caracteres.',
       statusRequired: 'Elige un estado.',

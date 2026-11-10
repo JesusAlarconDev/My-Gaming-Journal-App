@@ -1,0 +1,190 @@
+import { useCallback, useRef, useState } from 'react';
+import type { JournalEntry } from '@game-journal/contracts';
+import {
+  draftFromEntry,
+  draftToFields,
+  draftToInput,
+  emptyDraft,
+  isDirty,
+  todayLocal,
+  validateDraft,
+  type DraftErrors,
+  type EntryDraft,
+} from '@/lib/entryDraft';
+import type { JournalItem } from '@/lib/library';
+import { isServiceError } from '@/services';
+import { useJournalActions } from './useJournalActions';
+
+/** What the book is doing: being read, being written on its new page, or editing an entry. */
+export type EditingMode = 'reading' | 'new' | 'editing';
+
+type Session =
+  | { mode: 'reading' }
+  | { mode: 'new'; initial: EntryDraft }
+  | { mode: 'editing'; entryId: string; initial: EntryDraft };
+
+const READING: Session = { mode: 'reading' };
+
+interface UseBookEditingOptions {
+  /** Runs after an entry is saved and before the book goes back to reading it (e.g. to reload the data). */
+  onSaved?: (entry: JournalEntry) => Promise<void> | void;
+  /** The current local day as `YYYY-MM-DD`; only tests change it. */
+  today?: () => string;
+}
+
+/**
+ * Everything about writing in the book that is not drawing: the mode, the draft, its errors, saving,
+ * and the question "may I leave?". Anything that would leave the page being written goes through
+ * `guard`: with nothing to lose it runs at once, otherwise it waits for `confirmLeave` or `stay`.
+ */
+export function useBookEditing({ onSaved, today = todayLocal }: UseBookEditingOptions = {}) {
+  const actions = useJournalActions();
+  const [session, setSession] = useState<Session>(READING);
+  const [draft, setDraft] = useState<EntryDraft>(() => emptyDraft());
+  const [errors, setErrors] = useState<DraftErrors>({});
+  const [pending, setPending] = useState<{ run: () => void } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const savingRef = useRef(false);
+
+  const mode: EditingMode = session.mode;
+  const dirty = session.mode !== 'reading' && isDirty(session.initial, draft);
+
+  const begin = useCallback((next: Session, initial: EntryDraft) => {
+    setSession(next);
+    setDraft(initial);
+    setErrors({});
+    setSaveFailed(false);
+    setPending(null);
+  }, []);
+
+  const end = useCallback(() => {
+    setSession(READING);
+    setDraft(emptyDraft());
+    setErrors({});
+    setSaveFailed(false);
+    setPending(null);
+  }, []);
+
+  /** Opens the page of a new entry, with the game already chosen when one is given. Ignored while writing. */
+  const startNew = useCallback(
+    (gameId?: string) => {
+      if (session.mode !== 'reading') return;
+      const initial = emptyDraft(gameId);
+      begin({ mode: 'new', initial }, initial);
+    },
+    [begin, session.mode],
+  );
+
+  /** Starts editing an entry. Ignored while a new entry or another edit is in progress. */
+  const startEdit = useCallback(
+    (item: JournalItem) => {
+      if (session.mode !== 'reading') return;
+      const initial = draftFromEntry(item.entry);
+      begin({ mode: 'editing', entryId: item.entry.id, initial }, initial);
+    },
+    [begin, session.mode],
+  );
+
+  const setField = useCallback(<K extends keyof EntryDraft>(key: K, value: EntryDraft[K]) => {
+    setDraft((current) => ({ ...current, [key]: value }));
+    setErrors((current) => {
+      if (!(key in current)) return current;
+      const rest = { ...current };
+      delete rest[key as keyof DraftErrors];
+      return rest;
+    });
+    setSaveFailed(false);
+  }, []);
+
+  /** Runs `action` now if nothing would be lost; otherwise keeps it until the player decides. */
+  const guard = useCallback(
+    (action: () => void) => {
+      if (session.mode === 'reading') action();
+      else if (!dirty) {
+        end();
+        action();
+      } else setPending({ run: action });
+    },
+    [session.mode, dirty, end],
+  );
+
+  /** The player agreed to lose the changes: leave the page being written and do what was waiting. */
+  const confirmLeave = useCallback(() => {
+    const waiting = pending;
+    end();
+    waiting?.run();
+  }, [pending, end]);
+
+  /** The player chose to keep writing. */
+  const stay = useCallback(() => setPending(null), []);
+
+  /** "Descartar": leaves the page being written (asking first if there are changes), then `after`. */
+  const discard = useCallback((after?: () => void) => guard(after ?? (() => {})), [guard]);
+
+  /** Validates and saves. Resolves with the saved entry, or `undefined` if nothing was saved. */
+  const save = useCallback(async (): Promise<JournalEntry | undefined> => {
+    if (session.mode === 'reading' || savingRef.current) return undefined;
+
+    const found = validateDraft(draft, today());
+    if (Object.keys(found).length > 0) {
+      setErrors(found);
+      return undefined;
+    }
+    const game = draft.game!;
+
+    savingRef.current = true;
+    setSaving(true);
+    setSaveFailed(false);
+    try {
+      let entry: JournalEntry;
+      if (session.mode === 'new') {
+        // A title the player typed becomes a game only now, so discarding leaves nothing behind.
+        const gameId =
+          game.kind === 'existing' ? game.gameId : (await actions.createGame(game.title)).id;
+        entry = await actions.createEntry(draftToInput(draft, gameId));
+      } else {
+        entry = await actions.updateEntry(session.entryId, draftToFields(draft));
+      }
+      try {
+        await onSaved?.(entry);
+      } catch {
+        // The entry is saved; a failed refresh must not look like a failed save.
+      }
+      end();
+      return entry;
+    } catch (error) {
+      if (isServiceError(error, 'duplicate_entry')) {
+        setErrors({ game: { key: 'book.errors.duplicateEntry' } });
+      } else {
+        setSaveFailed(true);
+      }
+      return undefined;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }, [session, draft, today, actions, onSaved, end]);
+
+  return {
+    mode,
+    /** The entry being edited, when `mode` is `editing`. */
+    editingEntryId: session.mode === 'editing' ? session.entryId : undefined,
+    draft,
+    errors,
+    dirty,
+    saving,
+    /** True when the last save failed for a reason other than a field error; the draft is kept. */
+    saveFailed,
+    /** True while a question about leaving waits for `confirmLeave` or `stay`. */
+    confirming: pending !== null,
+    startNew,
+    startEdit,
+    setField,
+    guard,
+    confirmLeave,
+    stay,
+    discard,
+    save,
+  };
+}
