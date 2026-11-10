@@ -11,7 +11,7 @@ const SCALE = 1.3;
 const BORDER = 5;
 
 /** Slightly irregular five-point star (about 10 units of radius) so it reads as drawn by hand. */
-const STAR_PATH =
+export const STAR_PATH =
   'M0.2 -10.2 L2.6 -3.3 L9.7 -3 L4.1 1.5 L6 8.3 L0.1 4.4 L-5.7 8 L-4 1.2 L-9.6 -3.2 L-2.3 -3.5 Z';
 
 /**
