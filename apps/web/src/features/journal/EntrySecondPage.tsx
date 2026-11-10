@@ -3,6 +3,7 @@ import { cx } from '@/lib/cx';
 import { useT } from '@/lib/i18n';
 import type { JournalItem } from '@/lib/library';
 import { CategoryRatings } from './CategoryRatings';
+import { PlayRecord } from './PlayRecord';
 
 function TextSection({ title, text }: { title: string; text?: string }) {
   const t = useT();
@@ -50,8 +51,9 @@ export function EntrySecondPage({
       {showTitle && (
         <p className="font-display pr-12 text-sm break-words text-cocoa-soft">{game.title}</p>
       )}
-      <div>
+      <div className="space-y-2">
         <StatusBadge status={entry.status} />
+        <PlayRecord entry={entry} />
       </div>
 
       <TextSection title={t('book.liked')} text={entry.likedText} />

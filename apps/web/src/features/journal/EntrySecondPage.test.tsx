@@ -82,6 +82,37 @@ describe('EntrySecondPage', () => {
     expect(page).toHaveAttribute('tabindex', '0');
   });
 
+  describe('the play record', () => {
+    it('shows the days and the time played right after the status', () => {
+      render(
+        <EntrySecondPage
+          item={makeItem({
+            ...COMPLETE_ENTRY,
+            startedAt: '2026-09-02T00:00:00.000Z',
+            completedAt: '2026-09-30T00:00:00.000Z',
+            playtimeMinutes: 150,
+          })}
+        />,
+      );
+      const page = screen.getByRole('region', { name: 'Segunda página de Hades' });
+      const text = page.textContent ?? '';
+      expect(text.indexOf('Completado')).toBeLessThan(text.indexOf('Empecé el'));
+      expect(text.indexOf('Terminé el')).toBeLessThan(text.indexOf('Tiempo jugado: 2 h 30 min'));
+      expect(text.indexOf('Tiempo jugado')).toBeLessThan(text.indexOf('¿Qué te gustó?'));
+    });
+
+    it('leaves it out when the entry has no days or time, without a gap', () => {
+      render(<EntrySecondPage item={makeItem(COMPLETE_ENTRY)} />);
+      expect(screen.queryByText(/Empecé el|Terminé el|Tiempo jugado/)).not.toBeInTheDocument();
+    });
+
+    it('shows only the part that was written', () => {
+      render(<EntrySecondPage item={makeItem({ playtimeMinutes: 45 })} />);
+      expect(screen.getByText('Tiempo jugado: 45 min')).toBeInTheDocument();
+      expect(screen.queryByText(/Empecé el|Terminé el/)).not.toBeInTheDocument();
+    });
+  });
+
   it('groups each section under its own heading, in reading order', () => {
     render(<EntrySecondPage item={makeItem(COMPLETE_ENTRY)} />);
     const page = screen.getByRole('region', { name: 'Segunda página de Hades' });

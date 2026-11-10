@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { CoverPlaceholder } from '@/components/ui/CoverPlaceholder';
 import { captureSlots } from '@/lib/book';
 import { cx } from '@/lib/cx';
 import { useT } from '@/lib/i18n';
 import type { JournalItem } from '@/lib/library';
 import { CaptureCarousel } from './CaptureCarousel';
 import { CaptureFrame } from './CaptureFrame';
+import { GameCover } from './GameCover';
 import { HandDrawnStars } from './HandDrawnStars';
 
 /**
@@ -43,18 +43,7 @@ export function EntryFirstPage({
       </h2>
 
       <div className="flex items-end gap-4">
-        <div className="aspect-3/4 w-24 shrink-0 overflow-hidden rounded-sm bg-cream shadow-paper sm:w-28">
-          {game.coverUrl ? (
-            <img
-              src={game.coverUrl}
-              alt={t('game.coverAlt', { title: game.title })}
-              loading="lazy"
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <CoverPlaceholder title={game.title} />
-          )}
-        </div>
+        <GameCover game={game} />
         <HandDrawnStars value={entry.rating} className="min-w-0 flex-1" />
       </div>
 

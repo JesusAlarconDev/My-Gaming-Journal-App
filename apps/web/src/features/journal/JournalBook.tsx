@@ -6,6 +6,7 @@ import {
   START_POSITION,
   announcementLabel,
   clampPosition,
+  lastPosition,
   nextPosition,
   previousPosition,
   type BookLayout,
@@ -22,7 +23,7 @@ import { CoverOpenOverlay } from './CoverOpenOverlay';
 import { PageTurnOverlay, type TurnDirection } from './PageTurnOverlay';
 
 interface JournalBookProps {
-  /** Entries newest first, already joined with their game. */
+  /** Entries from the oldest to the newest, already joined with their game. */
   items: JournalItem[];
   /** Forces the layout instead of measuring the container; meant for tests. */
   layout?: BookLayout;
@@ -31,7 +32,7 @@ interface JournalBookProps {
 }
 
 /**
- * The journal as a book: it always starts closed, opens on the first entry and can be closed again.
+ * The journal as a book: it always starts closed, opens on the last (newest) entry and can be closed again.
  * Focus goes to the entry when the book opens and back to the cover when it closes; it stays on the
  * pressed button when turning pages, and each change is announced through a polite live region.
  * Opening, closing and turning pages play visual-only animation layers, skipped when the user asks
@@ -75,7 +76,7 @@ export function JournalBook({
   const item = items[current.entryIndex];
 
   const openBook = () => {
-    setPosition(START_POSITION);
+    setPosition(lastPosition(items.length));
     setAnnouncement('');
     setOpening(!reducedMotion);
     setOpen(true);

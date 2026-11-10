@@ -80,33 +80,34 @@ describe('Journal', () => {
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
   });
 
-  it('opens on the most recent entry, with its pages from the service', async () => {
+  it('opens on the most recent entry, the last of the book, with its pages from the service', async () => {
     renderView(<JournalPage />);
     fireEvent.click(await cover());
     expect(screen.getByRole('heading', { level: 2, name: 'Stardew Valley' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Primera página de Stardew Valley' })).toBeVisible();
-    expect(screen.getByText('Entrada 1 de 6 · Página 1 de 2')).toBeInTheDocument();
+    expect(screen.getByText('Entrada 6 de 6 · Página 1 de 2')).toBeInTheDocument();
   });
 
-  it('turns through the pages of the journal and reaches the oldest entry', async () => {
+  it('turns back through the pages of the journal and reaches the oldest entry', async () => {
     renderView(<JournalPage />);
     fireEvent.click(await cover());
-    const next = () => screen.getByRole('button', { name: 'Página siguiente' });
+    const previous = () => screen.getByRole('button', { name: 'Página anterior' });
     // Six entries, two pages each; a narrow book in tests shows one page at a time.
-    for (let i = 0; i < 11; i++) fireEvent.click(next());
-    expect(screen.getByRole('region', { name: 'Segunda página de Disco Elysium' })).toBeVisible();
-    expect(next()).toHaveAttribute('aria-disabled', 'true');
+    for (let i = 0; i < 10; i++) fireEvent.click(previous());
+    expect(screen.getByRole('region', { name: 'Primera página de Disco Elysium' })).toBeVisible();
+    expect(screen.getByText('Entrada 1 de 6 · Página 1 de 2')).toBeInTheDocument();
+    expect(previous()).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('handles an entry without rating, review, texts, categories or suggestions', async () => {
     renderView(<JournalPage />);
     fireEvent.click(await cover());
-    const next = () => screen.getByRole('button', { name: 'Página siguiente' });
-    for (let i = 0; i < 10; i++) fireEvent.click(next());
+    const previous = () => screen.getByRole('button', { name: 'Página anterior' });
+    for (let i = 0; i < 10; i++) fireEvent.click(previous());
     // Disco Elysium: status only.
     expect(screen.getByRole('img', { name: 'Sin valoración' })).toBeInTheDocument();
     expect(screen.getByText('Sin reseña todavía')).toBeInTheDocument();
-    fireEvent.click(next());
+    fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
     expect(screen.getByText('Pendiente')).toBeInTheDocument();
     expect(screen.getAllByText('Sin calificar')).toHaveLength(4);
     expect(screen.queryByText('Juegos que podrían gustarte')).not.toBeInTheDocument();
