@@ -27,6 +27,11 @@ export const CAPTURE_SLOT_COUNT = 3;
 
 export const START_POSITION: BookPosition = { entryIndex: 0, side: 'first' };
 
+/** The last entry, first page: where the book opens. With no entries it is the start position. */
+export function lastPosition(total: number): BookPosition {
+  return total <= 0 ? START_POSITION : { entryIndex: total - 1, side: 'first' };
+}
+
 export function layoutForWidth(width: number): BookLayout {
   return width >= BOOK_SPREAD_MIN_WIDTH ? 'spread' : 'single';
 }
@@ -76,10 +81,20 @@ export function previousPosition(
   return { entryIndex: position.entryIndex - 1, side: layout === 'single' ? 'second' : 'first' };
 }
 
-/** "Entrada 2 de 6", plus "Página 1 de 2" in the `single` layout. Empty when there are no entries. */
-export function positionLabel(position: BookPosition, layout: BookLayout, total: number): string {
+/**
+ * "Entrada 2 de 6", plus "Página 1 de 2" in the `single` layout. Empty when there are no entries.
+ * On the page of a new entry (`isNew`) it reads "Nueva entrada" instead of the entry number.
+ */
+export function positionLabel(
+  position: BookPosition,
+  layout: BookLayout,
+  total: number,
+  isNew = false,
+): string {
   if (total <= 0) return '';
-  const entry = t('book.entryPosition', { n: position.entryIndex + 1, total });
+  const entry = isNew
+    ? t('book.new.entry')
+    : t('book.entryPosition', { n: position.entryIndex + 1, total });
   if (layout === 'spread') return entry;
   const page = t('book.pagePosition', { page: position.side === 'first' ? 1 : 2 });
   return t('book.positionWithPage', { entry, page });
@@ -103,13 +118,18 @@ export function stepCapture(index: number, direction: CaptureDirection): number 
   return direction === 'next' ? clamped + 1 : clamped - 1;
 }
 
-/** Text for screen readers when the entry on show changes: "Entrada 2 de 6: Hades", plus the page in `single`. */
+/**
+ * Text for screen readers when the entry on show changes: "Entrada 2 de 6: Hades", plus the page
+ * in `single`. For the page of a new entry (`isNew`) there is no game yet: "Nueva entrada".
+ */
 export function announcementLabel(
   position: BookPosition,
   layout: BookLayout,
   total: number,
   title: string,
+  isNew = false,
 ): string {
+  if (isNew) return positionLabel(position, layout, total, true);
   const n = position.entryIndex + 1;
   if (layout === 'spread') return t('book.announceEntry', { n, total, title });
   return t('book.announcePage', { n, total, title, page: position.side === 'first' ? 1 : 2 });

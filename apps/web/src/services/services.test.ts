@@ -1,7 +1,9 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { RATING_CATEGORIES } from '@game-journal/contracts';
 import { createMockServices } from './mock';
 
-const services = createMockServices();
+const services = createMockServices({ storage: null });
 
 describe('mock services', () => {
   it('lists games', async () => {
@@ -70,10 +72,31 @@ describe('mock services', () => {
     expect(entries.some((e) => e.images.length === 0)).toBe(true);
   });
 
-  it('gives most games a sample cover and leaves one without, to keep the placeholder', async () => {
+  it('has a catalogue of 19 games with unique ids and titles', async () => {
     const games = await services.games.listGames();
-    expect(games.filter((g) => g.coverUrl).length).toBeGreaterThan(games.length / 2);
-    expect(games.some((g) => !g.coverUrl)).toBe(true);
+    expect(games).toHaveLength(19);
+    expect(new Set(games.map((g) => g.id)).size).toBe(19);
+    expect(new Set(games.map((g) => g.title)).size).toBe(19);
+  });
+
+  it('leaves most of the catalogue without an entry, so there is something to write about', async () => {
+    const [games, entries] = await Promise.all([
+      services.games.listGames(),
+      services.journal.listEntries(),
+    ]);
+    const withoutEntry = games.filter((g) => !entries.some((e) => e.gameId === g.id));
+    expect(withoutEntry.length).toBeGreaterThanOrEqual(13);
+  });
+
+  it('gives every game a sample cover that exists, except the long-titled one', async () => {
+    const games = await services.games.listGames();
+    const withoutCover = games.filter((g) => !g.coverUrl);
+    expect(withoutCover.map((g) => g.id)).toEqual(['game-long-title']);
+
+    const publicDir = join(import.meta.dirname, '..', '..', 'public');
+    for (const game of games.filter((g) => g.coverUrl)) {
+      expect(existsSync(join(publicDir, game.coverUrl!)), game.coverUrl).toBe(true);
+    }
   });
 
   it('does not expose mutable mock data', async () => {

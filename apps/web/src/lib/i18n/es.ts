@@ -131,6 +131,7 @@ export const es = {
       textTooLong: 'El texto no puede pasar de {max} caracteres.',
       completedBeforeStarted: 'La fecha de fin no puede ser anterior a la de inicio.',
       dateInFuture: 'La fecha no puede ser futura.',
+      invalidDate: 'Escribe una fecha válida.',
       invalidHours: 'Escribe un número entero de horas, 0 o más.',
       invalidMinutes: 'Escribe unos minutos entre 0 y 59.',
     },

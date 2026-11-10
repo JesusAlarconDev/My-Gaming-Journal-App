@@ -128,7 +128,7 @@ describe('Collection', () => {
   it('shows every game as a card, with status only where an entry exists', async () => {
     renderView(<CollectionPage />);
     const cards = await screen.findAllByRole('article');
-    expect(cards).toHaveLength(7);
+    expect(cards).toHaveLength(19);
     const longTitle = cards.find((c) => within(c).queryByText(/Anniversary Edition/))!;
     expect(within(longTitle).queryByText('Jugando')).not.toBeInTheDocument();
     const stardew = cards.find((c) => within(c).queryByText('Stardew Valley'))!;

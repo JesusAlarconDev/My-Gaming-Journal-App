@@ -40,6 +40,17 @@ export function computeStats(entries: JournalEntry[]): JournalStats {
   };
 }
 
+/**
+ * The journal from the oldest entry to the newest, the way the book is read. Entries logged at the
+ * same moment keep a stable order by id. The input is left untouched.
+ */
+export function chronological(journal: readonly JournalItem[]): JournalItem[] {
+  return [...journal].sort(
+    (a, b) =>
+      a.entry.loggedAt.localeCompare(b.entry.loggedAt) || a.entry.id.localeCompare(b.entry.id),
+  );
+}
+
 export function buildLibrary(games: Game[], entries: JournalEntry[]): Library {
   const entryByGame = new Map(entries.map((entry) => [entry.gameId, entry]));
   const gameById = new Map(games.map((game) => [game.id, game]));

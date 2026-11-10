@@ -1,28 +1,123 @@
+import type { Game, JournalEntry, JournalEntryInput } from '@game-journal/contracts';
+import { TITLE_MAX } from '@/lib/entryDraft';
+import { validateEntryInput } from '@/lib/entryInput';
+import { normalizeTitle } from '@/lib/text';
+import { ServiceError } from '../errors';
 import type { Services } from '../types';
-import { MOCK_ENTRIES } from './data/entries';
-import { MOCK_GAMES } from './data/games';
 import { MOCK_USER } from './data/users';
-import { respond } from './delay';
+import { perform } from './delay';
+import { newId } from './ids';
+import { browserStorage, createStore, type StorageLike } from './store';
 
-export function createMockServices({ delayMs = 0 }: { delayMs?: number } = {}): Services {
+interface MockServicesOptions {
+  /** Simulated latency of every call. */
+  delayMs?: number;
+  /**
+   * Where changes are kept. By default the browser's `localStorage`; pass `null` to keep them only
+   * in memory, or a fake storage in tests.
+   */
+  storage?: StorageLike | null;
+}
+
+type WrittenFields = Omit<JournalEntryInput, 'gameId'>;
+
+/** The fields the player wrote, without the ones left empty, so a cleared field really disappears. */
+function writtenFields(input: WrittenFields): WrittenFields {
+  const fields: WrittenFields = { status: input.status };
+  if (input.rating !== undefined) fields.rating = input.rating;
+  if (input.review) fields.review = input.review;
+  if (input.likedText) fields.likedText = input.likedText;
+  if (input.dislikedText) fields.dislikedText = input.dislikedText;
+  if (input.categoryRatings && Object.keys(input.categoryRatings).length > 0) {
+    fields.categoryRatings = { ...input.categoryRatings };
+  }
+  if (input.startedAt) fields.startedAt = input.startedAt;
+  if (input.completedAt) fields.completedAt = input.completedAt;
+  if (input.playtimeMinutes !== undefined) fields.playtimeMinutes = input.playtimeMinutes;
+  return fields;
+}
+
+function assertValid(input: JournalEntryInput): void {
+  const problems = validateEntryInput(input);
+  if (problems.length > 0) throw new ServiceError('invalid', problems.join('; '));
+}
+
+export function createMockServices({ delayMs = 0, storage }: MockServicesOptions = {}): Services {
+  const store = createStore(storage === null ? undefined : (storage ?? browserStorage()));
+
   return {
     games: {
-      listGames: () => respond(MOCK_GAMES, delayMs),
-      getGame: (id) =>
-        respond(
-          MOCK_GAMES.find((game) => game.id === id),
-          delayMs,
-        ),
+      listGames: () => perform(() => store.games(), delayMs),
+      getGame: (id) => perform(() => store.games().find((game) => game.id === id), delayMs),
+      createGame: (title) =>
+        perform((): Game => {
+          const clean = title.trim().replace(/\s+/g, ' ');
+          if (clean === '') throw new ServiceError('invalid', 'The title is empty');
+          if (clean.length > TITLE_MAX) throw new ServiceError('invalid', 'The title is too long');
+          const key = normalizeTitle(clean);
+          const existing = store.games().find((game) => normalizeTitle(game.title) === key);
+          if (existing) return existing;
+          const game: Game = { id: newId('game-custom'), title: clean, platforms: [], genres: [] };
+          store.addGame(game);
+          return game;
+        }, delayMs),
     },
     journal: {
       listEntries: () =>
-        respond(
-          [...MOCK_ENTRIES].sort((a, b) => b.loggedAt.localeCompare(a.loggedAt)),
+        perform(
+          () => [...store.entries()].sort((a, b) => b.loggedAt.localeCompare(a.loggedAt)),
           delayMs,
         ),
+      createEntry: (input) =>
+        perform((): JournalEntry => {
+          assertValid(input);
+          if (!store.games().some((game) => game.id === input.gameId)) {
+            throw new ServiceError('not_found', `There is no game ${input.gameId}`);
+          }
+          const duplicate = store
+            .entries()
+            .some((entry) => entry.userId === MOCK_USER.id && entry.gameId === input.gameId);
+          if (duplicate) {
+            throw new ServiceError('duplicate_entry', 'There is already an entry for this game');
+          }
+          const entry: JournalEntry = {
+            id: newId('entry'),
+            userId: MOCK_USER.id,
+            gameId: input.gameId,
+            ...writtenFields(input),
+            loggedAt: new Date().toISOString(),
+            images: [],
+          };
+          store.addEntry(entry);
+          return entry;
+        }, delayMs),
+      updateEntry: (id, input) =>
+        perform((): JournalEntry => {
+          const existing = store.entries().find((entry) => entry.id === id);
+          if (!existing) throw new ServiceError('not_found', `There is no entry ${id}`);
+          assertValid({ ...input, gameId: existing.gameId });
+          const updated: JournalEntry = {
+            id: existing.id,
+            userId: existing.userId,
+            gameId: existing.gameId,
+            ...writtenFields(input),
+            loggedAt: existing.loggedAt,
+            images: existing.images,
+          };
+          if (existing.suggestedGames) updated.suggestedGames = existing.suggestedGames;
+          store.replaceEntry(updated);
+          return updated;
+        }, delayMs),
     },
     users: {
-      getCurrentUser: () => respond(MOCK_USER, delayMs),
+      getCurrentUser: () => perform(() => MOCK_USER, delayMs),
+    },
+    sandbox: {
+      getStatus: () => perform(() => ({ persistent: store.persistent() }), delayMs),
+      resetSampleData: () =>
+        perform(() => {
+          store.reset();
+        }, delayMs),
     },
   };
 }

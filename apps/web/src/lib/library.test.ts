@@ -1,6 +1,6 @@
 import type { Game, JournalEntry } from '@game-journal/contracts';
 import { formatDate, formatPlaytime } from './format';
-import { buildLibrary, computeStats } from './library';
+import { buildLibrary, chronological, computeStats } from './library';
 
 const game = (id: string): Game => ({ id, title: id, platforms: [], genres: [] });
 const entry = (id: string, gameId: string, extra: Partial<JournalEntry> = {}): JournalEntry => ({
@@ -70,6 +70,53 @@ describe('buildLibrary', () => {
     const library = buildLibrary([], []);
     expect(library.collection).toEqual([]);
     expect(library.journal).toEqual([]);
+  });
+});
+
+describe('chronological', () => {
+  const item = (id: string, loggedAt: string) => ({
+    game: game('a'),
+    entry: entry(id, 'a', { loggedAt }),
+  });
+
+  it('orders the journal from the oldest to the newest entry', () => {
+    const journal = [
+      item('mid', '2026-03-01T00:00:00.000Z'),
+      item('new', '2026-06-01T00:00:00.000Z'),
+      item('old', '2026-01-01T00:00:00.000Z'),
+    ];
+    expect(chronological(journal).map((j) => j.entry.id)).toEqual(['old', 'mid', 'new']);
+  });
+
+  it('is the reverse of the order the library gives', () => {
+    const library = buildLibrary(
+      [game('a'), game('b'), game('c')],
+      [
+        entry('1', 'a', { loggedAt: '2026-01-01T00:00:00.000Z' }),
+        entry('2', 'b', { loggedAt: '2026-02-01T00:00:00.000Z' }),
+        entry('3', 'c', { loggedAt: '2026-03-01T00:00:00.000Z' }),
+      ],
+    );
+    expect(chronological(library.journal).map((j) => j.entry.id)).toEqual(['1', '2', '3']);
+  });
+
+  it('orders entries logged at the same moment by id', () => {
+    const at = '2026-01-01T00:00:00.000Z';
+    const journal = [item('b', at), item('c', at), item('a', at)];
+    expect(chronological(journal).map((j) => j.entry.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('does not change the list it receives', () => {
+    const journal = [
+      item('new', '2026-06-01T00:00:00.000Z'),
+      item('old', '2026-01-01T00:00:00.000Z'),
+    ];
+    chronological(journal);
+    expect(journal.map((j) => j.entry.id)).toEqual(['new', 'old']);
+  });
+
+  it('handles an empty journal', () => {
+    expect(chronological([])).toEqual([]);
   });
 });
 

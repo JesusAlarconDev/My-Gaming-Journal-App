@@ -10,6 +10,7 @@ import {
   canGoPrevious,
   captureSlots,
   clampPosition,
+  lastPosition,
   layoutForWidth,
   nextPosition,
   positionLabel,
@@ -162,6 +163,77 @@ describe('announcementLabel', () => {
     expect(announcementLabel(at(1, 'second'), 'single', 6, 'Hades')).toBe(
       'Entrada 2 de 6, página 2 de 2: Hades',
     );
+  });
+});
+
+describe('lastPosition', () => {
+  it('points to the first page of the last entry', () => {
+    expect(lastPosition(1)).toEqual(at(0));
+    expect(lastPosition(6)).toEqual(at(5));
+  });
+
+  it('is the start position when there are no entries', () => {
+    expect(lastPosition(0)).toEqual(START_POSITION);
+  });
+
+  it('is the end of the book: nothing further in a spread', () => {
+    expect(canGoNext(lastPosition(4), 'spread', 4)).toBe(false);
+  });
+});
+
+describe('the page of a new entry', () => {
+  // It is one more "entry" after the real ones: the navigation counts it only while it is on screen.
+  const real = 3;
+  const virtual = real + 1;
+  const newPage = at(real);
+
+  it('is reached from nowhere by turning pages: the last real entry has no next', () => {
+    expect(canGoNext(at(real - 1), 'spread', real)).toBe(false);
+    expect(canGoNext(at(real - 1, 'second'), 'single', real)).toBe(false);
+  });
+
+  it('goes back to the last real entry in a spread', () => {
+    expect(canGoPrevious(newPage, 'spread', virtual)).toBe(true);
+    expect(previousPosition(newPage, 'spread', virtual)).toEqual(at(real - 1));
+  });
+
+  it('cannot go forward in a spread', () => {
+    expect(canGoNext(newPage, 'spread', virtual)).toBe(false);
+    expect(nextPosition(newPage, 'spread', virtual)).toBe(newPage);
+  });
+
+  it('turns between its two pages in single, then goes back to the last real entry', () => {
+    expect(nextPosition(newPage, 'single', virtual)).toEqual(at(real, 'second'));
+    expect(canGoNext(at(real, 'second'), 'single', virtual)).toBe(false);
+    expect(previousPosition(at(real, 'second'), 'single', virtual)).toEqual(newPage);
+    expect(previousPosition(newPage, 'single', virtual)).toEqual(at(real - 1, 'second'));
+  });
+
+  it('is the only page of an empty book that is being written', () => {
+    expect(canGoPrevious(at(0), 'spread', 1)).toBe(false);
+    expect(canGoNext(at(0), 'spread', 1)).toBe(false);
+    expect(canGoPrevious(at(0), 'single', 1)).toBe(false);
+    expect(canGoNext(at(0), 'single', 1)).toBe(true);
+  });
+
+  it('is labelled "Nueva entrada" instead of an entry number', () => {
+    expect(positionLabel(newPage, 'spread', virtual, true)).toBe('Nueva entrada');
+    expect(positionLabel(newPage, 'single', virtual, true)).toBe('Nueva entrada · Página 1 de 2');
+    expect(positionLabel(at(real, 'second'), 'single', virtual, true)).toBe(
+      'Nueva entrada · Página 2 de 2',
+    );
+  });
+
+  it('is announced as a new entry, without a game', () => {
+    expect(announcementLabel(newPage, 'spread', virtual, '', true)).toBe('Nueva entrada');
+    expect(announcementLabel(at(real, 'second'), 'single', virtual, '', true)).toBe(
+      'Nueva entrada · Página 2 de 2',
+    );
+  });
+
+  it('does not change the labels of real entries', () => {
+    expect(positionLabel(at(1), 'spread', 6, false)).toBe('Entrada 2 de 6');
+    expect(announcementLabel(at(1), 'spread', 6, 'Hades', false)).toBe('Entrada 2 de 6: Hades');
   });
 });
 
