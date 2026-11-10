@@ -49,6 +49,7 @@ describe('journal book color tokens', () => {
     ['cream', 'leather'],
     ['emboss', 'leather'],
     ['emboss', 'leather-dark'],
+    ['rose-deep', 'page'],
   ])('text %s on %s', (foreground, background) => {
     it('meets WCAG AA for text (>= 4.5:1)', () => {
       expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
@@ -59,6 +60,7 @@ describe('journal book color tokens', () => {
     ['gold-deep', 'page'],
     ['star-gray', 'page'],
     ['orange-deep', 'page'],
+    ['cocoa-soft', 'page'],
   ])('graphic %s on %s', (foreground, background) => {
     it('meets WCAG AA for graphics and controls (>= 3:1)', () => {
       expect(contrast(foreground, background)).toBeGreaterThanOrEqual(3);

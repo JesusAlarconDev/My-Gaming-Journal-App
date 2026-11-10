@@ -32,3 +32,19 @@ export interface JournalEntry {
   suggestedGames?: string[];
   images: string[];
 }
+
+/** Fields the player writes. The service adds `id`, `userId`, `loggedAt` and `images`. */
+export interface JournalEntryInput {
+  gameId: string;
+  status: GameStatus;
+  rating?: Rating;
+  review?: string;
+  likedText?: string;
+  dislikedText?: string;
+  categoryRatings?: CategoryRatings;
+  /** ISO 8601 date at midnight UTC: only the day matters. */
+  startedAt?: string;
+  /** ISO 8601 date at midnight UTC: only the day matters. */
+  completedAt?: string;
+  playtimeMinutes?: number;
+}

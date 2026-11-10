@@ -363,6 +363,74 @@
     animation-direction: reverse;
   }
 
+  /*
+   * Writing in the book (feature 003). Fields look like lines on paper but are real form controls:
+   * a visible 1px border keeps their edges perceivable and the ruled lines are only decoration.
+   */
+  .book-field {
+    width: 100%;
+    border: 1px solid var(--color-cocoa-soft);
+    border-radius: 0.25rem;
+    background-color: rgb(255 253 248 / 0.55);
+    padding: 0.375rem 0.625rem;
+    color: var(--color-cocoa);
+    font: inherit;
+  }
+
+  .book-field::placeholder {
+    color: var(--color-cocoa-soft);
+    opacity: 1;
+  }
+
+  .book-field[aria-invalid='true'] {
+    border-color: var(--color-rose-deep);
+    border-width: 2px;
+  }
+
+  /* Ruled lines inside text areas; `local` makes them scroll with the text. */
+  .book-field--lines {
+    min-height: 7.5rem;
+    resize: vertical;
+    line-height: 1.8rem;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(1.8rem - 1px),
+      rgb(107 84 70 / 0.22) calc(1.8rem - 1px),
+      rgb(107 84 70 / 0.22) 1.8rem
+    );
+    background-attachment: local;
+    background-position: 0 0.375rem;
+  }
+
+  /* Star radios: the input is visually hidden and the star next to it takes the focus ring. */
+  .book-star-option > input:focus-visible + .book-star-option__face {
+    outline: 3px solid var(--color-orange-deep);
+    outline-offset: 2px;
+    border-radius: 0.375rem;
+  }
+
+  /* Floating pencil. On small screens it sits above the bottom navigation bar. */
+  .book-pencil {
+    position: fixed;
+    right: 1rem;
+    bottom: calc(5rem + env(safe-area-inset-bottom));
+    z-index: 30;
+    width: 3.5rem;
+    height: 3.5rem;
+    padding: 0;
+    box-shadow:
+      0 2px 4px rgb(59 35 22 / 0.3),
+      0 8px 20px rgb(59 35 22 / 0.3);
+  }
+
+  @media (min-width: 48rem) {
+    .book-pencil {
+      right: 2rem;
+      bottom: 2rem;
+    }
+  }
+
   /* The real book underneath: hidden while the cover opens, hidden again as it closes. */
   .book-revealing {
     animation: book-open-reveal 800ms linear both;
