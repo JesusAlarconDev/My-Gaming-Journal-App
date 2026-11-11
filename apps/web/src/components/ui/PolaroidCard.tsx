@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { GameStatus, Rating } from '@game-journal/contracts';
 import { cx } from '@/lib/cx';
 import { useT } from '@/lib/i18n';
@@ -23,6 +24,8 @@ interface PolaroidCardProps {
   rating?: Rating;
   tilt?: Tilt;
   titleAs?: 'h2' | 'h3' | 'h4';
+  /** An optional control under the card, e.g. a link. The card only places it. */
+  action?: ReactNode;
   className?: string;
 }
 
@@ -35,6 +38,7 @@ export function PolaroidCard({
   rating,
   tilt = 0,
   titleAs: Title = 'h3',
+  action,
   className,
 }: PolaroidCardProps) {
   const t = useT();
@@ -67,6 +71,7 @@ export function PolaroidCard({
             {rating !== undefined && <RatingStars value={rating} />}
           </div>
         )}
+        {action && <div className="pt-2">{action}</div>}
       </div>
     </article>
   );

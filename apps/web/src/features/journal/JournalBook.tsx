@@ -37,6 +37,14 @@ interface JournalBookProps {
   collection?: CollectionItem[];
   /** Runs after an entry is saved and before the book shows it (e.g. to reload the data). */
   onSaved?: (entry: JournalEntry) => Promise<void> | void;
+  /**
+   * Opens the book on the page of a new entry with this game chosen, e.g. when the player comes from
+   * the Collection. Only read when the book is first drawn; ignored if the game is unknown or already
+   * has an entry.
+   */
+  startNewEntryFor?: string;
+  /** Tells the page whether something unsaved is being written, so it can protect it. Must be stable. */
+  onDirtyChange?: (dirty: boolean) => void;
   /** Forces the layout instead of measuring the container; meant for tests. */
   layout?: BookLayout;
   /** Forces the narrow-book mode; meant for tests. */
@@ -67,6 +75,8 @@ export function JournalBook({
   items,
   collection: collectionProp,
   onSaved,
+  startNewEntryFor,
+  onDirtyChange,
   layout: forcedLayout,
   compactCaptures: forcedCompact,
   today = todayLocal,
@@ -80,11 +90,19 @@ export function JournalBook({
     () => collectionProp ?? items.map(({ game, entry }) => ({ game, entry })),
     [collectionProp, items],
   );
-  const editing = useBookEditing({ onSaved, today });
+  // Fixed when the book is first drawn: later changes of the prop must not reopen the new page.
+  const [startGameId] = useState(
+    () =>
+      (collectionProp ?? []).find(({ game, entry }) => game.id === startNewEntryFor && !entry)?.game
+        .id,
+  );
+  const editing = useBookEditing({ onSaved, today, initialNewGameId: startGameId });
   const { mode } = editing;
 
-  const [open, setOpen] = useState(false);
-  const [position, setPosition] = useState<BookPosition>(START_POSITION);
+  const [open, setOpen] = useState(startGameId !== undefined);
+  const [position, setPosition] = useState<BookPosition>(() =>
+    startGameId !== undefined ? { entryIndex: items.length, side: 'first' } : START_POSITION,
+  );
   const coverRef = useRef<HTMLButtonElement>(null);
   const entryRef = useRef<HTMLDivElement>(null);
   const bookRef = useRef<HTMLDivElement>(null);
@@ -114,6 +132,10 @@ export function JournalBook({
   const onNewPage = isNew && current.entryIndex === items.length;
   const item = onNewPage ? undefined : items[current.entryIndex];
   const moving = turn !== null || opening || closing;
+
+  useEffect(() => {
+    onDirtyChange?.(editing.dirty);
+  }, [editing.dirty, onDirtyChange]);
 
   useEffect(() => {
     if (open) entryRef.current?.focus();

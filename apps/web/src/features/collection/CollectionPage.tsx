@@ -1,4 +1,6 @@
+import { Link } from 'react-router-dom';
 import { Library } from 'lucide-react';
+import { buttonStyles } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingState } from '@/components/ui/LoadingState';
@@ -38,6 +40,19 @@ export function CollectionPage() {
                   status={entry?.status}
                   rating={entry?.rating}
                   tilt={TILTS[index % TILTS.length]}
+                  action={
+                    // A game with an entry is written already: it can only be edited in the journal.
+                    entry ? undefined : (
+                      <Link
+                        to="/journal"
+                        state={{ newEntryGameId: game.id }}
+                        aria-label={t('collection.writeEntryFor', { title: game.title })}
+                        className={buttonStyles('secondary', 'w-full')}
+                      >
+                        {t('collection.writeEntry')}
+                      </Link>
+                    )
+                  }
                 />
               </li>
             ))}

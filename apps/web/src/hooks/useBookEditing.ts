@@ -30,6 +30,8 @@ interface UseBookEditingOptions {
   onSaved?: (entry: JournalEntry) => Promise<void> | void;
   /** The current local day as `YYYY-MM-DD`; only tests change it. */
   today?: () => string;
+  /** Starts on the page of a new entry with this game already chosen (e.g. coming from the Collection). */
+  initialNewGameId?: string;
 }
 
 /**
@@ -37,10 +39,16 @@ interface UseBookEditingOptions {
  * and the question "may I leave?". Anything that would leave the page being written goes through
  * `guard`: with nothing to lose it runs at once, otherwise it waits for `confirmLeave` or `stay`.
  */
-export function useBookEditing({ onSaved, today = todayLocal }: UseBookEditingOptions = {}) {
+export function useBookEditing({
+  onSaved,
+  today = todayLocal,
+  initialNewGameId,
+}: UseBookEditingOptions = {}) {
   const actions = useJournalActions();
-  const [session, setSession] = useState<Session>(READING);
-  const [draft, setDraft] = useState<EntryDraft>(() => emptyDraft());
+  const [session, setSession] = useState<Session>(() =>
+    initialNewGameId ? { mode: 'new', initial: emptyDraft(initialNewGameId) } : READING,
+  );
+  const [draft, setDraft] = useState<EntryDraft>(() => emptyDraft(initialNewGameId));
   const [errors, setErrors] = useState<DraftErrors>({});
   const [pending, setPending] = useState<{ run: () => void } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -48,7 +56,7 @@ export function useBookEditing({ onSaved, today = todayLocal }: UseBookEditingOp
   const savingRef = useRef(false);
   // The session as of the last change, not as of the last render: an action kept by `guard` runs
   // right after `end()`, from a render that still saw the old session, and must see it as ended.
-  const sessionRef = useRef<Session>(READING);
+  const sessionRef = useRef<Session>(session);
 
   const mode: EditingMode = session.mode;
   const dirty = session.mode !== 'reading' && isDirty(session.initial, draft);

@@ -1,4 +1,7 @@
+import { useState } from 'react';
+import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -6,14 +9,40 @@ import { StatsGrid } from '@/components/StatsGrid';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useLibrary } from '@/hooks/useLibrary';
+import { useSampleData } from '@/hooks/useSampleData';
 import { formatDate } from '@/lib/format';
 import { useT } from '@/lib/i18n';
+
+type ResetResult = 'done' | 'error' | null;
 
 export function ProfilePage() {
   const t = useT();
   const user = useCurrentUser();
   const library = useLibrary();
+  const sampleData = useSampleData();
   useDocumentTitle(t('nav.profile'));
+
+  const [asking, setAsking] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [result, setResult] = useState<ResetResult>(null);
+
+  const { reload } = library;
+  const { reset } = sampleData;
+  const restore = async () => {
+    setAsking(false);
+    setResetting(true);
+    setResult(null);
+    try {
+      await reset();
+      // The numbers above come from what the player wrote: read them again.
+      await reload();
+      setResult('done');
+    } catch {
+      setResult('error');
+    } finally {
+      setResetting(false);
+    }
+  };
 
   return (
     <>
@@ -47,7 +76,40 @@ export function ProfilePage() {
             <StatsGrid stats={library.data.stats} includeAverageRating />
           )}
         </section>
+        <section aria-labelledby="profile-sample-title">
+          <h2 id="profile-sample-title" className="mb-2 font-display text-2xl">
+            {t('sampleData.title')}
+          </h2>
+          <p className="mb-4 text-cocoa-soft">{t('sampleData.description')}</p>
+          <Button
+            variant="secondary"
+            aria-disabled={resetting}
+            onClick={() => {
+              if (!resetting) setAsking(true);
+            }}
+          >
+            {t('sampleData.reset')}
+          </Button>
+          {/* Announced when it appears, not before: it is empty until there is something to say. */}
+          <p aria-live="polite" className="mt-3 text-sm text-cocoa-soft">
+            {result === 'done' ? t('sampleData.done') : ''}
+          </p>
+          {result === 'error' && (
+            <p role="alert" className="mt-3 text-sm font-semibold text-rose-deep">
+              {t('sampleData.error')}
+            </p>
+          )}
+        </section>
       </div>
+      <ConfirmDialog
+        open={asking}
+        title={t('sampleData.confirmTitle')}
+        description={t('sampleData.confirmDescription')}
+        confirmLabel={t('sampleData.confirm')}
+        cancelLabel={t('sampleData.cancel')}
+        onConfirm={restore}
+        onCancel={() => setAsking(false)}
+      />
     </>
   );
 }

@@ -91,7 +91,6 @@ export const es = {
     new: {
       title: 'Tu próxima aventura',
       entry: 'Nueva entrada',
-      chooseGame: 'Elige un juego',
       changeGame: 'Cambiar de juego',
     },
     edit: {
