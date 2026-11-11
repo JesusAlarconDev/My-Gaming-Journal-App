@@ -10,7 +10,7 @@ Construir de abajo arriba y de lo puro a lo visual, para poder verificar cada ca
 2. Servicios: escritura, almacenamiento en `localStorage` dentro del mock, errores, servicio de datos de ejemplo; catálogo ampliado con carátulas.
 3. Hooks: recarga sin parpadeo, acciones de escritura, estado del modo de escritura, aviso de cambios sin guardar.
 4. Textos y estilos.
-5. Lectura: orden cronológico, apertura en la última entrada y bloque de fechas y tiempo jugado (RF-16).
+5. Lectura: orden cronológico, apertura en la primera entrada y bloque de fechas y tiempo jugado (RF-16).
 6. Piezas de formulario accesibles: campos, estrellas como grupo de opciones, selector de estado, buscador de juegos (combobox) y diálogo de confirmación.
 7. Páginas editables y modos del libro (nueva entrada y edición), lápices, animación y foco.
 8. Integración: `JournalPage`, botón en la Colección, "Restaurar datos de ejemplo" en Perfil.
@@ -75,7 +75,7 @@ export interface JournalEntryInput {
 | `entryDraft.ts` (nuevo) | Ver abajo |
 | `gameSearch.ts` (nuevo) | `searchGames(collection, query, limit = 8)`: devuelve `{ results: { game, entry? }[]; canCreate: boolean; createTitle: string }`. Orden: coincidencia por prefijo, luego por contenido, luego alfabético. `canCreate` es falso con texto vacío o con coincidencia exacta normalizada |
 | `library.ts` (cambio) | `chronological(journal)`: copia ordenada de **más antigua a más reciente** (desempate por `id`). `buildLibrary` sigue devolviendo `journal` más reciente primero (Inicio y Perfil) |
-| `book.ts` (cambio) | `lastPosition(total)` (para abrir en la última entrada); `positionLabel`/`announcementLabel` aceptan un indicador `isNew` y usan "Nueva entrada"; el resto de la navegación se reutiliza tal cual (ver 3, "Página nueva como entrada virtual") |
+| `book.ts` (cambio) | `lastPosition(total)` (para volver a la última entrada al descartar la página nueva; el libro se abre en `START_POSITION`, la primera); `positionLabel`/`announcementLabel` aceptan un indicador `isNew` y usan "Nueva entrada"; el resto de la navegación se reutiliza tal cual (ver 3, "Página nueva como entrada virtual") |
 
 `entryDraft.ts`:
 
@@ -104,7 +104,7 @@ export interface JournalEntryInput {
 | Pieza | Cambio |
 |---|---|
 | `JournalPage.tsx` | Pasa al libro los elementos en orden cronológico (`chronological`) y la colección completa (para el buscador); conecta `useJournalActions`, recarga tras guardar, el aviso de almacenamiento y `useUnsavedChangesGuard`; lee el estado de navegación `{ newEntryGameId }` que llega de la Colección |
-| `JournalBook.tsx` | Usa `useBookEditing`; abre en la **última** entrada; añade el modo `new` y el modo `editing`; muestra el lápiz flotante (portada cerrada y libro abierto), el lápiz de edición y la fila de Guardar/Descartar; coordina animación y foco |
+| `JournalBook.tsx` | Usa `useBookEditing`; abre en la **primera** entrada; añade el modo `new` y el modo `editing`; muestra el lápiz flotante (portada cerrada y libro abierto), el lápiz de edición y la fila de Guardar/Descartar; coordina animación y foco |
 | `BookControls.tsx` | Recibe `isNew`; etiqueta "Nueva entrada" |
 | `EntryFirstPage.tsx` | Extrae la carátula a `GameCover`; el título deja más margen derecho para el lápiz de edición |
 | `EntrySecondPage.tsx` | Añade el bloque `PlayRecord` (RF-16) junto al estado |
@@ -204,7 +204,7 @@ Nuevos grupos (los nombres definitivos se fijan en las tareas):
 
 | Criterio de la spec | Cómo se verifica |
 |---|---|
-| 1 Orden cronológico y apertura en la última | Test de `chronological` y de `lastPosition`; test de `JournalBook`: abre en la última, "siguiente" avanza hacia lo más reciente; test de vista de que Inicio mantiene lo más reciente primero |
+| 1 Orden cronológico y apertura en la primera | Test de `chronological` y de `lastPosition`; test de `JournalBook`: abre en la primera, "siguiente" avanza hacia lo más reciente; test de vista de que Inicio mantiene lo más reciente primero |
 | 2 "Siguiente" no llega a la página nueva | Test de `JournalBook`: en la última entrada "siguiente" tiene `aria-disabled` |
 | 3 Lápiz visible | Test: existe el botón "Nueva entrada" con el libro abierto, cerrado y vacío. A 360 px sin tapar nada: **manual** |
 | 4 Una animación hasta la página nueva | Test con `allowMotion()`: aparece una sola capa de `PageTurnOverlay` con varias entradas; con movimiento reducido, ninguna |
@@ -233,7 +233,7 @@ Nuevos grupos (los nombres definitivos se fijan en las tareas):
 | 27 `typecheck`, `lint`, `test`, `build`, `prettier` | Comandos |
 | Contraste de los nuevos pares de color | Ampliar `styles.test.ts` (`rose-deep` sobre `page`) |
 
-Tests existentes que hay que ajustar: `useAsync.test.tsx` (la forma del resultado), `services.test.ts` (número de juegos, capturas, nuevos servicios), `views.test.tsx` y las pruebas de `JournalBook` que dan por hecho el orden (más reciente primero) y la apertura en la primera entrada.
+Tests existentes que hay que ajustar: `useAsync.test.tsx` (la forma del resultado), `services.test.ts` (número de juegos, capturas, nuevos servicios), `views.test.tsx` y las pruebas de `JournalBook` que dan por hecho el orden (más reciente primero) y la apertura en la primera entrada (que vuelve a ser la de la 002).
 
 ### Manual (la hace el usuario)
 

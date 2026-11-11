@@ -53,7 +53,7 @@ Permitir que el usuario **escriba su propio diario**: añadir una entrada nueva 
 
 ## 4. Requisitos funcionales
 
-**RF-1 Orden cronológico.** El libro presenta las entradas de la **más antigua a la más reciente** (por `loggedAt`); "siguiente" avanza hacia lo más reciente. Esto sustituye a RF-9 de la 002 y cambia el sentido del orden de RF-8. Las demás vistas (Inicio, Perfil) conservan "más reciente primero". El indicador de posición sigue siendo "Entrada N de M" con N creciente cronológicamente. Al abrir el libro se muestra la **última** entrada (ver Suposiciones).
+**RF-1 Orden cronológico.** El libro presenta las entradas de la **más antigua a la más reciente** (por `loggedAt`); "siguiente" avanza hacia lo más reciente. Esto sustituye a RF-9 de la 002 y cambia el sentido del orden de RF-8. Las demás vistas (Inicio, Perfil) conservan "más reciente primero". El indicador de posición sigue siendo "Entrada N de M" con N creciente cronológicamente. Al abrir el libro se muestra la **primera** entrada, la más antigua, como en la 002 (ver Suposiciones).
 
 **RF-2 Lápiz "Nueva entrada".** Con el libro abierto hay un **botón flotante con forma de lápiz**, nombre accesible "Nueva entrada", siempre visible y cómodo en móvil, que no tapa el contenido de las páginas, la X de cerrar ni la barra inferior de navegación.
 
@@ -138,7 +138,7 @@ Permitir que el usuario **escriba su propio diario**: añadir una entrada nueva 
 
 ## 6. Criterios de aceptación
 
-1. El libro muestra las entradas de la más antigua a la más reciente, el indicador es correcto, "siguiente" avanza hacia lo más reciente y el libro se abre en la última entrada. Inicio y Perfil siguen mostrando lo más reciente primero.
+1. El libro muestra las entradas de la más antigua a la más reciente, el indicador es correcto, "siguiente" avanza hacia lo más reciente y el libro se abre en la primera entrada. Inicio y Perfil siguen mostrando lo más reciente primero.
 2. En la última entrada, "siguiente" sigue deshabilitado: no existe otro camino a la página nueva que los lápices y la Colección.
 3. Con el libro abierto hay un lápiz "Nueva entrada" visible que no tapa contenido, la X ni la barra inferior en 360 px.
 4. Al pulsar el lápiz el libro pasa, con una única animación de pasar página, a la página nueva con el encabezado "Tu próxima aventura"; con movimiento reducido el cambio es instantáneo.
@@ -190,7 +190,7 @@ Permitir que el usuario **escriba su propio diario**: añadir una entrada nueva 
 ## 8. Dependencias
 
 - Features 001 (shell, servicios, i18n) y 002 (libro, animaciones de página, `useBookLayout`, `usePrefersReducedMotion`) implementadas.
-- **Cambios en la 002 al aprobar:** RF-9 (orden), el sentido de RF-8 (anterior/siguiente), la suposición 7 (al reabrir comienza en la primera entrada → ahora en la última) y RF-5 (la segunda página gana el bloque de fechas y tiempo jugado, RF-16 de esta spec); y su sección 13, que queda cubierta aquí. Se anotará como "Cambio posterior (003)" en la 002.
+- **Cambios en la 002 al aprobar:** RF-9 (orden), el sentido de RF-8 (anterior/siguiente), y RF-5 (la segunda página gana el bloque de fechas y tiempo jugado, RF-16 de esta spec); y su sección 13, que queda cubierta aquí. Se anotará como "Cambio posterior (003)" en la 002.
 - **Cambios en servicios:** `JournalService` y `GameService` (`services/types.ts`) ganan operaciones de escritura; `listEntries` conserva su contrato "más reciente primero" para Inicio y Perfil, y el libro presenta el orden cronológico.
 - **`packages/contracts`:** ninguno previsto; si un juego propio necesitara una marca (por ejemplo, origen), se decide en el plan y se reflejaría en `data-model.md` (que ya reserva `externalId`/`source`).
 - **Documentación al aprobar:** actualizar `data-model.md` y crear el **ADR-002 "Persistencia local en el servicio mock"** (el ADR-001 describe la fase sin persistencia; el ADR-002 la matiza sin sustituirla).
@@ -209,7 +209,7 @@ Ninguna pendiente. Resueltas en la clarificación (ver Decisiones confirmadas): 
 
 ### Suposiciones (modificables)
 
-1. **Apertura del libro:** se abre en la **última** entrada (la más reciente) y, si se cierra y se reabre, también en la última. Si no hay entradas, muestra el libro vacío de la 002.
+1. **Apertura del libro:** se abre en la **primera** entrada (la más antigua) y, si se cierra y se reabre, también en la primera, como en la 002 (su suposición 7 no cambia). Para llegar a la última hay que pasar las páginas; a la página nueva solo se llega con los lápices o la Colección. Si no hay entradas, muestra el libro vacío de la 002.
 2. **Límites de longitud:** título propio ≤ 120 caracteres; reseña, "qué te gustó" y "qué no te gustó" ≤ 2000 caracteres cada uno, con contador visible al acercarse.
 3. **Fecha de registro:** `loggedAt` es el momento del guardado y no cambia al editar.
 4. **Una sola animación:** el viaje a la página nueva (o a la entrada de otro juego) es una única animación de pasar página con independencia del número de entradas.
