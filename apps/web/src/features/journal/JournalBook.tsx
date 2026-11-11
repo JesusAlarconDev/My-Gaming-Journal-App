@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import type { JournalEntry } from '@game-journal/contracts';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { useBookEditing } from '@/hooks/useBookEditing';
 import { useBookLayout } from '@/hooks/useBookLayout';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import {
@@ -12,41 +15,73 @@ import {
   type BookLayout,
   type BookPosition,
 } from '@/lib/book';
+import { todayLocal, validateDraft, type DraftErrors } from '@/lib/entryDraft';
 import { useT } from '@/lib/i18n';
-import type { JournalItem } from '@/lib/library';
+import type { CollectionItem, JournalItem } from '@/lib/library';
 import { BlankSpread } from './BlankSpread';
 import { BookCover } from './BookCover';
 import { BookControls } from './BookControls';
 import { BookIconButton } from './BookIconButton';
 import { BookSpread } from './BookSpread';
 import { CoverOpenOverlay } from './CoverOpenOverlay';
+import { EditActions } from './EditActions';
+import { EditPencil } from './EditPencil';
+import { EditSpread } from './EditSpread';
+import { NewEntryPencil } from './NewEntryPencil';
 import { PageTurnOverlay, type TurnDirection } from './PageTurnOverlay';
 
 interface JournalBookProps {
   /** Entries from the oldest to the newest, already joined with their game. */
   items: JournalItem[];
+  /** Every game with its entry, for the search box of a new entry. Defaults to the games of `items`. */
+  collection?: CollectionItem[];
+  /** Runs after an entry is saved and before the book shows it (e.g. to reload the data). */
+  onSaved?: (entry: JournalEntry) => Promise<void> | void;
   /** Forces the layout instead of measuring the container; meant for tests. */
   layout?: BookLayout;
   /** Forces the narrow-book mode; meant for tests. */
   compactCaptures?: boolean;
+  /** The current local day as `YYYY-MM-DD`; meant for tests. */
+  today?: () => string;
+}
+
+/** The page that holds the first field with an error, so a narrow book can turn to it. */
+function firstErrorSide(errors: DraftErrors): 'first' | 'second' | undefined {
+  if (errors.game || errors.review) return 'first';
+  return Object.keys(errors).length > 0 ? 'second' : undefined;
 }
 
 /**
- * The journal as a book: it always starts closed, opens on the last (newest) entry and can be closed again.
+ * The journal as a book: it starts closed, opens on the last (newest) entry and can be closed again.
  * Focus goes to the entry when the book opens and back to the cover when it closes; it stays on the
  * pressed button when turning pages, and each change is announced through a polite live region.
  * Opening, closing and turning pages play visual-only animation layers, skipped when the user asks
  * for reduced motion; presses are ignored while a page is turning.
+ *
+ * It can also be written in. The pencil opens the page of a new entry after the last one (a "virtual"
+ * entry that exists only while it is written) and the small pencil edits the entry on show. What
+ * is written lives in `useBookEditing`; every way out goes through its `guard`, which asks first
+ * when something would be lost.
  */
 export function JournalBook({
   items,
+  collection: collectionProp,
+  onSaved,
   layout: forcedLayout,
   compactCaptures: forcedCompact,
+  today = todayLocal,
 }: JournalBookProps) {
   const t = useT();
   const [containerRef, measuredLayout, measuredCompact] = useBookLayout<HTMLDivElement>();
   const layout = forcedLayout ?? measuredLayout;
   const compactCaptures = forcedCompact ?? measuredCompact;
+
+  const collection = useMemo<CollectionItem[]>(
+    () => collectionProp ?? items.map(({ game, entry }) => ({ game, entry })),
+    [collectionProp, items],
+  );
+  const editing = useBookEditing({ onSaved, today });
+  const { mode } = editing;
 
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<BookPosition>(START_POSITION);
@@ -59,6 +94,12 @@ export function JournalBook({
   const [turn, setTurn] = useState<TurnDirection | null>(null);
   const [opening, setOpening] = useState(false);
   const [closing, setClosing] = useState(false);
+  // Asks for the focus to go to the heading of the entry on show (after saving or discarding).
+  const [headingFocus, setHeadingFocus] = useState(0);
+  // Asks for the focus to go to the first field with an error (after a save that did not happen).
+  const [invalidFocus, setInvalidFocus] = useState(0);
+  // The entry just saved, until the list that contains it arrives.
+  const [pendingEntryId, setPendingEntryId] = useState<string | null>(null);
   const endTurn = useCallback(() => setTurn(null), []);
   const endOpening = useCallback(() => setOpening(false), []);
   const endClosing = useCallback(() => {
@@ -66,50 +107,153 @@ export function JournalBook({
     setOpen(false);
   }, []);
 
+  // While a new entry is written the book has one more "entry" than it has saved: its own page.
+  const isNew = mode === 'new';
+  const total = items.length + (isNew ? 1 : 0);
+  const current = clampPosition(position, total);
+  const onNewPage = isNew && current.entryIndex === items.length;
+  const item = onNewPage ? undefined : items[current.entryIndex];
+  const moving = turn !== null || opening || closing;
+
   useEffect(() => {
     if (open) entryRef.current?.focus();
     else if (wasOpen.current) coverRef.current?.focus();
     wasOpen.current = open;
   }, [open]);
 
-  const current = clampPosition(position, items.length);
-  const item = items[current.entryIndex];
+  // Arriving at a page to write on: the focus goes to its first field.
+  useEffect(() => {
+    if (!open || mode === 'reading') return;
+    entryRef.current
+      ?.querySelector<HTMLElement>('[role="combobox"], input, textarea, select')
+      ?.focus();
+  }, [open, mode]);
 
-  const openBook = () => {
-    setPosition(lastPosition(items.length));
+  useEffect(() => {
+    if (headingFocus === 0) return;
+    const entry = entryRef.current;
+    (entry?.querySelector<HTMLElement>('h2') ?? entry)?.focus();
+  }, [headingFocus]);
+
+  // A save that did not happen leaves the focus on the first field to fix (its page is already on show).
+  useEffect(() => {
+    if (invalidFocus === 0) return;
+    entryRef.current
+      ?.querySelector<HTMLElement>('[aria-invalid="true"], [data-focus-on-error]')
+      ?.focus();
+  }, [invalidFocus]);
+
+  // The saved entry is shown as soon as the reloaded list holds it. This is adjusting state while
+  // rendering, which React allows for the component's own state: no render shows a stale position.
+  if (pendingEntryId !== null) {
+    const index = items.findIndex((candidate) => candidate.entry.id === pendingEntryId);
+    const saved = items[index];
+    if (saved) {
+      setPendingEntryId(null);
+      setPosition({ entryIndex: index, side: 'first' });
+      setAnnouncement(t('book.edit.saved', { title: saved.game.title }));
+      setHeadingFocus((count) => count + 1);
+    }
+  }
+
+  const showBook = (target: BookPosition) => {
+    setPosition(target);
     setAnnouncement('');
     setOpening(!reducedMotion);
     setOpen(true);
   };
+  const openBook = () => showBook(lastPosition(items.length));
 
   // With motion the book stays rendered while the cover closes over it, and only then unmounts.
   const closeBook = () => {
     if (closing) return;
-    setTurn(null);
-    setOpening(false);
-    if (reducedMotion) setOpen(false);
-    else setClosing(true);
+    editing.guard(() => {
+      setTurn(null);
+      setOpening(false);
+      if (reducedMotion) setOpen(false);
+      else setClosing(true);
+    });
   };
 
   const goTo = (target: BookPosition, direction: TurnDirection) => {
-    if (turn || opening || closing) return; // Something is still moving: ignore repeated presses.
+    if (moving) return; // Something is still moving: ignore repeated presses.
     if (target === current) return; // Already at the end: nothing to turn.
-    setPosition(target);
-    const entry = items[target.entryIndex];
-    if (entry) {
-      setAnnouncement(announcementLabel(target, layout, items.length, entry.game.title));
-    }
-    if (!reducedMotion) setTurn(direction);
+    const go = () => {
+      setPosition(target);
+      const entry = items[target.entryIndex];
+      if (isNew && target.entryIndex === items.length) {
+        setAnnouncement(announcementLabel(target, layout, total, '', true));
+      } else if (entry) {
+        setAnnouncement(announcementLabel(target, layout, items.length, entry.game.title));
+      }
+      if (!reducedMotion) setTurn(direction);
+    };
+    // Turning the pages of what is being written is free; going to another entry leaves it.
+    if (mode !== 'reading' && target.entryIndex !== current.entryIndex) editing.guard(go);
+    else go();
   };
-  const goNext = () => goTo(nextPosition(current, layout, items.length), 'next');
-  const goPrevious = () => goTo(previousPosition(current, layout, items.length), 'previous');
+  const goNext = () => goTo(nextPosition(current, layout, total), 'next');
+  const goPrevious = () => goTo(previousPosition(current, layout, total), 'previous');
 
-  // Arrow keys turn the pages anywhere inside the open book. A native listener is used because the
-  // book is a group, not an interactive element, and Alt+Arrow (browser history) must be left alone.
+  const goToEntry = (entry: JournalEntry) => {
+    const index = items.findIndex((candidate) => candidate.entry.id === entry.id);
+    if (index >= 0) goTo({ entryIndex: index, side: 'first' }, 'previous');
+  };
+
+  /** The page of a new entry, after the last one. `gameId` arrives chosen, e.g. from the Collection. */
+  const newPage = (): BookPosition => ({ entryIndex: items.length, side: 'first' });
+  const startNewEntry = () => {
+    if (moving) return;
+    editing.guard(() => {
+      editing.startNew();
+      setPosition(newPage());
+      setAnnouncement(t('book.new.entry'));
+      if (!reducedMotion) setTurn('next');
+    });
+  };
+  const startNewFromCover = () => {
+    editing.startNew();
+    showBook(newPage());
+  };
+  const startEditing = () => {
+    if (item) editing.startEdit(item);
+  };
+
+  const backToLastEntry = () => {
+    const back = lastPosition(items.length);
+    const last = items[back.entryIndex];
+    setPosition(back);
+    if (last) {
+      setAnnouncement(announcementLabel(back, layout, items.length, last.game.title));
+      if (!reducedMotion) setTurn('previous');
+    }
+    setHeadingFocus((count) => count + 1);
+  };
+  const discard = () => {
+    if (moving) return;
+    editing.discard(mode === 'new' ? backToLastEntry : () => setHeadingFocus((count) => count + 1));
+  };
+
+  const save = async () => {
+    const entry = await editing.save();
+    if (entry) {
+      setPendingEntryId(entry.id);
+      return;
+    }
+    // In a narrow book the first error may be on the other page: turn to it before the focus goes there.
+    const side = firstErrorSide(validateDraft(editing.draft, today()));
+    if (layout === 'single' && side && current.side !== side) setPosition({ ...current, side });
+    setInvalidFocus((count) => count + 1);
+  };
+
+  // Arrow keys turn the pages anywhere inside the open book while reading. A native listener is used
+  // because the book is a group, not an interactive element, and Alt+Arrow (browser history) must be
+  // left alone. While writing the arrows belong to the fields (caret, stars, lists, dates).
   useEffect(() => {
     const element = bookRef.current;
     if (!open || !element) return;
     const onKeyDown = (event: KeyboardEvent) => {
+      if (mode !== 'reading') return;
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.shiftKey) return;
       if (event.key === 'ArrowRight') {
@@ -124,6 +268,13 @@ export function JournalBook({
     return () => element.removeEventListener('keydown', onKeyDown);
   });
 
+  const writing = onNewPage || (mode === 'editing' && item !== undefined);
+  const groupLabel = onNewPage
+    ? announcementLabel(current, layout, total, '', true)
+    : item
+      ? announcementLabel(current, layout, items.length, item.game.title)
+      : t('book.label');
+
   return (
     // Capped so the pages stay a comfortable reading size on very wide screens.
     <div ref={containerRef} className="mx-auto w-full max-w-5xl">
@@ -135,13 +286,21 @@ export function JournalBook({
               tabIndex={-1}
               role="group"
               className={opening ? 'book-revealing' : closing ? 'book-hiding' : undefined}
-              aria-label={
-                item
-                  ? announcementLabel(current, layout, items.length, item.game.title)
-                  : t('book.label')
-              }
+              aria-label={groupLabel}
             >
-              {item ? (
+              {writing ? (
+                <EditSpread
+                  draft={editing.draft}
+                  errors={editing.errors}
+                  collection={collection}
+                  position={current}
+                  layout={layout}
+                  today={today()}
+                  gameLocked={mode === 'editing'}
+                  onChange={editing.setField}
+                  onGoToEntry={goToEntry}
+                />
+              ) : item ? (
                 <BookSpread
                   item={item}
                   position={current}
@@ -152,7 +311,9 @@ export function JournalBook({
                 <BlankSpread layout={layout} />
               )}
             </div>
-            {turn && item && <PageTurnOverlay direction={turn} layout={layout} onDone={endTurn} />}
+            {turn && (item || onNewPage) && (
+              <PageTurnOverlay direction={turn} layout={layout} onDone={endTurn} />
+            )}
             {(opening || closing) && (
               <CoverOpenOverlay
                 layout={layout}
@@ -161,29 +322,56 @@ export function JournalBook({
               />
             )}
             {!opening && !closing && (
-              <BookIconButton
-                label={t('book.close')}
-                onClick={closeBook}
-                className="absolute top-3 right-3 z-10"
-              >
-                <X aria-hidden="true" size={22} strokeWidth={2.5} />
-              </BookIconButton>
+              <>
+                <BookIconButton
+                  label={t('book.close')}
+                  onClick={closeBook}
+                  className="absolute top-3 right-3 z-10"
+                >
+                  <X aria-hidden="true" size={22} strokeWidth={2.5} />
+                </BookIconButton>
+                {mode === 'reading' && item && (
+                  <EditPencil onClick={startEditing} className="absolute top-3 right-17 z-10" />
+                )}
+              </>
             )}
           </div>
           <BookControls
             position={current}
             layout={layout}
-            total={items.length}
+            total={total}
+            isNew={onNewPage}
             onPrevious={goPrevious}
             onNext={goNext}
           />
+          {mode !== 'reading' && (
+            <EditActions
+              saving={editing.saving}
+              saveFailed={editing.saveFailed}
+              onSave={save}
+              onDiscard={discard}
+            />
+          )}
           <p aria-live="polite" className="sr-only">
             {announcement}
           </p>
+          <NewEntryPencil onClick={startNewEntry} inactive={mode === 'new'} />
         </div>
       ) : (
-        <BookCover ref={coverRef} onOpen={openBook} layout={layout} />
+        <>
+          <BookCover ref={coverRef} onOpen={openBook} layout={layout} />
+          <NewEntryPencil onClick={startNewFromCover} />
+        </>
       )}
+      <ConfirmDialog
+        open={editing.confirming}
+        title={t('book.confirm.title')}
+        description={t('book.confirm.description')}
+        confirmLabel={t('book.confirm.discard')}
+        cancelLabel={t('book.confirm.stay')}
+        onConfirm={editing.confirmLeave}
+        onCancel={editing.stay}
+      />
     </div>
   );
 }

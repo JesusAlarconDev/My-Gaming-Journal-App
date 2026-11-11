@@ -21,7 +21,13 @@ export function JournalPage() {
       <PageHeader title={t('nav.journal')} description={t('journal.description')} />
       {library.status === 'loading' && <LoadingState />}
       {library.status === 'error' && <ErrorState />}
-      {library.status === 'success' && <JournalBook items={items} />}
+      {library.status === 'success' && (
+        <JournalBook
+          items={items}
+          collection={library.data.collection}
+          onSaved={() => library.reload()}
+        />
+      )}
     </>
   );
 }

@@ -46,11 +46,15 @@ export function useBookEditing({ onSaved, today = todayLocal }: UseBookEditingOp
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const savingRef = useRef(false);
+  // The session as of the last change, not as of the last render: an action kept by `guard` runs
+  // right after `end()`, from a render that still saw the old session, and must see it as ended.
+  const sessionRef = useRef<Session>(READING);
 
   const mode: EditingMode = session.mode;
   const dirty = session.mode !== 'reading' && isDirty(session.initial, draft);
 
   const begin = useCallback((next: Session, initial: EntryDraft) => {
+    sessionRef.current = next;
     setSession(next);
     setDraft(initial);
     setErrors({});
@@ -59,6 +63,7 @@ export function useBookEditing({ onSaved, today = todayLocal }: UseBookEditingOp
   }, []);
 
   const end = useCallback(() => {
+    sessionRef.current = READING;
     setSession(READING);
     setDraft(emptyDraft());
     setErrors({});
@@ -69,21 +74,21 @@ export function useBookEditing({ onSaved, today = todayLocal }: UseBookEditingOp
   /** Opens the page of a new entry, with the game already chosen when one is given. Ignored while writing. */
   const startNew = useCallback(
     (gameId?: string) => {
-      if (session.mode !== 'reading') return;
+      if (sessionRef.current.mode !== 'reading') return;
       const initial = emptyDraft(gameId);
       begin({ mode: 'new', initial }, initial);
     },
-    [begin, session.mode],
+    [begin],
   );
 
   /** Starts editing an entry. Ignored while a new entry or another edit is in progress. */
   const startEdit = useCallback(
     (item: JournalItem) => {
-      if (session.mode !== 'reading') return;
+      if (sessionRef.current.mode !== 'reading') return;
       const initial = draftFromEntry(item.entry);
       begin({ mode: 'editing', entryId: item.entry.id, initial }, initial);
     },
-    [begin, session.mode],
+    [begin],
   );
 
   const setField = useCallback(<K extends keyof EntryDraft>(key: K, value: EntryDraft[K]) => {

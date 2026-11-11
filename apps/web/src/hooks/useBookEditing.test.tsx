@@ -164,6 +164,22 @@ describe('useBookEditing: modes and the draft', () => {
       expect(result.current.confirming).toBe(false);
     });
 
+    it('lets the action start another page, as when a pencil is pressed in the middle of an edit', () => {
+      const { result } = setup();
+      act(() => result.current.startEdit(ITEM));
+      act(() => result.current.guard(() => result.current.startNew('g7')));
+      expect(result.current.mode).toBe('new');
+      expect(result.current.draft.game).toEqual({ kind: 'existing', gameId: 'g7' });
+
+      const dirty = setup();
+      act(() => dirty.result.current.startNew());
+      act(() => dirty.result.current.setField('review', 'texto'));
+      act(() => dirty.result.current.guard(() => dirty.result.current.startEdit(ITEM)));
+      act(() => dirty.result.current.confirmLeave());
+      expect(dirty.result.current.mode).toBe('editing');
+      expect(dirty.result.current.editingEntryId).toBe('e1');
+    });
+
     it('does nothing when asked to confirm without a question pending', () => {
       const { result } = setup();
       act(() => result.current.startNew());
