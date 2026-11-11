@@ -4,11 +4,11 @@ import { allowMotion } from '@/test/motion';
 import { JournalBook } from './JournalBook';
 import { COMPLETE_ENTRY, makeItem } from './testItems';
 
-// From the oldest entry to the newest: the book opens on Hades, and going back leads to Celeste.
+// From the oldest entry to the newest: the book opens on Hades, and going forward leads to Celeste.
 const items = [
-  makeItem({ ...COMPLETE_ENTRY, id: 'e3' }, { id: 'g3', title: 'Hollow Knight' }),
-  makeItem({ ...COMPLETE_ENTRY, id: 'e2' }, { id: 'g2', title: 'Celeste' }),
   makeItem({ ...COMPLETE_ENTRY, id: 'e1' }, { id: 'g1', title: 'Hades' }),
+  makeItem({ ...COMPLETE_ENTRY, id: 'e2' }, { id: 'g2', title: 'Celeste' }),
+  makeItem({ ...COMPLETE_ENTRY, id: 'e3' }, { id: 'g3', title: 'Hollow Knight' }),
 ];
 
 const cover = () => screen.getByRole('button', { name: /Abrir el diario/ });
@@ -44,22 +44,22 @@ afterEach(() => {
 describe('page turn animation', () => {
   beforeEach(allowMotion);
 
-  it('draws a turning leaf over the book in a spread when going to the previous entry', () => {
+  it('draws a turning leaf over the book in a spread when going to the next entry', () => {
     const { container } = render(<JournalBook items={items} layout="spread" />);
     openAndSettle(container);
-    fireEvent.click(previous());
+    fireEvent.click(next());
     const layer = turnLayer(container)!;
-    expect(layer).toHaveAttribute('data-direction', 'previous');
+    expect(layer).toHaveAttribute('data-direction', 'next');
     expect(layer).toHaveAttribute('data-layout', 'spread');
   });
 
-  it('turns the other way when going forward again', () => {
+  it('turns the other way when going back again', () => {
     const { container } = render(<JournalBook items={items} layout="spread" />);
     openAndSettle(container);
-    fireEvent.click(previous());
-    endTurn(container);
     fireEvent.click(next());
-    expect(turnLayer(container)).toHaveAttribute('data-direction', 'next');
+    endTurn(container);
+    fireEvent.click(previous());
+    expect(turnLayer(container)).toHaveAttribute('data-direction', 'previous');
   });
 
   it('also turns pages in single, page by page', () => {
@@ -73,7 +73,7 @@ describe('page turn animation', () => {
   it('already shows the new entry in the real pages while the layer is on, and only that one', () => {
     const { container } = render(<JournalBook items={items} layout="spread" />);
     openAndSettle(container);
-    fireEvent.click(previous());
+    fireEvent.click(next());
     expect(turnLayer(container)).toBeInTheDocument();
     expect(entryTitle()).toBe('Celeste');
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
@@ -84,7 +84,7 @@ describe('page turn animation', () => {
   it('removes the layer when the leaf finishes', () => {
     const { container } = render(<JournalBook items={items} layout="spread" />);
     openAndSettle(container);
-    fireEvent.click(previous());
+    fireEvent.click(next());
     endTurn(container);
     expect(turnLayer(container)).not.toBeInTheDocument();
   });
@@ -93,7 +93,7 @@ describe('page turn animation', () => {
     vi.useFakeTimers();
     const { container } = render(<JournalBook items={items} layout="spread" />);
     openAndSettle(container);
-    fireEvent.click(previous());
+    fireEvent.click(next());
     expect(turnLayer(container)).toBeInTheDocument();
     act(() => vi.advanceTimersByTime(BOOK_ANIMATION_SAFETY_MS));
     expect(turnLayer(container)).not.toBeInTheDocument();
@@ -102,30 +102,30 @@ describe('page turn animation', () => {
   it('ignores repeated presses while a page is turning, then accepts the next one', () => {
     const { container } = render(<JournalBook items={items} layout="spread" />);
     openAndSettle(container);
-    fireEvent.click(previous());
-    fireEvent.click(previous());
-    fireEvent.click(previous());
+    fireEvent.click(next());
+    fireEvent.click(next());
+    fireEvent.click(next());
     expect(entryTitle()).toBe('Celeste');
     expect(screen.getByText('Entrada 2 de 3')).toBeInTheDocument();
 
     endTurn(container);
-    fireEvent.click(previous());
+    fireEvent.click(next());
     expect(entryTitle()).toBe('Hollow Knight');
   });
 
   it('ignores the arrow keys too while a page is turning', () => {
     const { container } = render(<JournalBook items={items} layout="spread" />);
     openAndSettle(container);
-    fireEvent.keyDown(previous(), { key: 'ArrowLeft' });
-    fireEvent.keyDown(previous(), { key: 'ArrowLeft' });
+    fireEvent.keyDown(next(), { key: 'ArrowRight' });
+    fireEvent.keyDown(next(), { key: 'ArrowRight' });
     expect(entryTitle()).toBe('Celeste');
   });
 
   it('announces a change once, even with repeated presses', () => {
     const { container } = render(<JournalBook items={items} layout="spread" />);
     openAndSettle(container);
-    fireEvent.click(previous());
-    fireEvent.click(previous());
+    fireEvent.click(next());
+    fireEvent.click(next());
     expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
       'Entrada 2 de 3: Celeste',
     );
@@ -134,30 +134,30 @@ describe('page turn animation', () => {
   it('draws no layer when a press does nothing at the end of the book', () => {
     const { container } = render(<JournalBook items={[items[0]!]} layout="spread" />);
     openAndSettle(container);
-    fireEvent.click(next());
+    fireEvent.click(previous());
     expect(turnLayer(container)).not.toBeInTheDocument();
   });
 
   it('keeps focus on the pressed button during and after the turn', () => {
     const { container } = render(<JournalBook items={items} layout="spread" />);
     openAndSettle(container);
-    previous().focus();
-    fireEvent.click(previous());
-    expect(previous()).toHaveFocus();
+    next().focus();
+    fireEvent.click(next());
+    expect(next()).toHaveFocus();
     endTurn(container);
-    expect(previous()).toHaveFocus();
+    expect(next()).toHaveFocus();
   });
 
   it('drops a layer that is still on when the book is closed', () => {
     const { container } = render(<JournalBook items={items} layout="spread" />);
     openAndSettle(container);
-    fireEvent.click(previous());
+    fireEvent.click(next());
     fireEvent.click(close());
     expect(turnLayer(container)).not.toBeInTheDocument();
     endCoverLayer(container);
     fireEvent.click(cover());
     endCoverLayer(container);
-    fireEvent.click(previous());
+    fireEvent.click(next());
     expect(turnLayer(container)).toBeInTheDocument();
   });
 });
@@ -203,10 +203,10 @@ describe('open and close animation', () => {
   it('ignores page turns while the cover is opening', () => {
     const { container } = render(<JournalBook items={items} layout="spread" />);
     fireEvent.click(cover());
-    fireEvent.click(previous());
+    fireEvent.click(next());
     expect(entryTitle()).toBe('Hades');
     endCoverLayer(container);
-    fireEvent.click(previous());
+    fireEvent.click(next());
     expect(entryTitle()).toBe('Celeste');
   });
 
@@ -251,16 +251,16 @@ describe('open and close animation', () => {
     const { container } = render(<JournalBook items={items} layout="spread" />);
     openAndSettle(container);
     fireEvent.click(close());
-    fireEvent.click(previous());
-    fireEvent.keyDown(entryGroup(), { key: 'ArrowLeft' });
+    fireEvent.click(next());
+    fireEvent.keyDown(entryGroup(), { key: 'ArrowRight' });
     expect(entryTitle()).toBe('Hades');
     expect(container.querySelectorAll('.book-turn--cover')).toHaveLength(1);
   });
 
-  it('plays the opening again on every opening and starts from the last entry', () => {
+  it('plays the opening again on every opening and starts from the first entry', () => {
     const { container } = render(<JournalBook items={items} layout="spread" />);
     openAndSettle(container);
-    fireEvent.click(previous());
+    fireEvent.click(next());
     endTurn(container);
     closeAndSettle(container);
     fireEvent.click(cover());
@@ -274,10 +274,10 @@ describe('reduced motion', () => {
   it('turns pages instantly, with no layer', () => {
     const { container } = render(<JournalBook items={items} layout="spread" />);
     fireEvent.click(cover());
-    fireEvent.click(previous());
+    fireEvent.click(next());
     expect(entryTitle()).toBe('Celeste');
     expect(turnLayer(container)).not.toBeInTheDocument();
-    fireEvent.click(previous());
+    fireEvent.click(next());
     expect(entryTitle()).toBe('Hollow Knight');
   });
 

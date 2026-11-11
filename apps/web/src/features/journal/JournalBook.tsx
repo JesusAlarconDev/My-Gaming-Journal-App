@@ -52,7 +52,7 @@ function firstErrorSide(errors: DraftErrors): 'first' | 'second' | undefined {
 }
 
 /**
- * The journal as a book: it starts closed, opens on the last (newest) entry and can be closed again.
+ * The journal as a book: it starts closed, opens on the first (oldest) entry and can be closed again.
  * Focus goes to the entry when the book opens and back to the cover when it closes; it stays on the
  * pressed button when turning pages, and each change is announced through a polite live region.
  * Opening, closing and turning pages play visual-only animation layers, skipped when the user asks
@@ -162,7 +162,7 @@ export function JournalBook({
     setOpening(!reducedMotion);
     setOpen(true);
   };
-  const openBook = () => showBook(lastPosition(items.length));
+  const openBook = () => showBook(START_POSITION);
 
   // With motion the book stays rendered while the cover closes over it, and only then unmounts.
   const closeBook = () => {

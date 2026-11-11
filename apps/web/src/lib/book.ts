@@ -27,7 +27,7 @@ export const CAPTURE_SLOT_COUNT = 3;
 
 export const START_POSITION: BookPosition = { entryIndex: 0, side: 'first' };
 
-/** The last entry, first page: where the book opens. With no entries it is the start position. */
+/** The last entry, first page: where the book goes back to when a new entry is discarded. With no entries it is the start position. */
 export function lastPosition(total: number): BookPosition {
   return total <= 0 ? START_POSITION : { entryIndex: total - 1, side: 'first' };
 }

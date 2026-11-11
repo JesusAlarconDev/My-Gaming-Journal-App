@@ -8,17 +8,18 @@ import { allowMotion } from '@/test/motion';
 import { JournalBook } from './JournalBook';
 import { COMPLETE_ENTRY, makeItem } from './testItems';
 
-// From the oldest entry to the newest: the book opens on Hades. Hollow Knight has no entry yet.
-const celeste = makeItem(
-  { ...COMPLETE_ENTRY, id: 'e2', gameId: 'g2', loggedAt: '2026-01-01T00:00:00.000Z' },
-  { id: 'g2', title: 'Celeste' },
-);
+// From the oldest entry to the newest: the book opens on Hades, the first, and Celeste is the last.
+// Hollow Knight has no entry yet.
 const hades = makeItem(
-  { ...COMPLETE_ENTRY, id: 'e1', gameId: 'g1', loggedAt: '2026-02-01T00:00:00.000Z' },
+  { ...COMPLETE_ENTRY, id: 'e1', gameId: 'g1', loggedAt: '2026-01-01T00:00:00.000Z' },
   { id: 'g1', title: 'Hades' },
 );
+const celeste = makeItem(
+  { ...COMPLETE_ENTRY, id: 'e2', gameId: 'g2', loggedAt: '2026-02-01T00:00:00.000Z' },
+  { id: 'g2', title: 'Celeste' },
+);
 const hollow: Game = { id: 'g3', title: 'Hollow Knight', platforms: [], genres: [] };
-const ITEMS = [celeste, hades];
+const ITEMS = [hades, celeste];
 const COLLECTION: CollectionItem[] = [...ITEMS, { game: hollow }];
 
 const TODAY = () => '2026-11-09';
@@ -211,9 +212,11 @@ describe('JournalBook: the page of a new entry', () => {
     it('cannot be reached with "siguiente" from the last entry', () => {
       const { container } = render(<Harness />);
       open(container);
+      fireEvent.click(next());
+      expect(entryTitle()).toBe('Celeste');
       expect(next()).toHaveAttribute('aria-disabled', 'true');
       fireEvent.click(next());
-      expect(entryTitle()).toBe('Hades');
+      expect(entryTitle()).toBe('Celeste');
     });
 
     it('does nothing new when the pencil is pressed again on the new page', () => {
@@ -293,14 +296,14 @@ describe('JournalBook: the page of a new entry', () => {
       expect(screen.getByRole('heading', { level: 2, name: 'Tu próxima aventura' })).toBeVisible();
     });
 
-    it('does not change how the cover opens: on the last entry', () => {
+    it('does not change how the cover opens: on the first entry', () => {
       const { container } = render(<Harness />);
       open(container);
       expect(entryTitle()).toBe('Hades');
-      expect(within(controls()).getByText('Entrada 2 de 2')).toBeInTheDocument();
+      expect(within(controls()).getByText('Entrada 1 de 2')).toBeInTheDocument();
     });
 
-    it('opens on the last entry again after the new page is discarded and the book is closed', () => {
+    it('opens on the first entry again after the new page is discarded and the book is closed', () => {
       const { container } = render(<Harness />);
       fireEvent.click(pencil());
       fireEvent.click(close());
@@ -316,7 +319,7 @@ describe('JournalBook: the page of a new entry', () => {
       startNew(container);
       fireEvent.click(previous());
       expect(dialog()).not.toBeInTheDocument();
-      expect(entryTitle()).toBe('Hades');
+      expect(entryTitle()).toBe('Celeste');
       expect(within(controls()).getByText('Entrada 2 de 2')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Guardar entrada' })).not.toBeInTheDocument();
     });
@@ -339,7 +342,7 @@ describe('JournalBook: the page of a new entry', () => {
       fireEvent.change(review(), { target: { value: 'texto' } });
       fireEvent.click(previous());
       confirmLeave();
-      expect(entryTitle()).toBe('Hades');
+      expect(entryTitle()).toBe('Celeste');
       fireEvent.click(pencil());
       expect(review()).toHaveValue('');
     });
@@ -407,7 +410,7 @@ describe('JournalBook: the page of a new entry', () => {
       chooseGameEntry('celeste');
       expect(dialog()).not.toBeInTheDocument();
       expect(entryTitle()).toBe('Celeste');
-      expect(within(controls()).getByText('Entrada 1 de 2')).toBeInTheDocument();
+      expect(within(controls()).getByText('Entrada 2 de 2')).toBeInTheDocument();
     });
 
     it('turns the page once, backwards, to get there', () => {
@@ -543,18 +546,18 @@ describe('JournalBook: editing an entry', () => {
       open(container);
       fireEvent.click(editPencil());
       fireEvent.change(review(), { target: { value: 'otra' } });
-      fireEvent.click(previous());
+      fireEvent.click(next());
       expect(dialog()).toBeInTheDocument();
       stay();
       expect(review()).toHaveValue('otra');
-      expect(within(controls()).getByText('Entrada 2 de 2')).toBeInTheDocument();
+      expect(within(controls()).getByText('Entrada 1 de 2')).toBeInTheDocument();
     });
 
     it('moves to the other entry when nothing was changed', () => {
       const { container } = render(<Harness />);
       open(container);
       fireEvent.click(editPencil());
-      fireEvent.click(previous());
+      fireEvent.click(next());
       expect(dialog()).not.toBeInTheDocument();
       expect(entryTitle()).toBe('Celeste');
       expect(screen.queryByRole('button', { name: 'Guardar entrada' })).not.toBeInTheDocument();
@@ -626,7 +629,8 @@ describe('JournalBook: saving', () => {
       expect(within(controls()).getByText('Entrada 3 de 3')).toBeInTheDocument();
       expect(screen.getByText('Prometedor.')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Guardar entrada' })).not.toBeInTheDocument();
-      expect(live()).toHaveTextContent('Entrada guardada: Hollow Knight');
+      // The announcement and the focus come one render after the book leaves the writing mode.
+      await waitFor(() => expect(live()).toHaveTextContent('Entrada guardada: Hollow Knight'));
       expect(screen.getByRole('heading', { level: 2, name: 'Hollow Knight' })).toHaveFocus();
     });
 
@@ -640,7 +644,7 @@ describe('JournalBook: saving', () => {
       await screen.findByRole('button', { name: 'Editar esta entrada' });
       expect(next()).toHaveAttribute('aria-disabled', 'true');
       fireEvent.click(previous());
-      expect(entryTitle()).toBe('Hades');
+      expect(entryTitle()).toBe('Celeste');
     });
 
     it('creates the game of a title the player typed, only when saving', async () => {
@@ -758,8 +762,8 @@ describe('JournalBook: saving', () => {
         status: 'on_hold',
       });
       expect(screen.getByText('Mejor aún.')).toBeInTheDocument();
-      expect(within(controls()).getByText('Entrada 2 de 2')).toBeInTheDocument();
-      expect(live()).toHaveTextContent('Entrada guardada: Hades');
+      expect(within(controls()).getByText('Entrada 1 de 2')).toBeInTheDocument();
+      await waitFor(() => expect(live()).toHaveTextContent('Entrada guardada: Hades'));
       expect(screen.getByRole('heading', { level: 2, name: 'Hades' })).toHaveFocus();
     });
 

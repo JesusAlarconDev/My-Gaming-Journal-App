@@ -4,9 +4,9 @@ import { COMPLETE_ENTRY, makeItem } from './testItems';
 
 // From the oldest entry to the newest, as the journal page hands them over: the book opens on Hades.
 const items = [
-  makeItem({ ...COMPLETE_ENTRY, id: 'e3' }, { id: 'g3', title: 'Hollow Knight' }),
-  makeItem({ ...COMPLETE_ENTRY, id: 'e2' }, { id: 'g2', title: 'Celeste' }),
   makeItem({ ...COMPLETE_ENTRY, id: 'e1' }, { id: 'g1', title: 'Hades' }),
+  makeItem({ ...COMPLETE_ENTRY, id: 'e2' }, { id: 'g2', title: 'Celeste' }),
+  makeItem({ ...COMPLETE_ENTRY, id: 'e3' }, { id: 'g3', title: 'Hollow Knight' }),
 ];
 
 const cover = () => screen.getByRole('button', { name: /Abrir el diario/ });
@@ -20,7 +20,7 @@ describe('JournalBook open and close', () => {
     expect(screen.queryByRole('button', { name: 'Cerrar el diario' })).not.toBeInTheDocument();
   });
 
-  it('opens on the last (newest) entry showing both pages in a spread', () => {
+  it('opens on the first (oldest) entry showing both pages in a spread', () => {
     render(<JournalBook items={items} layout="spread" />);
     openBook();
     expect(screen.getByRole('region', { name: 'Primera página de Hades' })).toBeInTheDocument();
@@ -50,7 +50,7 @@ describe('JournalBook open and close', () => {
     expect(close).toHaveClass('absolute', 'top-3', 'right-3');
     expect(close.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     expect(close.parentElement).toContainElement(
-      screen.getByRole('group', { name: /Entrada 3 de 3/ }),
+      screen.getByRole('group', { name: /Entrada 1 de 3/ }),
     );
     expect(screen.getAllByRole('button', { name: 'Cerrar el diario' })).toHaveLength(1);
   });
@@ -63,7 +63,7 @@ describe('JournalBook open and close', () => {
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
   });
 
-  it('can be reopened after closing, on the last entry', () => {
+  it('can be reopened after closing, on the first entry', () => {
     render(<JournalBook items={items} layout="spread" />);
     openBook();
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar el diario' }));
@@ -85,7 +85,7 @@ describe('JournalBook focus', () => {
   it('moves focus to the entry when the book opens, and names it for screen readers', () => {
     render(<JournalBook items={items} layout="spread" />);
     openBook();
-    const entry = screen.getByRole('group', { name: 'Entrada 3 de 3: Hades' });
+    const entry = screen.getByRole('group', { name: 'Entrada 1 de 3: Hades' });
     expect(entry).toHaveFocus();
   });
 
@@ -93,7 +93,7 @@ describe('JournalBook focus', () => {
     render(<JournalBook items={items} layout="single" />);
     openBook();
     expect(
-      screen.getByRole('group', { name: 'Entrada 3 de 3, página 1 de 2: Hades' }),
+      screen.getByRole('group', { name: 'Entrada 1 de 3, página 1 de 2: Hades' }),
     ).toHaveFocus();
   });
 

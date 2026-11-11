@@ -80,31 +80,35 @@ describe('Journal', () => {
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
   });
 
-  it('opens on the most recent entry, the last of the book, with its pages from the service', async () => {
+  it('opens on the oldest entry, the first of the book, with its pages from the service', async () => {
     renderView(<JournalPage />);
     fireEvent.click(await cover());
-    expect(screen.getByRole('heading', { level: 2, name: 'Stardew Valley' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Primera página de Stardew Valley' })).toBeVisible();
-    expect(screen.getByText('Entrada 6 de 6 · Página 1 de 2')).toBeInTheDocument();
-  });
-
-  it('turns back through the pages of the journal and reaches the oldest entry', async () => {
-    renderView(<JournalPage />);
-    fireEvent.click(await cover());
-    const previous = () => screen.getByRole('button', { name: 'Página anterior' });
-    // Six entries, two pages each; a narrow book in tests shows one page at a time.
-    for (let i = 0; i < 10; i++) fireEvent.click(previous());
+    expect(screen.getByRole('heading', { level: 2, name: 'Disco Elysium' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Primera página de Disco Elysium' })).toBeVisible();
     expect(screen.getByText('Entrada 1 de 6 · Página 1 de 2')).toBeInTheDocument();
-    expect(previous()).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Página anterior' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
+
+  it('turns forward through the pages of the journal and reaches the newest entry', async () => {
+    renderView(<JournalPage />);
+    fireEvent.click(await cover());
+    const next = () => screen.getByRole('button', { name: 'Página siguiente' });
+    // Six entries, two pages each; a narrow book in tests shows one page at a time.
+    for (let i = 0; i < 10; i++) fireEvent.click(next());
+    expect(screen.getByRole('region', { name: 'Primera página de Stardew Valley' })).toBeVisible();
+    expect(screen.getByText('Entrada 6 de 6 · Página 1 de 2')).toBeInTheDocument();
+    fireEvent.click(next());
+    expect(screen.getByRole('region', { name: 'Segunda página de Stardew Valley' })).toBeVisible();
+    expect(next()).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('handles an entry without rating, review, texts, categories or suggestions', async () => {
     renderView(<JournalPage />);
     fireEvent.click(await cover());
-    const previous = () => screen.getByRole('button', { name: 'Página anterior' });
-    for (let i = 0; i < 10; i++) fireEvent.click(previous());
-    // Disco Elysium: status only.
+    // Disco Elysium, the first entry of the book: status only.
     expect(screen.getByRole('img', { name: 'Sin valoración' })).toBeInTheDocument();
     expect(screen.getByText('Sin reseña todavía')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
