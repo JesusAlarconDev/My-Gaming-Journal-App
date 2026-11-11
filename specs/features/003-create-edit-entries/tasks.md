@@ -1,6 +1,6 @@
 # 003 — Crear y editar entradas del diario · Tasks
 
-- **Estado:** Aprobadas
+- **Estado:** Implementadas
 
 Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. Las tareas con verificación _manual_ o _revisión visual_ las confirma el usuario. No empezar sin aprobación de spec, plan y tareas.
 
@@ -88,7 +88,7 @@ Los textos (bloque A) se añaden por adelantado para que la lógica pura y los c
 - [x] I3. Checklist de accesibilidad: teclado completo (abrir, buscar, valorar, escribir, guardar, descartar, editar, restaurar), foco visible y predecible, un único `h1`, anuncios `aria-live`, diálogos, `prefers-reduced-motion`, zoom de texto al 200 %, y lector de pantalla si es posible. _Verif.: manual (usuario)._
 - [x] I4. Revisión responsive a 360 / 768 / 1280 px: sin scroll horizontal, el lápiz flotante no tapa la X, los controles ni la barra inferior, se escribe cómodamente con el teclado del móvil y con los selectores de fecha. _Verif.: manual (usuario)._
 - [x] I5. Búsquedas de control: `localStorage` solo en `services/mock`; ningún componente importa `services/mock`; no se tocaron `package.json` ni el `package-lock.json` (sin dependencias nuevas); sin textos de interfaz fuera de `lib/i18n/es.ts`; retirar las claves de i18n que no se usen. _Verif.: `grep` y revisión del diff._
-- [ ] I6. Documentación: añadir `JournalEntryInput` a `data-model.md`; anotar `SandboxService` en `architecture.md`; actualizar en la spec 002 los textos de RF-5, RF-8, RF-9 y la suposición 7 para que describan el comportamiento nuevo; proponer al usuario los cambios de `CLAUDE.md` (servicios de escritura, `localStorage` en `services/mock`, modos del libro, `useBookEditing`, feature 003 implementada) y `README.md` si procede; marcar spec, plan y tareas con su estado final (con `/sdd-verify`). _Verif.: revisión de los documentos y aprobación del usuario para `CLAUDE.md`._
+- [x] I6. Documentación: añadir `JournalEntryInput` a `data-model.md`; anotar `SandboxService` en `architecture.md`; actualizar en la spec 002 los textos de RF-5, RF-8, RF-9 y la suposición 7 para que describan el comportamiento nuevo; proponer al usuario los cambios de `CLAUDE.md` (servicios de escritura, `localStorage` en `services/mock`, modos del libro, `useBookEditing`, feature 003 implementada) y `README.md` si procede; marcar spec, plan y tareas con su estado final (con `/sdd-verify`). _Verif.: revisión de los documentos y aprobación del usuario para `CLAUDE.md`._
 
 ## Cobertura de los criterios de aceptación
 

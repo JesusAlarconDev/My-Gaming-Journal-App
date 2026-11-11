@@ -1,6 +1,6 @@
 # 003 — Crear y editar entradas del diario · Spec
 
-- **Estado:** Aprobada
+- **Estado:** Implementada
 - **Fase:** 2 — Core Journal Experience
 
 ## 1. Objetivo

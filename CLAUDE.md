@@ -19,7 +19,7 @@ Game Journal: un diario personal de videojuegos con estética "cozy scrapbook". 
 
   Si se edita de fondo un documento `Aprobado`, vuelve a `Borrador` y hay que reaprobarlo (y revisar los documentos que dependen de él).
 
-- Las features 001 (`001-app-shell`) y 002 (`002-journal-book`) están implementadas. La siguiente feature necesita una spec nueva y la aprobación del usuario antes de empezar.
+- Las features 001 (`001-app-shell`), 002 (`002-journal-book`) y 003 (`003-create-edit-entries`) están implementadas. La siguiente feature necesita una spec nueva y la aprobación del usuario antes de empezar.
 - Una tarea se marca `[x]` en `tasks.md` solo después de verificarla. Las comprobaciones visuales (aspecto, responsive) las verifica el usuario, no Claude.
 - Se habla con el usuario en español; el código, los identificadores y los mensajes de commit van en inglés.
 - No ejecutar nunca `git commit` por iniciativa propia. El usuario quiere ver el mensaje exacto del commit antes de que se ejecute, y ha pedido que no se añada la línea `Co-Authored-By`.

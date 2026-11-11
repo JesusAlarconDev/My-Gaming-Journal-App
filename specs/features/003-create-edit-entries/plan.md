@@ -1,6 +1,6 @@
 # 003 — Crear y editar entradas del diario · Plan
 
-- **Estado:** Aprobado
+- **Estado:** Implementado
 
 ## 1. Enfoque
 
