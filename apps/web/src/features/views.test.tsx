@@ -1,20 +1,10 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitForElementToBeRemoved,
-  within,
-} from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { fireEvent, screen, waitForElementToBeRemoved, within } from '@testing-library/react';
 import { CollectionPage } from './collection/CollectionPage';
 import { DashboardPage } from './dashboard/DashboardPage';
 import { JournalPage } from './journal/JournalPage';
 import { ProfilePage } from './profile/ProfilePage';
 import { services } from '@/services';
-
-function renderView(view: React.ReactElement) {
-  return render(<MemoryRouter>{view}</MemoryRouter>);
-}
+import { renderView } from '@/test/renderRoutes';
 
 afterEach(() => {
   vi.restoreAllMocks();
