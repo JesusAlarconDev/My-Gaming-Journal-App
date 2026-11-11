@@ -6,7 +6,7 @@ Game Journal es un diario personal de videojuegos con estética _cozy scrapbook_
 
 ## Estado
 
-Fase 1 — Frontend Foundation. La feature [`001-app-shell`](specs/features/001-app-shell/spec.md) (shell, Design System y vistas iniciales de solo lectura) está implementada con **datos mock**. Todavía no hay backend, autenticación ni persistencia (ver [ADR-001](specs/decisions/ADR-001-frontend-first.md)).
+Fase 1 — Frontend Foundation. Las features [`001-app-shell`](specs/features/001-app-shell/spec.md) (shell y Design System), [`002-journal-book`](specs/features/002-journal-book/spec.md) (el diario como libro) y [`003-create-edit-entries`](specs/features/003-create-edit-entries/spec.md) (crear y editar entradas) están implementadas con **datos mock**. Lo que escribes se guarda en el navegador (`localStorage`, ver [ADR-002](specs/decisions/ADR-002-local-persistence-in-mock.md)). Todavía no hay backend ni autenticación (ver [ADR-001](specs/decisions/ADR-001-frontend-first.md)).
 
 ## Requisitos
 
@@ -62,4 +62,4 @@ Flujo de trabajo: Specify → Clarify → Plan → Tasks → Implement → Verif
 
 ## Datos mock y servicios
 
-Los componentes nunca importan datos mock: consumen interfaces de `src/services/` (`GameService`, `JournalService`, `UserService`). En la fase de backend se sustituirá la implementación mock por servicios HTTP sin tocar las pantallas.
+Los componentes nunca importan datos mock: consumen interfaces de `src/services/` (`GameService`, `JournalService`, `UserService`). En la fase de backend se sustituirá la implementación mock por servicios HTTP sin tocar las pantallas. Mientras tanto, el mock guarda en `localStorage` lo que creas y editas (solo `services/mock` lo toca), y en Perfil puedes volver a los datos de ejemplo.
