@@ -1,6 +1,6 @@
 # Modelo de datos — Game Journal
 
-Modelo **conceptual**. En la fase 1 se expresa como tipos TypeScript en `packages/contracts`. No hay persistencia todavía (MongoDB llega en la fase 3).
+Modelo **conceptual**. En la fase 1 se expresa como tipos TypeScript en `packages/contracts`. No hay base de datos todavía (MongoDB llega en la fase 3); mientras tanto el servicio mock guarda en `localStorage` lo que el usuario crea y edita (ver ADR-002).
 
 ## Relaciones
 
@@ -60,6 +60,22 @@ Invariantes: `rating` y cada valor de `categoryRatings` ∈ {1..5}; `completedAt
 Cambio de la feature 002: `likedAspects`/`dislikedAspects` (listas de cadenas) se sustituyen por `likedText`/`dislikedText` (texto libre).
 
 Cambios de la feature 003 (sin campos nuevos): las entradas se crean y editan desde el libro. `loggedAt` es el momento del guardado y no cambia al editar. `startedAt` y `completedAt` son días (medianoche UTC) que no pueden ser futuros; `playtimeMinutes` se guarda como minutos totales. Un juego creado por el usuario es un `Game` con `platforms` y `genres` vacíos y sin `coverUrl`. El servicio hace cumplir la unicidad (`userId`, `gameId`). En la fase de frontend se guardan en `localStorage` (ADR-002).
+
+## JournalEntryInput
+
+Lo que el usuario escribe al crear o editar una entrada; el servicio añade `id`, `userId`, `loggedAt` e `images`. Vive en `packages/contracts` junto a `JournalEntry`.
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| gameId | string | Obligatorio. No se puede cambiar al editar |
+| status | `GameStatus` | Obligatorio |
+| rating? | 1–5 | Entero |
+| review? / likedText? / dislikedText? | string | Texto libre |
+| categoryRatings? | `CategoryRatings` | Cada categoría es opcional |
+| startedAt? / completedAt? | ISO date | Día a medianoche UTC; sin fechas futuras; `completedAt ≥ startedAt` |
+| playtimeMinutes? | number | Entero ≥ 0, en minutos totales |
+
+El servicio valida estas reglas y rechaza con un error identificable un valor que las incumpla o una segunda entrada para el mismo juego.
 
 ## UserTasteProfile (futuro, no implementar)
 

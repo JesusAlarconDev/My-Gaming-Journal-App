@@ -62,7 +62,8 @@ Convertir el Diario en el corazón visual de la aplicación: un **libro** que se
 - sección **"¿Qué no te gustó?"** (texto libre, puede estar vacío);
 - calificaciones por categoría: **gameplay, historia, música y gráficos**;
 - sección **"Juegos que podrían gustarte"** (3 títulos genéricos de los datos de prueba);
-- **estado** del juego (`playing`, `completed`, `backlog`, `abandoned`, `on_hold`).
+- **estado** del juego (`playing`, `completed`, `backlog`, `abandoned`, `on_hold`);
+- junto al estado, un bloque con **"Empecé el …"**, **"Terminé el …"** y **"Tiempo jugado: N h M min"**; lo que no tenga valor se omite y, si no hay ninguno, el bloque no aparece (cambio de la 003, RF-16).
 
 **RF-6 Estrellas dibujadas a mano.**
 - Cinco estrellas **grises** (sin valorar) y **doradas** (valoradas), según la valoración 1–5 de la entrada. Todas son de **relleno sólido**, como pegatinas (stickers) pegadas en la página, y se ven **más del doble de grandes** que en la primera versión. Las **doradas** llevan un **borde blanco** grueso; las **grises** son de un gris **claro y plano, borde incluido** (sin borde blanco).
@@ -72,9 +73,9 @@ Convertir el Diario en el corazón visual de la aplicación: un **libro** que se
 
 **RF-7 Calificaciones por categoría.** Gameplay, historia, música y gráficos se muestran con una escala de 1–5 (opcional por categoría); si una no existe, se muestra como "sin calificar".
 
-**RF-8 Navegación entre entradas.** Controles de **anterior** y **siguiente** pasan a la entrada vecina con una transición de pasar página. Indicador de posición ("Entrada 2 de 6"). Los controles se deshabilitan en los extremos.
+**RF-8 Navegación entre entradas.** Controles de **anterior** y **siguiente** pasan a la entrada vecina con una transición de pasar página. Indicador de posición ("Entrada 2 de 6"). Los controles se deshabilitan en los extremos. Desde la 003, **siguiente** avanza hacia la entrada más reciente y **anterior** hacia la más antigua.
 
-**RF-9 Orden.** Las entradas se presentan de la más reciente a la más antigua (por `loggedAt`), igual que el Diario actual.
+**RF-9 Orden.** Las entradas se presentan de la **más antigua a la más reciente** (por `loggedAt`), como un diario real (cambio de la 003; antes iban de la más reciente a la más antigua). Inicio y Perfil siguen mostrando lo más reciente primero.
 
 **RF-10 Adaptación a pantallas pequeñas.** Cuando no caben dos páginas, se muestra **una página a la vez** (primera y luego segunda de cada entrada) con la misma navegación secuencial.
 
@@ -109,11 +110,11 @@ Convertir el Diario en el corazón visual de la aplicación: un **libro** que se
 
 1. Al entrar en `/journal` se ve el libro **cerrado** con la portada de cuero, y se carga cerrado en cada visita.
 2. El libro se abre con ratón, toque y teclado, y se vuelve a cerrar.
-3. Tras abrirlo se ve la entrada más reciente como doble página (o una página a la vez en pantallas pequeñas).
+3. Tras abrirlo se ve la primera entrada (la más antigua) como doble página (o una página a la vez en pantallas pequeñas).
 4. La primera página muestra nombre, carátula, 3 marcos Polaroid, estrellas y texto descriptivo.
 5. La segunda página muestra "¿Qué te gustó?", "¿Qué no te gustó?", las 4 calificaciones, 3 juegos sugeridos de prueba y el estado.
 6. Las estrellas reflejan la valoración (doradas con borde blanco / grises claras planas, todas de relleno sólido tipo sticker), están alternadas arriba y abajo, y su texto accesible coincide con la valoración.
-7. Anterior/siguiente recorren todas las entradas de la más reciente a la más antigua; se deshabilitan en los extremos; el indicador de posición es correcto.
+7. Anterior/siguiente recorren todas las entradas de la más antigua a la más reciente; se deshabilitan en los extremos; el indicador de posición es correcto.
 8. Una entrada sin valoración, sin descripción, sin textos de "qué te gustó / qué no te gustó", sin categorías, sin capturas o sin sugerencias se muestra sin errores ni huecos rotos.
 9. Un diario sin entradas muestra el libro con un mensaje de vacío, sin controles de navegación activos.
 10. Cargando y error se muestran de forma comprensible.
@@ -170,7 +171,7 @@ Ninguna pendiente de clarificar. Las suposiciones 1–9 fueron confirmadas por e
 
 **Cambio posterior (revisión visual F2):** el usuario pidió que en pantallas muy pequeñas (≈ 550 px) las capturas se vean de una en una con botones izquierda/derecha (RF-13). Umbral, extremos y caso sin capturas confirmados por el usuario (ver Decisiones).
 
-**Cambio posterior (003):** la spec `003-create-edit-entries` (aprobada) cambia el orden del libro a cronológico, de la más antigua a la más reciente (RF-9 y el sentido de anterior/siguiente en RF-8), hace que el libro se abra y reabra en la última entrada (suposición 7) y añade a la segunda página un bloque con fechas y tiempo jugado (RF-5). Los cambios se aplican al implementar la 003; hasta entonces esta spec describe el comportamiento actual.
+**Cambio posterior (003):** la spec `003-create-edit-entries` (aprobada) cambia el orden del libro a cronológico, de la más antigua a la más reciente (RF-9 y el sentido de anterior/siguiente en RF-8), mantiene que el libro se abra, y se reabra, en la primera entrada (suposición 7, que no cambia: una primera versión de la 003 la había movido a la última y se corrigió) y añade a la segunda página un bloque con fechas y tiempo jugado (RF-5). Los cambios se aplicaron al implementar la 003.
 
 ## 13. Notas para una feature futura: añadir entradas
 

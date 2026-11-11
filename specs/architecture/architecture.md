@@ -46,6 +46,7 @@ game-journal/
 5. **Estado**: estado local + hooks sobre servicios. Sin Redux/Zustand hasta que haya una necesidad demostrada. Para cache de servidor en fase 3 se evaluará TanStack Query.
 6. **Tailwind con design tokens** (colores, tipografías, sombras) definidos en la configuración; los componentes del Design System consumen tokens, no valores sueltos.
 7. **Testing**: Vitest + Testing Library; ESLint + Prettier.
+8. **Escritura y persistencia en el mock** (feature 003, ADR-002): `JournalService` y `GameService` también crean y actualizan (`createEntry`, `updateEntry`, `createGame`), siempre como `Promise` y con la misma forma que tendrá la API. El mock guarda una instantánea (`entries` + juegos propios) en `localStorage`, y **solo `services/mock` lo toca**; si no está disponible, sigue en memoria. Un `SandboxService` existe **solo en el mock** (`getStatus`, `resetSampleData`) para avisar de que los cambios no se conservan y para restaurar los datos de ejemplo; la API real no lo tendrá.
 
 ## 4. Flujo de datos (fase 1)
 
