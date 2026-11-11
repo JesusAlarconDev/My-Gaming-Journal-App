@@ -121,6 +121,54 @@ describe('BookControls', () => {
     expect(screen.queryByText(/Entrada \d/)).not.toBeInTheDocument();
   });
 
+  describe('on the page of a new entry', () => {
+    // Six saved entries plus the page being written: the new page is the seventh.
+    const setupNew = (position: BookPosition, layout: 'spread' | 'single') => {
+      const onPrevious = vi.fn();
+      const onNext = vi.fn();
+      render(
+        <BookControls
+          position={position}
+          layout={layout}
+          total={7}
+          isNew
+          onPrevious={onPrevious}
+          onNext={onNext}
+        />,
+      );
+      return { onPrevious, onNext };
+    };
+
+    it('reads "Nueva entrada" instead of the entry number', () => {
+      setupNew(at(6), 'spread');
+      expect(screen.getByText('Nueva entrada')).toBeInTheDocument();
+      expect(screen.queryByText(/Entrada \d/)).not.toBeInTheDocument();
+    });
+
+    it('reads the page too in single', () => {
+      setupNew(at(6, 'second'), 'single');
+      expect(screen.getByText('Nueva entrada · Página 2 de 2')).toBeInTheDocument();
+    });
+
+    it('goes back to the last entry, and cannot go on', () => {
+      const { onPrevious, onNext } = setupNew(at(6), 'spread');
+      fireEvent.click(screen.getByRole('button', { name: 'Entrada siguiente' }));
+      expect(onNext).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Entrada anterior' }));
+      expect(onPrevious).toHaveBeenCalledOnce();
+    });
+
+    it('in single, goes from the first page to the second and then stops', () => {
+      const { onNext } = setupNew(at(6), 'single');
+      expect(screen.getByRole('button', { name: 'Página siguiente' })).toHaveAttribute(
+        'aria-disabled',
+        'false',
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
+      expect(onNext).toHaveBeenCalledOnce();
+    });
+  });
+
   it('is a labelled group of native buttons', () => {
     setup(at(0), 'spread');
     const group = screen.getByRole('group', { name: 'Navegación del diario' });

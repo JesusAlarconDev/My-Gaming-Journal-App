@@ -65,6 +65,27 @@ describe.each(['sticker', 'mini'] as const)('RatingInput (%s)', (variant) => {
     expect(onChange).toHaveBeenCalledWith(undefined);
   });
 
+  it('is a small cross in the corner, outside the row of stars, so it takes no width from them', () => {
+    render(input({ variant, value: 3 }));
+    const button = screen.getByRole('button', { name: 'Quitar valoración' });
+    const stars = radios()[0]!.closest('div')!;
+    expect(stars).not.toContainElement(button);
+    expect(stars.children).toHaveLength(5);
+    expect(button).toHaveClass('absolute');
+    // Beside the last star in the small version, so it never covers one.
+    expect(button).toHaveClass(variant === 'mini' ? '-top-3' : 'right-0');
+    expect(button).toHaveTextContent('');
+    expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('is as wide as its stars in the small version, so the cross sits next to them', () => {
+    const { container, unmount } = render(input({ variant: 'mini', value: 3 }));
+    expect(container.querySelector('fieldset')).toHaveClass('w-fit');
+    unmount();
+    const big = render(input({ variant: 'sticker', value: 3 }));
+    expect(big.container.querySelector('fieldset')).not.toHaveClass('w-fit');
+  });
+
   it('keeps the focus in the group when the button that removes the rating goes away', () => {
     function Harness() {
       const [value, setValue] = useState<Rating | undefined>(3);
@@ -100,7 +121,7 @@ describe('RatingInput legend', () => {
 describe('RatingInput variants', () => {
   it('draws the sticker version as hand-drawn stars and the mini one as plain icons', () => {
     const sticker = render(input({ variant: 'sticker', value: 1 }));
-    expect(sticker.container.querySelectorAll('path').length).toBe(5);
+    expect(sticker.container.querySelectorAll('svg[data-filled] path').length).toBe(5);
     sticker.unmount();
     const mini = render(input({ variant: 'mini', value: 1 }));
     expect(mini.container.querySelectorAll('svg.lucide-star').length).toBe(5);

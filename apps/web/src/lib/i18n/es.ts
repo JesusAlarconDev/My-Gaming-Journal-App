@@ -92,6 +92,7 @@ export const es = {
       title: 'Tu próxima aventura',
       entry: 'Nueva entrada',
       chooseGame: 'Elige un juego',
+      changeGame: 'Cambiar de juego',
     },
     edit: {
       editEntry: 'Editar esta entrada',

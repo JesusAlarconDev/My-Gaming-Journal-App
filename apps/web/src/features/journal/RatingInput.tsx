@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Star } from 'lucide-react';
+import { Star, X } from 'lucide-react';
 import type { Rating } from '@game-journal/contracts';
 import { starOffsets } from '@/lib/book';
 import { cx } from '@/lib/cx';
@@ -24,8 +24,8 @@ interface RatingInputProps {
 /**
  * A 1 to 5 rating as a group of radio buttons: the browser gives it one tab stop, the arrow keys
  * and the announcement "N de 5 estrellas", and the stars are only what is drawn for each radio.
- * Stars up to the chosen one are filled. A radio cannot be unchecked, so "Quitar valoración"
- * clears it, and the focus goes back to the group instead of being lost with the button.
+ * Stars up to the chosen one are filled. A radio cannot be unchecked, so a small cross ("Quitar
+ * valoración") clears it, and the focus goes back to the group instead of being lost with the button.
  */
 export function RatingInput({
   name,
@@ -45,9 +45,18 @@ export function RatingInput({
   };
 
   return (
-    <fieldset ref={groupRef} className={cx('min-w-0 border-0 p-0', className)}>
+    <fieldset
+      ref={groupRef}
+      // The small version is as wide as its stars, so the cross sits right next to them and not at
+      // the far edge of the column. The big one fills the row beside the cover.
+      className={cx(
+        'relative min-w-0 border-0 p-0',
+        variant === 'mini' && 'w-fit justify-self-start',
+        className,
+      )}
+    >
       <legend className={cx('p-0 text-sm font-semibold', hideLegend && 'sr-only')}>{legend}</legend>
-      <div className={cx('flex items-center', variant === 'sticker' ? 'gap-1' : 'gap-0')}>
+      <div className={cx('flex flex-wrap items-center', variant === 'sticker' ? 'gap-1' : 'gap-0')}>
         {RATINGS.map((n, index) => {
           const filled = value !== undefined && n <= value;
           const offset = starOffsets[index]!;
@@ -68,7 +77,7 @@ export function RatingInput({
                     aria-hidden="true"
                     viewBox="-16 -16 32 32"
                     data-filled={filled}
-                    className="h-11 w-11 overflow-visible drop-shadow-[0_1.5px_1.5px_rgb(59_35_22/0.35)] sm:h-14 sm:w-14"
+                    className="h-9 w-9 overflow-visible drop-shadow-[0_1.5px_1.5px_rgb(59_35_22/0.35)] sm:h-12 sm:w-12"
                     style={{ translate: `0 ${offset.y * 0.6}px`, rotate: `${offset.rotate}deg` }}
                   >
                     <path
@@ -86,10 +95,10 @@ export function RatingInput({
                   <Star
                     aria-hidden="true"
                     data-filled={filled}
-                    size={22}
+                    size={18}
                     strokeWidth={2}
                     className={cx(
-                      'm-1.5',
+                      'm-1',
                       filled ? 'fill-gold text-gold-deep' : 'fill-none text-star-gray',
                     )}
                   />
@@ -98,16 +107,22 @@ export function RatingInput({
             </label>
           );
         })}
-        {value !== undefined && (
-          <button
-            type="button"
-            onClick={clear}
-            className="ml-2 min-h-11 px-2 text-sm text-cocoa-soft underline underline-offset-2 hover:text-cocoa"
-          >
-            {t('book.fields.clearRating')}
-          </button>
-        )}
       </div>
+      {value !== undefined && (
+        // A small grey cross level with the legend: it takes no width from the stars.
+        <button
+          type="button"
+          onClick={clear}
+          aria-label={t('book.fields.clearRating')}
+          className={cx(
+            'absolute inline-flex size-8 items-center justify-center rounded-full text-cocoa-soft hover:bg-cocoa/10 hover:text-cocoa',
+            // Beside the last star, never over it; the big version has room at the far edge.
+            variant === 'mini' ? '-top-3 left-[calc(100%+5px)]' : '-top-1.5 right-0',
+          )}
+        >
+          <X aria-hidden="true" size={16} strokeWidth={2.5} />
+        </button>
+      )}
     </fieldset>
   );
 }

@@ -49,7 +49,7 @@ export function EntrySecondPage({
       )}
     >
       {showTitle && (
-        <p className="font-display pr-12 text-sm break-words text-cocoa-soft">{game.title}</p>
+        <p className="font-display pr-28 text-sm break-words text-cocoa-soft">{game.title}</p>
       )}
       <div className="space-y-2">
         <StatusBadge status={entry.status} />

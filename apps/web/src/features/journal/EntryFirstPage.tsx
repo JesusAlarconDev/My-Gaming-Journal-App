@@ -38,7 +38,11 @@ export function EntryFirstPage({
         className,
       )}
     >
-      <h2 className="font-display pr-12 text-2xl leading-snug text-balance break-words">
+      {/* Right margin for the close and edit buttons that sit over the corner of the page. */}
+      <h2
+        tabIndex={-1}
+        className="font-display pr-28 text-2xl leading-snug text-balance break-words"
+      >
         {game.title}
       </h2>
 
