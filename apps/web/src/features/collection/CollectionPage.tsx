@@ -9,6 +9,7 @@ import { PolaroidCard, type Tilt } from '@/components/ui/PolaroidCard';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useLibrary } from '@/hooks/useLibrary';
 import { useT } from '@/lib/i18n';
+import { journalTargetState } from '@/lib/journalTarget';
 
 const TILTS: Tilt[] = [-1, 1, 0, 2, -2, 0];
 
@@ -40,18 +41,22 @@ export function CollectionPage() {
                   status={entry?.status}
                   rating={entry?.rating}
                   tilt={TILTS[index % TILTS.length]}
+                  // One action per card: write the entry of a game that has none, or go to the one
+                  // it has. Neither the card nor its picture is a link.
                   action={
-                    // A game with an entry is written already: it can only be edited in the journal.
-                    entry ? undefined : (
-                      <Link
-                        to="/journal"
-                        state={{ newEntryGameId: game.id }}
-                        aria-label={t('collection.writeEntryFor', { title: game.title })}
-                        className={buttonStyles('secondary', 'w-full')}
-                      >
-                        {t('collection.writeEntry')}
-                      </Link>
-                    )
+                    <Link
+                      to="/journal"
+                      state={journalTargetState({ kind: entry ? 'open' : 'new', gameId: game.id })}
+                      aria-label={t(
+                        entry ? 'collection.viewEntryFor' : 'collection.writeEntryFor',
+                        {
+                          title: game.title,
+                        },
+                      )}
+                      className={buttonStyles('secondary', 'w-full')}
+                    >
+                      {t(entry ? 'collection.viewEntry' : 'collection.writeEntry')}
+                    </Link>
                   }
                 />
               </li>

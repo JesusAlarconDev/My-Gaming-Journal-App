@@ -50,6 +50,8 @@ describe('journal book color tokens', () => {
     ['emboss', 'leather'],
     ['emboss', 'leather-dark'],
     ['rose-deep', 'page'],
+    // The collection chips: `cocoa` on `paper` (not chosen) and `paper` on `cocoa` (chosen).
+    ['cocoa', 'paper'],
   ])('text %s on %s', (foreground, background) => {
     it('meets WCAG AA for text (>= 4.5:1)', () => {
       expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);

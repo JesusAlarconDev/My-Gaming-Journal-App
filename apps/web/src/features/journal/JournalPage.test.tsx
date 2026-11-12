@@ -84,6 +84,7 @@ describe('JournalPage: writing an entry', () => {
     )!;
     expect(within(card).getByText('Completado')).toBeInTheDocument();
     expect(within(card).queryByRole('link', { name: /Escribir entrada/ })).not.toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: /Ver en el diario/ })).toBeInTheDocument();
   });
 });
 
@@ -203,6 +204,57 @@ describe('JournalPage: arriving from the Collection', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/collection'));
     await router.navigate(-1);
     expect(await screen.findByRole('button', { name: /Abrir el diario/ })).toBeInTheDocument();
+  });
+});
+
+describe('JournalPage: arriving from the Collection to open an entry', () => {
+  const arrive = (state: unknown) => renderApp(pages, { pathname: '/journal', state });
+
+  it('opens the book on the entry of the game, and clears the state', async () => {
+    useFastServices();
+    const { router } = arrive({ openEntryGameId: 'game-hades' });
+    expect(await screen.findByRole('heading', { level: 2, name: 'Hades' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Abrir el diario/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Tu próxima aventura' })).not.toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.state).toBeNull());
+    expect(router.state.location.pathname).toBe('/journal');
+  });
+
+  it('puts the focus on the heading of the entry', async () => {
+    useFastServices();
+    arrive({ openEntryGameId: 'game-celeste' });
+    expect(await screen.findByRole('heading', { level: 2, name: 'Celeste' })).toHaveFocus();
+  });
+
+  it('does not open the entry again when the player comes back to the journal', async () => {
+    useFastServices();
+    const { router } = arrive({ openEntryGameId: 'game-hades' });
+    await screen.findByRole('heading', { level: 2, name: 'Hades' });
+    await waitFor(() => expect(router.state.location.state).toBeNull());
+    fireEvent.click(screen.getByRole('link', { name: 'Ir a la colección' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/collection'));
+    await router.navigate(-1);
+    expect(await screen.findByRole('button', { name: /Abrir el diario/ })).toBeInTheDocument();
+  });
+
+  it('shows the closed book for a game without an entry, and still clears the state', async () => {
+    useFastServices();
+    const { router } = arrive({ openEntryGameId: 'game-elden-ring' });
+    expect(await screen.findByRole('button', { name: /Abrir el diario/ })).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.state).toBeNull());
+  });
+
+  it('shows the closed book for an unknown game', async () => {
+    useFastServices();
+    arrive({ openEntryGameId: 'nope' });
+    expect(await screen.findByRole('button', { name: /Abrir el diario/ })).toBeInTheDocument();
+  });
+
+  it('writing a new entry still works, with the key it always had', async () => {
+    useFastServices();
+    arrive({ newEntryGameId: 'game-elden-ring' });
+    expect(await screen.findByRole('heading', { level: 2, name: 'Elden Ring' })).toBeVisible();
+    expect(screen.getByText('Nueva entrada · Página 1 de 2')).toBeInTheDocument();
   });
 });
 

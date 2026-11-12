@@ -43,6 +43,11 @@ interface JournalBookProps {
    * has an entry.
    */
   startNewEntryFor?: string;
+  /**
+   * Opens the book already open on the entry of this game, e.g. when the player comes from the
+   * Collection. Only read when the book is first drawn; ignored if the game has no entry.
+   */
+  openEntryFor?: string;
   /** Tells the page whether something unsaved is being written, so it can protect it. Must be stable. */
   onDirtyChange?: (dirty: boolean) => void;
   /** Forces the layout instead of measuring the container; meant for tests. */
@@ -76,6 +81,7 @@ export function JournalBook({
   collection: collectionProp,
   onSaved,
   startNewEntryFor,
+  openEntryFor,
   onDirtyChange,
   layout: forcedLayout,
   compactCaptures: forcedCompact,
@@ -96,24 +102,46 @@ export function JournalBook({
       (collectionProp ?? []).find(({ game, entry }) => game.id === startNewEntryFor && !entry)?.game
         .id,
   );
+  // Also fixed on the first draw. The new page wins if both were asked for; an entry that does not
+  // exist leaves the book closed, as always.
+  const [startIndex] = useState(() =>
+    startGameId === undefined && openEntryFor !== undefined
+      ? items.findIndex((candidate) => candidate.game.id === openEntryFor)
+      : -1,
+  );
+  const startsOnEntry = startIndex >= 0;
   const editing = useBookEditing({ onSaved, today, initialNewGameId: startGameId });
   const { mode } = editing;
 
-  const [open, setOpen] = useState(startGameId !== undefined);
+  const [open, setOpen] = useState(startGameId !== undefined || startsOnEntry);
   const [position, setPosition] = useState<BookPosition>(() =>
-    startGameId !== undefined ? { entryIndex: items.length, side: 'first' } : START_POSITION,
+    startGameId !== undefined
+      ? { entryIndex: items.length, side: 'first' }
+      : startsOnEntry
+        ? { entryIndex: startIndex, side: 'first' }
+        : START_POSITION,
   );
   const coverRef = useRef<HTMLButtonElement>(null);
   const entryRef = useRef<HTMLDivElement>(null);
   const bookRef = useRef<HTMLDivElement>(null);
   const wasOpen = useRef(false);
-  const [announcement, setAnnouncement] = useState('');
+  const [announcement, setAnnouncement] = useState(() => {
+    const first = items[startIndex];
+    return startsOnEntry && first
+      ? announcementLabel(
+          { entryIndex: startIndex, side: 'first' },
+          layout,
+          items.length,
+          first.game.title,
+        )
+      : '';
+  });
   const reducedMotion = usePrefersReducedMotion();
   const [turn, setTurn] = useState<TurnDirection | null>(null);
   const [opening, setOpening] = useState(false);
   const [closing, setClosing] = useState(false);
   // Asks for the focus to go to the heading of the entry on show (after saving or discarding).
-  const [headingFocus, setHeadingFocus] = useState(0);
+  const [headingFocus, setHeadingFocus] = useState(startsOnEntry ? 1 : 0);
   // Asks for the focus to go to the first field with an error (after a save that did not happen).
   const [invalidFocus, setInvalidFocus] = useState(0);
   // The entry just saved, until the list that contains it arrives.

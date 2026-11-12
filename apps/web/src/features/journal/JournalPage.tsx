@@ -10,14 +10,9 @@ import { useLibrary } from '@/hooks/useLibrary';
 import { useSampleData } from '@/hooks/useSampleData';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { useT } from '@/lib/i18n';
+import { readJournalTarget } from '@/lib/journalTarget';
 import { chronological } from '@/lib/library';
 import { JournalBook } from './JournalBook';
-
-/** What the Collection sends along when it links here to write the entry of one of its games. */
-function newEntryGameIdFrom(state: unknown): string | undefined {
-  if (typeof state !== 'object' || state === null || !('newEntryGameId' in state)) return undefined;
-  return typeof state.newEntryGameId === 'string' ? state.newEntryGameId : undefined;
-}
 
 export function JournalPage() {
   const t = useT();
@@ -27,10 +22,11 @@ export function JournalPage() {
   const location = useLocation();
   useDocumentTitle(t('nav.journal'));
 
-  // The state travels once: it is read at the first render and then cleared, so reloading the page
-  // or coming back with "atrás" does not open the new page again.
-  const [newEntryGameId] = useState(() => newEntryGameIdFrom(location.state));
-  const hasState = newEntryGameIdFrom(location.state) !== undefined;
+  // What the Collection asks for (write a game's entry, or open the one it has) travels once: it is
+  // read at the first render and then cleared, so reloading the page or coming back with "atrás"
+  // does not open it again.
+  const [target] = useState(() => readJournalTarget(location.state));
+  const hasState = readJournalTarget(location.state) !== undefined;
   useEffect(() => {
     if (hasState) navigate(location.pathname, { replace: true, state: null });
   }, [hasState, navigate, location.pathname]);
@@ -71,7 +67,8 @@ export function JournalPage() {
           items={items}
           collection={library.data.collection}
           onSaved={onSaved}
-          startNewEntryFor={newEntryGameId}
+          startNewEntryFor={target?.kind === 'new' ? target.gameId : undefined}
+          openEntryFor={target?.kind === 'open' ? target.gameId : undefined}
           onDirtyChange={setDirty}
         />
       )}
