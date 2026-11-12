@@ -18,7 +18,8 @@ describe.each([
   it('shows a loading state, then content', async () => {
     renderView(view);
     expect(screen.getByRole('status')).toHaveTextContent('Cargando…');
-    await waitForElementToBeRemoved(() => screen.queryByRole('status'));
+    // The loading text, not any status region: the Collection also has one for its count of games.
+    await waitForElementToBeRemoved(() => screen.queryByText('Cargando…'));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
