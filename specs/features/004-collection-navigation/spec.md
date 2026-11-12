@@ -1,6 +1,6 @@
 # 004 — Navegar y encontrar en la Colección · Spec
 
-- **Estado:** Aprobada
+- **Estado:** Implementada
 - **Fase:** 2 — Core Journal Experience
 
 ## 1. Objetivo

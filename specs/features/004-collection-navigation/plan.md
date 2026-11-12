@@ -1,6 +1,6 @@
 # 004 — Navegar y encontrar en la Colección · Plan
 
-- **Estado:** Aprobado
+- **Estado:** Implementado
 
 ## 1. Enfoque
 

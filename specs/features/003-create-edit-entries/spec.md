@@ -201,7 +201,7 @@ Permitir que el usuario **escriba su propio diario**: añadir una entrada nueva 
 
 ## 9. Fuera de alcance
 
-Eliminar entradas o juegos; cambiar el juego de una entrada existente; una sección o pantalla "Catálogo"; subir, añadir o quitar capturas e imágenes; borradores que sobrevivan a una recarga; deshacer/rehacer; recomendaciones reales y edición de los juegos sugeridos; proveedor externo de juegos y búsqueda en línea; editar datos de un juego (género, plataformas, año) más allá de crearlo con su título; índice, búsqueda o filtros del diario o de la Colección; personalizar portadas; backend, autenticación y sincronización entre dispositivos o pestañas; selector de idioma; sonidos; exportar o imprimir; gestos de deslizar; pasar a la página nueva con "siguiente" desde la última entrada.
+Eliminar entradas o juegos; cambiar el juego de una entrada existente; una sección o pantalla "Catálogo"; subir, añadir o quitar capturas e imágenes; borradores que sobrevivan a una recarga; deshacer/rehacer; recomendaciones reales y edición de los juegos sugeridos; proveedor externo de juegos y búsqueda en línea; editar datos de un juego (género, plataformas, año) más allá de crearlo con su título; índice, búsqueda o filtros del diario o de la Colección (la búsqueda, los filtros y el orden de la Colección se hicieron después en la 004; el índice del diario sigue pendiente); personalizar portadas; backend, autenticación y sincronización entre dispositivos o pestañas; selector de idioma; sonidos; exportar o imprimir; gestos de deslizar; pasar a la página nueva con "siguiente" desde la última entrada.
 
 ## 10. Preguntas abiertas
 

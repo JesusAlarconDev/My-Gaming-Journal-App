@@ -1,6 +1,6 @@
 # 004 — Navegar y encontrar en la Colección · Tasks
 
-- **Estado:** Aprobadas
+- **Estado:** Implementadas
 
 Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. Las tareas con verificación _manual_ o _revisión visual_ las confirma el usuario. No empezar sin aprobación de spec, plan y tareas.
 
@@ -51,7 +51,7 @@ Los textos (bloque A) se añaden por adelantado para que la lógica y los compon
 - [x] G3. Búsquedas de control: ningún componente importa `services/mock`; `localStorage` solo en `services/mock`; sin cambios en `services/`, `packages/contracts` ni datos mock (`git diff --stat` por rutas); no se tocaron `package.json` ni `package-lock.json`; sin textos de interfaz fuera de `lib/i18n/es.ts`; retirar las claves de i18n que no se usen. _Verif.: `grep` y revisión del diff._
 - [x] G4. Checklist de accesibilidad: teclado completo (buscar, abrir y cerrar el panel, elegir chips con flechas, elegir género, limpiar, abrir "Ver en el diario"); un Tab entra en cada grupo de chips y las flechas cambian de opción; Tab no entra en el panel cerrado; foco visible; un único `h1`; contador anunciado; la opción elegida no depende solo del color; `prefers-reduced-motion`; zoom de texto al 200 %; y lector de pantalla si es posible. _Verif.: manual (usuario)._
 - [x] G5. Revisión responsive a 360 / 768 / 1280 px: sin scroll horizontal, los chips se pliegan, la búsqueda, el botón del panel, el contador y "Limpiar filtros" caben. _Verif.: manual (usuario)._
-- [ ] G6. Documentación: actualizar la fila "Relación Collection ↔ Journal" del `prd.md` y la sección "Pendiente de confirmar" de `data-model.md` (circuito cerrado; contenido de la Colección aún provisional); anotar en la sección 9 de la spec 003 que búsqueda, filtros y orden de la Colección pasan a la 004; proponer al usuario los cambios de `CLAUDE.md` (feature 004 implementada, `lib/collectionView.ts`, `lib/journalTarget.ts`, `useCollectionView`, `ChipGroup` y la URL de la Colección) y `README.md` si procede; marcar spec, plan y tareas con su estado final (con `/sdd-verify`). _Verif.: revisión de los documentos y aprobación del usuario para `CLAUDE.md`._
+- [x] G6. Documentación: actualizar la fila "Relación Collection ↔ Journal" del `prd.md` y la sección "Pendiente de confirmar" de `data-model.md` (circuito cerrado; contenido de la Colección aún provisional); anotar en la sección 9 de la spec 003 que búsqueda, filtros y orden de la Colección pasan a la 004; proponer al usuario los cambios de `CLAUDE.md` (feature 004 implementada, `lib/collectionView.ts`, `lib/journalTarget.ts`, `useCollectionView`, `ChipGroup` y la URL de la Colección) y `README.md` si procede; marcar spec, plan y tareas con su estado final (con `/sdd-verify`). _Verif.: revisión de los documentos y aprobación del usuario para `CLAUDE.md`._
 
 ## Cobertura de los criterios de aceptación
 

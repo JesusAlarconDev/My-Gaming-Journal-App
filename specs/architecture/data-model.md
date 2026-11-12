@@ -83,4 +83,4 @@ Preferencias calculadas del usuario (géneros, aspectos valorados, etc.) derivad
 
 ## Pendiente de confirmar
 
-- Qué significa "My Collection" respecto al Journal (¿juegos con entrada? ¿incluye juegos sin jugar?). Fuera del alcance de 001; se decide en una feature posterior.
+- Qué significa "My Collection" respecto al Journal (¿juegos con entrada? ¿incluye juegos sin jugar?). La 004 cerró la **navegación** entre ambos (desde una tarjeta se escribe o se abre la entrada) sin cambiar el modelo, pero el contenido de la Colección (todo el catálogo, con o sin entrada) sigue siendo provisional hasta elegir el proveedor externo de juegos.

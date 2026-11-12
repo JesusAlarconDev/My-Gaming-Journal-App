@@ -19,7 +19,7 @@
 | Estados de juego | Playing, Completed, Backlog, Abandoned, On Hold |
 | Tipografías y portadas placeholder | Las define el agente en el plan de 001 (ver `plan.md`) |
 | Proveedor de datos de videojuegos | Se evaluará e integrará en una feature propia, posterior a 001 |
-| Relación Collection ↔ Journal | Fuera del alcance de 001; se define en una feature posterior |
+| Relación Collection ↔ Journal | Navegación cerrada en la 004: desde la Colección se escribe la entrada de un juego sin entrada o se abre la que ya tiene. El **contenido** de la Colección (todo el catálogo, con o sin entrada) sigue siendo provisional hasta el proveedor externo de juegos |
 
 ## 1. Visión del producto
 
@@ -91,7 +91,7 @@ Estados iniciales:
 
 Debe permitir consultar, filtrar y organizar los videojuegos.
 
-En la feature 001 la colección es de solo lectura y se muestra con datos mock. La relación exacta entre Collection y Journal (si la colección incluye juegos sin entrada) se decidirá en una feature posterior.
+En la feature 001 la colección es de solo lectura y se muestra con datos mock. La 003 añadió escribir una entrada desde ella, y la 004 permite abrir la entrada de un juego que ya la tiene y buscar por título, filtrar por estado y por género, y ordenar (título, valoración, más recientes), con el estado de la vista en la dirección. Si la colección incluye juegos sin entrada es una decisión provisional que se replanteará con el proveedor externo de juegos.
 
 ### 5.3. Game Details
 
