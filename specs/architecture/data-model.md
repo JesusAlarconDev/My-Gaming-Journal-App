@@ -61,6 +61,8 @@ Cambio de la feature 002: `likedAspects`/`dislikedAspects` (listas de cadenas) s
 
 Cambios de la feature 003 (sin campos nuevos): las entradas se crean y editan desde el libro. `loggedAt` es el momento del guardado y no cambia al editar. `startedAt` y `completedAt` son días (medianoche UTC) que no pueden ser futuros; `playtimeMinutes` se guarda como minutos totales. Un juego creado por el usuario es un `Game` con `platforms` y `genres` vacíos y sin `coverUrl`. El servicio hace cumplir la unicidad (`userId`, `gameId`). En la fase de frontend se guardan en `localStorage` (ADR-002).
 
+Cambios de la feature 005 (sin campos nuevos): se pueden **eliminar** entradas y juegos, y deshacerlo durante unos segundos. Eliminar una entrada **no** toca su juego, que vuelve a ser un juego "sin entrada". Eliminar un juego, de ejemplo o propio, **elimina también su entrada** como una sola operación (una entrada no sobrevive a su juego). Deshacer devuelve lo eliminado tal cual, con el mismo `id` y la misma `loggedAt`; el servicio lo rechaza si ya hay otra entrada para el juego (`duplicate_entry`) o si ya existe un juego con el mismo título (`duplicate_game`). En el mock, la instantánea guardada gana un campo opcional `removedGameIds` (los juegos de ejemplo eliminados) y lo eliminado que aún se puede deshacer vive solo en memoria (ADR-002). Con el proveedor externo de juegos, "eliminar un juego" pasará a significar "quitarlo de mi colección".
+
 ## JournalEntryInput
 
 Lo que el usuario escribe al crear o editar una entrada; el servicio añade `id`, `userId`, `loggedAt` e `images`. Vive en `packages/contracts` junto a `JournalEntry`.

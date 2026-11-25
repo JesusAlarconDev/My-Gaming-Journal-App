@@ -31,3 +31,12 @@ El servicio mock guarda en `localStorage` las entradas y los juegos creados o mo
 - Los datos guardados llevan una versión de formato; si no se reconocen, se ignoran.
 - El servicio hace cumplir la regla "una entrada por (`userId`, `gameId`)", no solo la interfaz.
 - Este ADR matiza la consecuencia "sin persistencia" del ADR-001; no lo sustituye.
+
+## Actualización (feature 005)
+
+La feature 005 permite eliminar entradas y juegos, y deshacerlo durante unos segundos. Esto amplía lo que el mock guarda, sin cambiar la decisión:
+
+- La instantánea guardada gana un campo **opcional** `removedGameIds`: los juegos de ejemplo que el usuario ha eliminado. Los juegos de ejemplo salen del código, no de la instantánea, así que sin este campo un juego eliminado volvería a aparecer al recargar. Los juegos propios eliminados simplemente dejan de estar en `customGames`, y las entradas eliminadas dejan de estar en `entries`.
+- **No sube la versión del formato.** Una instantánea sin el campo equivale a "ningún juego de ejemplo eliminado", así que lo que el usuario ya tenía guardado se sigue leyendo íntegro (subir la versión habría hecho que se ignorase, ver "Reglas derivadas"). Si el campo existe pero no es una lista de textos, la instantánea se trata como ilegible, como cualquier otra.
+- Lo eliminado que todavía se puede deshacer vive en una **papelera en memoria que no se guarda**: al recargar, la eliminación es definitiva. "Restaurar datos de ejemplo" vacía `removedGameIds` y la papelera.
+- Las reglas derivadas no cambian: `localStorage` solo se usa dentro de `services/mock`, y el servicio sigue haciendo cumplir "una entrada por (`userId`, `gameId`)", también al restaurar (`duplicate_entry`).

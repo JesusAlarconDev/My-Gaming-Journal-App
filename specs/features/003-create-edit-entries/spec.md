@@ -203,6 +203,8 @@ Permitir que el usuario **escriba su propio diario**: añadir una entrada nueva 
 
 Eliminar entradas o juegos; cambiar el juego de una entrada existente; una sección o pantalla "Catálogo"; subir, añadir o quitar capturas e imágenes; borradores que sobrevivan a una recarga; deshacer/rehacer; recomendaciones reales y edición de los juegos sugeridos; proveedor externo de juegos y búsqueda en línea; editar datos de un juego (género, plataformas, año) más allá de crearlo con su título; índice, búsqueda o filtros del diario o de la Colección (la búsqueda, los filtros y el orden de la Colección se hicieron después en la 004; el índice del diario sigue pendiente); personalizar portadas; backend, autenticación y sincronización entre dispositivos o pestañas; selector de idioma; sonidos; exportar o imprimir; gestos de deslizar; pasar a la página nueva con "siguiente" desde la última entrada.
 
+**Cambio posterior (005):** la spec `005-delete-entries-games` cubre "eliminar entradas o juegos" y "deshacer" para esa eliminación (solo la última, durante unos segundos). Siguen fuera de alcance rehacer, editar los datos de un juego y eliminar varias cosas a la vez.
+
 ## 10. Preguntas abiertas
 
 Ninguna pendiente. Resueltas en la clarificación (ver Decisiones confirmadas): acceso solo con los lápices y la Colección; fechas y tiempo jugado editables y visibles en la segunda página; estado inicial vacío y obligatorio; "Ir a su entrada" desde el buscador; Colección sin cambios y sin sección "Catálogo" (provisional); "Restaurar datos de ejemplo" en Perfil; ADR-002.

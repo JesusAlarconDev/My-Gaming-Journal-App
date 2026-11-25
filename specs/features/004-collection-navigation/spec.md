@@ -47,7 +47,7 @@ Cerrar el circuito **Colección ↔ Diario** y hacer que la Colección se pueda 
 
 ## 4. Requisitos funcionales
 
-**RF-1 Abrir la entrada desde la Colección.** Cada Polaroid de un juego **con entrada** muestra un botón **"Ver en el diario"** (nombre accesible con el título del juego, como "Escribir entrada"), con el mismo estilo que "Escribir entrada". Los juegos **sin entrada** conservan "Escribir entrada" (RF-11 de la 003). Toda tarjeta tiene **exactamente una acción**; la tarjeta y la imagen no son clicables.
+**RF-1 Abrir la entrada desde la Colección.** Cada Polaroid de un juego **con entrada** muestra un botón **"Ver en el diario"** (nombre accesible con el título del juego, como "Escribir entrada"), con el mismo estilo que "Escribir entrada". Los juegos **sin entrada** conservan "Escribir entrada" (RF-11 de la 003). Toda tarjeta tiene **exactamente una acción**; la tarjeta y la imagen no son clicables. **Cambio posterior (005):** cada tarjeta tiene una sola acción **principal**; además lleva un botón de menú "⋯" con "Eliminar juego" (ver la spec `005-delete-entries-games`).
 
 **RF-2 Apertura del libro en una entrada.** Al pulsar "Ver en el diario" se navega a `/journal` con un **estado de navegación** que indica el juego, como ya hace "Escribir entrada". El libro aparece **ya abierto**, sin animación de abrir la portada, en la **primera página** de esa entrada; el foco va al encabezado de la entrada y se anuncia dónde está el lector ("Entrada N de M…", como al navegar con "Ir a su entrada"). Si el destino no corresponde a ninguna entrada (juego sin entrada o desconocido), el libro se comporta como siempre (portada cerrada). El destino se usa **una sola vez**: recargar `/journal` o volver con "Atrás" no vuelve a abrir esa entrada.
 
@@ -95,7 +95,7 @@ Cerrar el circuito **Colección ↔ Diario** y hacer que la Colección se pueda 
 
 ## 6. Criterios de aceptación
 
-1. Una tarjeta de juego **con entrada** muestra el botón "Ver en el diario"; una **sin entrada**, "Escribir entrada"; ninguna tiene los dos ni ninguno. Ni la imagen ni la tarjeta son clicables.
+1. Una tarjeta de juego **con entrada** muestra el botón "Ver en el diario"; una **sin entrada**, "Escribir entrada"; ninguna tiene los dos ni ninguno. Ni la imagen ni la tarjeta son clicables. **Cambio posterior (005):** "una sola acción" pasa a ser una sola acción principal, más el menú "⋯" de la feature 005; sigue sin haber controles anidados en la acción principal.
 2. Pulsar "Ver en el diario" navega a `/journal` y el libro se muestra abierto en la primera página de la entrada de ese juego, con el foco en su encabezado y el anuncio de posición.
 3. El libro llega abierto sin la animación de abrir la portada, con movimiento permitido y con movimiento reducido.
 4. Recargar `/journal` tras llegar así, o volver con "Atrás" desde ahí hasta la Colección y abrir el diario con la navegación normal, no reabre esa entrada.
