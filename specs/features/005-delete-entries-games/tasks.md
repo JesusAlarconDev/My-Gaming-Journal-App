@@ -1,6 +1,6 @@
 # 005 — Eliminar entradas y juegos · Tasks
 
-- **Estado:** Aprobadas
+- **Estado:** Implementadas
 
 Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. Las tareas con verificación _manual_ o _revisión visual_ las confirma el usuario. No empezar sin aprobación de spec, plan y tareas.
 
@@ -72,7 +72,7 @@ Los textos (bloque A) se añaden por adelantado para que la lógica y los compon
 - [x] I3. Búsquedas de control: ningún componente importa `services/mock`; `localStorage` solo en `services/mock`; sin cambios en `packages/contracts` ni en los datos mock (`git diff --stat` por rutas); no se tocaron `package.json` ni `package-lock.json`; sin textos de interfaz fuera de `lib/i18n/es.ts`; retirar las claves de i18n que no se usen. _Verif.: `grep` y revisión del diff._
 - [x] I4. Checklist de accesibilidad: teclado completo (abrir el menú del juego y recorrerlo con flechas, Esc, Tab fuera del menú; eliminar y cancelar en los dos diálogos; llegar al botón "Deshacer" y usarlo); foco atrapado y devuelto en los diálogos; foco visible; un único `h1`; el aviso y los resultados se anuncian; el aviso no se cierra con el foco o el puntero encima; el peligro no depende solo del color; `prefers-reduced-motion`; zoom de texto al 200 %; y lector de pantalla si es posible. _Verif.: manual (usuario)._
 - [x] I5. Revisión responsive a 360 / 768 / 1280 px: sin scroll horizontal; la papelera, el "⋯", el menú, los diálogos y el aviso caben; el aviso no tapa la barra inferior ni el lápiz flotante. _Verif.: manual (usuario)._
-- [ ] I6. Documentación: actualizar `data-model.md` (la entrada no sobrevive a su juego; el juego sí sobrevive a su entrada; la instantánea del mock gana `removedGameIds`) y `architecture.md` §3.8 (el mock también elimina y deshace); **añadir al ADR-002 la sección "Actualización (feature 005)"** (ya aprobada por el usuario); anotar "Cambio posterior (005)" en la sección 9 de la spec 003 y en RF-1 y el criterio 1 de la spec 004; proponer al usuario los cambios de `CLAUDE.md` (feature 005 implementada; los cuatro métodos, la papelera y `removedGameIds`; `useRemoval` y `useUndoNotice`; `UndoNotice` y `GameMenu`; la regla matizada de la tarjeta) y `README.md` si procede; marcar spec, plan y tareas con su estado final (con `/sdd-verify`). _Verif.: revisión de los documentos y aprobación del usuario para `CLAUDE.md`._
+- [x] I6. Documentación: actualizar `data-model.md` (la entrada no sobrevive a su juego; el juego sí sobrevive a su entrada; la instantánea del mock gana `removedGameIds`) y `architecture.md` §3.8 (el mock también elimina y deshace); **añadir al ADR-002 la sección "Actualización (feature 005)"** (ya aprobada por el usuario); anotar "Cambio posterior (005)" en la sección 9 de la spec 003 y en RF-1 y el criterio 1 de la spec 004; proponer al usuario los cambios de `CLAUDE.md` (feature 005 implementada; los cuatro métodos, la papelera y `removedGameIds`; `useRemoval` y `useUndoNotice`; `UndoNotice` y `GameMenu`; la regla matizada de la tarjeta) y `README.md` si procede; marcar spec, plan y tareas con su estado final (con `/sdd-verify`). _Verif.: revisión de los documentos y aprobación del usuario para `CLAUDE.md`._
 
 ## Cobertura de los criterios de aceptación
 

@@ -1,6 +1,6 @@
 # 005 — Eliminar entradas y juegos · Plan
 
-- **Estado:** Aprobado
+- **Estado:** Implementado
 
 ## 1. Enfoque
 
