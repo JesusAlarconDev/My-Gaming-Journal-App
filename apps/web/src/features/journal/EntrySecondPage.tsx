@@ -48,8 +48,9 @@ export function EntrySecondPage({
         className,
       )}
     >
+      {/* It is only printed when the page is alone, so the buttons of the corner are over it: it goes below them. */}
       {showTitle && (
-        <p className="font-display pr-28 text-sm break-words text-cocoa-soft">{game.title}</p>
+        <p className="font-display mt-10 text-sm break-words text-cocoa-soft">{game.title}</p>
       )}
       <div className="space-y-2">
         <StatusBadge status={entry.status} />

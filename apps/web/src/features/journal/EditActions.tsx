@@ -16,7 +16,7 @@ interface EditActionsProps {
 export function EditActions({ saving, saveFailed, onSave, onDiscard }: EditActionsProps) {
   const t = useT();
   return (
-    <div className="mt-4 flex flex-col items-center gap-2">
+    <div className="book-pencil-clear mt-4 flex flex-col items-center gap-2">
       {saveFailed && (
         <p role="alert" className="text-center font-semibold text-rose-deep">
           {t('book.edit.saveError')}

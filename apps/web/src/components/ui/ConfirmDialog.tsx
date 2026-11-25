@@ -12,6 +12,13 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
   /** Called by the cancel button and by Escape. */
   onCancel: () => void;
+  /** The action deletes something: its button is drawn as a danger button. */
+  destructive?: boolean;
+  /**
+   * The action is running. Confirming again does nothing and neither does cancelling, because there
+   * is nothing to go back to; the buttons stay focusable, so the focus is not lost.
+   */
+  busy?: boolean;
 }
 
 /**
@@ -27,6 +34,8 @@ export function ConfirmDialog({
   cancelLabel,
   onConfirm,
   onCancel,
+  destructive = false,
+  busy = false,
 }: ConfirmDialogProps) {
   const titleId = useId();
   const descriptionId = useId();
@@ -56,7 +65,7 @@ export function ConfirmDialog({
       // Escape: keep React in charge of closing instead of letting the browser do it.
       onCancel={(event) => {
         event.preventDefault();
-        onCancel();
+        if (!busy) onCancel();
       }}
       className="m-auto w-[min(92vw,26rem)] rounded-card bg-paper p-6 text-cocoa shadow-paper-lift backdrop:bg-cocoa/50"
     >
@@ -67,10 +76,24 @@ export function ConfirmDialog({
         {description}
       </p>
       <div className="mt-6 flex flex-wrap justify-end gap-3">
-        <Button variant="secondary" onClick={onConfirm}>
+        <Button
+          variant={destructive ? 'danger' : 'secondary'}
+          aria-disabled={busy}
+          onClick={() => {
+            if (!busy) onConfirm();
+          }}
+          className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+        >
           {confirmLabel}
         </Button>
-        <Button data-safe-choice="" onClick={onCancel}>
+        <Button
+          data-safe-choice=""
+          aria-disabled={busy}
+          onClick={() => {
+            if (!busy) onCancel();
+          }}
+          className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+        >
           {cancelLabel}
         </Button>
       </div>

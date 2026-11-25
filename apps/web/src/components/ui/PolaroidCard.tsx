@@ -26,6 +26,8 @@ interface PolaroidCardProps {
   titleAs?: 'h2' | 'h3' | 'h4';
   /** An optional control under the card, e.g. a link. The card only places it. */
   action?: ReactNode;
+  /** An optional control over the corner of the photo, e.g. a menu button. The card only places it. */
+  menu?: ReactNode;
   className?: string;
 }
 
@@ -39,13 +41,14 @@ export function PolaroidCard({
   tilt = 0,
   titleAs: Title = 'h3',
   action,
+  menu,
   className,
 }: PolaroidCardProps) {
   const t = useT();
   return (
     <article
       className={cx(
-        'rounded-sm bg-paper p-3 pb-4 shadow-paper ring-1 ring-cocoa/5 transition-transform duration-200 motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-paper-lift',
+        'relative rounded-sm bg-paper p-3 pb-4 shadow-paper ring-1 ring-cocoa/5 transition-transform duration-200 motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-paper-lift',
         tilts[tilt],
         className,
       )}
@@ -62,6 +65,7 @@ export function PolaroidCard({
           <CoverPlaceholder title={title} />
         )}
       </div>
+      {menu && <div className="absolute top-4 right-4 z-10">{menu}</div>}
       <div className="mt-3 space-y-1.5 px-1">
         <Title className="line-clamp-2 font-display text-lg leading-snug">{title}</Title>
         {subtitle && <p className="truncate text-sm text-cocoa-soft">{subtitle}</p>}

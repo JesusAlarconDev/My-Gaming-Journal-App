@@ -9,6 +9,17 @@ export interface GameService {
    * spaces) that game is returned and nothing is created.
    */
   createGame(title: string): Promise<Game>;
+  /**
+   * Removes a game, from the catalogue or created by the player, together with its entry if it has
+   * one, as a single operation. Raises `not_found` for an unknown game.
+   */
+  deleteGame(id: string): Promise<void>;
+  /**
+   * Brings back a game removed with `deleteGame`, and its entry, exactly as they were. Raises
+   * `not_found` when there is nothing to restore and `duplicate_game` when a game with the same
+   * title exists by now.
+   */
+  restoreGame(id: string): Promise<Game>;
 }
 
 export interface JournalService {
@@ -25,6 +36,14 @@ export interface JournalService {
    * images stay as they were. Raises `not_found` for an unknown entry and `invalid` for bad data.
    */
   updateEntry(id: string, input: Omit<JournalEntryInput, 'gameId'>): Promise<JournalEntry>;
+  /** Removes an entry; its game stays. Raises `not_found` for an unknown entry. */
+  deleteEntry(id: string): Promise<void>;
+  /**
+   * Brings back an entry removed with `deleteEntry`, exactly as it was (same id, same logged date).
+   * Raises `not_found` when there is nothing to restore or its game no longer exists, and
+   * `duplicate_entry` when the game has another entry by now.
+   */
+  restoreEntry(id: string): Promise<JournalEntry>;
 }
 
 export interface UserService {

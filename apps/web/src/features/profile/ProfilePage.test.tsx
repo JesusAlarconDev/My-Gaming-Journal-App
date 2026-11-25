@@ -42,7 +42,7 @@ describe('Profile: sample data', () => {
     fireEvent.click(restoreButton());
     const question = screen.getByRole('dialog', { name: '¿Restaurar los datos de ejemplo?' });
     expect(question).toHaveAccessibleDescription(
-      'Se perderán las entradas y los juegos que hayas creado o editado.',
+      'Se perderán las entradas y los juegos que hayas creado o editado, y volverán los juegos y las entradas de ejemplo que hayas eliminado.',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
 
@@ -73,6 +73,39 @@ describe('Profile: sample data', () => {
     expect(await fast.journal.listEntries()).toHaveLength(6);
     expect(screen.getByText('Datos de ejemplo restaurados.')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('brings back the sample games and entries that were removed, and the stats follow', async () => {
+    const { fast } = useFastServices();
+    await fast.games.deleteGame('game-hades'); // A sample game with an entry.
+    await fast.journal.deleteEntry('entry-4'); // Another sample entry, on its own.
+    await fast.games.deleteGame('game-elden-ring'); // A sample game without one.
+    renderView(<ProfilePage />);
+    expect(await registered()).toBe('4');
+
+    fireEvent.click(restoreButton());
+    fireEvent.click(screen.getByRole('button', { name: 'Restaurar' }));
+
+    await waitFor(async () => expect(await registered()).toBe('6'));
+    expect(await fast.journal.listEntries()).toHaveLength(6);
+    expect(await fast.games.listGames()).toHaveLength(19);
+    expect(await fast.games.getGame('game-hades')).toBeDefined();
+    expect(await fast.games.getGame('game-elden-ring')).toBeDefined();
+  });
+
+  it('leaves nothing to undo once the sample data is restored', async () => {
+    const { fast } = useFastServices();
+    await fast.journal.deleteEntry('entry-3');
+    renderView(<ProfilePage />);
+    await registered();
+
+    fireEvent.click(restoreButton());
+    fireEvent.click(screen.getByRole('button', { name: 'Restaurar' }));
+    await screen.findByText('Datos de ejemplo restaurados.');
+
+    await expect(fast.journal.restoreEntry('entry-3')).rejects.toMatchObject({
+      code: 'not_found',
+    });
   });
 
   it('says so when the data could not be restored, and keeps what there was', async () => {

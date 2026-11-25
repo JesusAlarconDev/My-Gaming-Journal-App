@@ -61,6 +61,22 @@ export function createMockServices({ delayMs = 0, storage }: MockServicesOptions
           store.addGame(game);
           return game;
         }, delayMs),
+      deleteGame: (id) =>
+        perform(() => {
+          if (!store.removeGame(id)) throw new ServiceError('not_found', `There is no game ${id}`);
+        }, delayMs),
+      restoreGame: (id) =>
+        perform((): Game => {
+          const trashed = store.trashedGame(id);
+          if (!trashed)
+            throw new ServiceError('not_found', `There is nothing to restore for ${id}`);
+          const key = normalizeTitle(trashed.game.title);
+          if (store.games().some((game) => normalizeTitle(game.title) === key)) {
+            throw new ServiceError('duplicate_game', 'There is already a game with this title');
+          }
+          store.restoreGame(id);
+          return trashed.game;
+        }, delayMs),
     },
     journal: {
       listEntries: () =>
@@ -107,6 +123,29 @@ export function createMockServices({ delayMs = 0, storage }: MockServicesOptions
           if (existing.suggestedGames) updated.suggestedGames = existing.suggestedGames;
           store.replaceEntry(updated);
           return updated;
+        }, delayMs),
+      deleteEntry: (id) =>
+        perform(() => {
+          if (!store.removeEntry(id))
+            throw new ServiceError('not_found', `There is no entry ${id}`);
+        }, delayMs),
+      restoreEntry: (id) =>
+        perform((): JournalEntry => {
+          const entry = store.trashedEntry(id);
+          if (!entry) throw new ServiceError('not_found', `There is nothing to restore for ${id}`);
+          if (!store.games().some((game) => game.id === entry.gameId)) {
+            throw new ServiceError('not_found', `There is no game ${entry.gameId}`);
+          }
+          const duplicate = store
+            .entries()
+            .some(
+              (existing) => existing.userId === entry.userId && existing.gameId === entry.gameId,
+            );
+          if (duplicate) {
+            throw new ServiceError('duplicate_entry', 'There is already an entry for this game');
+          }
+          store.restoreEntry(id);
+          return entry;
         }, delayMs),
     },
     users: {

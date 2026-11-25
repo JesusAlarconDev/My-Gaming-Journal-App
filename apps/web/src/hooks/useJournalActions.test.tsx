@@ -41,6 +41,26 @@ describe('useJournalActions', () => {
     expect(spy).toHaveBeenCalledWith('Hades');
   });
 
+  it('removes and restores an entry through the journal service', async () => {
+    const remove = vi.spyOn(services.journal, 'deleteEntry').mockResolvedValueOnce();
+    const restore = vi.spyOn(services.journal, 'restoreEntry').mockResolvedValueOnce(ENTRY);
+    const { result } = renderHook(() => useJournalActions());
+    await expect(result.current.deleteEntry('e1')).resolves.toBeUndefined();
+    await expect(result.current.restoreEntry('e1')).resolves.toBe(ENTRY);
+    expect(remove).toHaveBeenCalledWith('e1');
+    expect(restore).toHaveBeenCalledWith('e1');
+  });
+
+  it('removes and restores a game through the game service', async () => {
+    const remove = vi.spyOn(services.games, 'deleteGame').mockResolvedValueOnce();
+    const restore = vi.spyOn(services.games, 'restoreGame').mockResolvedValueOnce(GAME);
+    const { result } = renderHook(() => useJournalActions());
+    await expect(result.current.deleteGame('g1')).resolves.toBeUndefined();
+    await expect(result.current.restoreGame('g1')).resolves.toBe(GAME);
+    expect(remove).toHaveBeenCalledWith('g1');
+    expect(restore).toHaveBeenCalledWith('g1');
+  });
+
   it('passes the error of the service on', async () => {
     vi.spyOn(services.journal, 'createEntry').mockRejectedValueOnce(new Error('boom'));
     const { result } = renderHook(() => useJournalActions());

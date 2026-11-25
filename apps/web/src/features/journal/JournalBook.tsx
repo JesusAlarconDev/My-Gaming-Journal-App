@@ -2,15 +2,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import type { JournalEntry } from '@game-journal/contracts';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { UndoNotice } from '@/components/ui/UndoNotice';
 import { useBookEditing } from '@/hooks/useBookEditing';
 import { useBookLayout } from '@/hooks/useBookLayout';
+import { useJournalActions } from '@/hooks/useJournalActions';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { useRemoval } from '@/hooks/useRemoval';
+import { useUndoNotice } from '@/hooks/useUndoNotice';
 import {
   START_POSITION,
   announcementLabel,
   clampPosition,
   lastPosition,
   nextPosition,
+  positionAfterRemoval,
   previousPosition,
   type BookLayout,
   type BookPosition,
@@ -29,6 +34,7 @@ import { EditPencil } from './EditPencil';
 import { EditSpread } from './EditSpread';
 import { NewEntryPencil } from './NewEntryPencil';
 import { PageTurnOverlay, type TurnDirection } from './PageTurnOverlay';
+import { RemoveEntryButton } from './RemoveEntryButton';
 
 interface JournalBookProps {
   /** Entries from the oldest to the newest, already joined with their game. */
@@ -37,6 +43,8 @@ interface JournalBookProps {
   collection?: CollectionItem[];
   /** Runs after an entry is saved and before the book shows it (e.g. to reload the data). */
   onSaved?: (entry: JournalEntry) => Promise<void> | void;
+  /** Reads the data again after an entry is removed or brought back, before the book shows the result. */
+  onChanged?: () => Promise<void> | void;
   /**
    * Opens the book on the page of a new entry with this game chosen, e.g. when the player comes from
    * the Collection. Only read when the book is first drawn; ignored if the game is unknown or already
@@ -75,11 +83,16 @@ function firstErrorSide(errors: DraftErrors): 'first' | 'second' | undefined {
  * entry that exists only while it is written) and the small pencil edits the entry on show. What
  * is written lives in `useBookEditing`; every way out goes through its `guard`, which asks first
  * when something would be lost.
+ *
+ * An entry that is being read can be removed with the trash button, after a question. The book then
+ * shows the previous entry (or the first, or the empty book) and a notice offers to undo it for a
+ * few seconds; undoing takes the book back to the entry.
  */
 export function JournalBook({
   items,
   collection: collectionProp,
   onSaved,
+  onChanged,
   startNewEntryFor,
   openEntryFor,
   onDirtyChange,
@@ -112,6 +125,19 @@ export function JournalBook({
   const startsOnEntry = startIndex >= 0;
   const editing = useBookEditing({ onSaved, today, initialNewGameId: startGameId });
   const { mode } = editing;
+  const actions = useJournalActions();
+  const notices = useUndoNotice();
+  const reloadData = useCallback(async () => {
+    await onChanged?.();
+  }, [onChanged]);
+  const removal = useRemoval({ reload: reloadData, notices });
+  // The entry the player is being asked about, until they answer.
+  const [removing, setRemoving] = useState<JournalItem | null>(null);
+  // An undo that has to ask before leaving a page being written must see the page as it is then.
+  const guardRef = useRef(editing.guard);
+  useEffect(() => {
+    guardRef.current = editing.guard;
+  });
 
   const [open, setOpen] = useState(startGameId !== undefined || startsOnEntry);
   const [position, setPosition] = useState<BookPosition>(() =>
@@ -144,8 +170,11 @@ export function JournalBook({
   const [headingFocus, setHeadingFocus] = useState(startsOnEntry ? 1 : 0);
   // Asks for the focus to go to the first field with an error (after a save that did not happen).
   const [invalidFocus, setInvalidFocus] = useState(0);
-  // The entry just saved, until the list that contains it arrives.
-  const [pendingEntryId, setPendingEntryId] = useState<string | null>(null);
+  // The entry just saved or brought back, until the list that contains it arrives.
+  const [pendingEntry, setPendingEntry] = useState<{
+    id: string;
+    announce: 'saved' | 'restored';
+  } | null>(null);
   const endTurn = useCallback(() => setTurn(null), []);
   const endOpening = useCallback(() => setOpening(false), []);
   const endClosing = useCallback(() => {
@@ -193,15 +222,20 @@ export function JournalBook({
       ?.focus();
   }, [invalidFocus]);
 
-  // The saved entry is shown as soon as the reloaded list holds it. This is adjusting state while
-  // rendering, which React allows for the component's own state: no render shows a stale position.
-  if (pendingEntryId !== null) {
-    const index = items.findIndex((candidate) => candidate.entry.id === pendingEntryId);
-    const saved = items[index];
-    if (saved) {
-      setPendingEntryId(null);
+  // The saved (or restored) entry is shown as soon as the reloaded list holds it. This is adjusting
+  // state while rendering, which React allows for the component's own state: no render shows a
+  // stale position.
+  if (pendingEntry !== null) {
+    const index = items.findIndex((candidate) => candidate.entry.id === pendingEntry.id);
+    const shown = items[index];
+    if (shown) {
+      setPendingEntry(null);
       setPosition({ entryIndex: index, side: 'first' });
-      setAnnouncement(t('book.edit.saved', { title: saved.game.title }));
+      setAnnouncement(
+        t(pendingEntry.announce === 'saved' ? 'book.edit.saved' : 'book.remove.restored', {
+          title: shown.game.title,
+        }),
+      );
       setHeadingFocus((count) => count + 1);
     }
   }
@@ -269,6 +303,36 @@ export function JournalBook({
     if (item) editing.startEdit(item);
   };
 
+  const askRemove = () => {
+    if (moving || !item) return;
+    setRemoving(item);
+  };
+  const cancelRemove = () => {
+    if (!removal.busy) setRemoving(null);
+  };
+  const confirmRemove = async () => {
+    const target = removing;
+    if (!target) return;
+    const { entry, game } = target;
+    const index = items.findIndex((candidate) => candidate.entry.id === entry.id);
+    const remaining = items.length - 1;
+    await removal.run({
+      remove: () => actions.deleteEntry(entry.id),
+      restore: () => actions.restoreEntry(entry.id),
+      removedMessage: t('book.remove.removed', { title: game.title }),
+      failMessage: t('book.remove.error'),
+      // The question stays open until the data shows the removal, so the entry never flashes again.
+      afterRemove: () => {
+        setRemoving(null);
+        setPosition(positionAfterRemoval(index, remaining));
+        setHeadingFocus((count) => count + 1);
+      },
+      guardRestore: (go) => guardRef.current(go),
+      afterRestore: () => setPendingEntry({ id: entry.id, announce: 'restored' }),
+    });
+    setRemoving(null); // Also when it failed: the notice says so.
+  };
+
   const backToLastEntry = () => {
     const back = lastPosition(items.length);
     const last = items[back.entryIndex];
@@ -287,7 +351,7 @@ export function JournalBook({
   const save = async () => {
     const entry = await editing.save();
     if (entry) {
-      setPendingEntryId(entry.id);
+      setPendingEntry({ id: entry.id, announce: 'saved' });
       return;
     }
     // In a narrow book the first error may be on the other page: turn to it before the focus goes there.
@@ -381,7 +445,13 @@ export function JournalBook({
                   <X aria-hidden="true" size={22} strokeWidth={2.5} />
                 </BookIconButton>
                 {mode === 'reading' && item && (
-                  <EditPencil onClick={startEditing} className="absolute top-3 right-17 z-10" />
+                  <>
+                    <EditPencil onClick={startEditing} className="absolute top-3 right-17 z-10" />
+                    <RemoveEntryButton
+                      onClick={askRemove}
+                      className="absolute top-3 right-31 z-10"
+                    />
+                  </>
                 )}
               </>
             )}
@@ -422,6 +492,18 @@ export function JournalBook({
         onConfirm={editing.confirmLeave}
         onCancel={editing.stay}
       />
+      <ConfirmDialog
+        open={removing !== null}
+        destructive
+        busy={removal.busy}
+        title={t('book.remove.confirmTitle', { title: removing?.game.title ?? '' })}
+        description={t('book.remove.confirmDescription', { title: removing?.game.title ?? '' })}
+        confirmLabel={t('book.remove.confirm')}
+        cancelLabel={t('book.remove.cancel')}
+        onConfirm={confirmRemove}
+        onCancel={cancelRemove}
+      />
+      <UndoNotice notice={notices.notice} onDismiss={notices.dismiss} />
     </div>
   );
 }

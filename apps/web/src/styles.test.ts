@@ -52,6 +52,9 @@ describe('journal book color tokens', () => {
     ['rose-deep', 'page'],
     // The collection chips: `cocoa` on `paper` (not chosen) and `paper` on `cocoa` (chosen).
     ['cocoa', 'paper'],
+    // The chosen chip and the undo notice: `paper` on `cocoa`. The delete button: `paper` on `rose-deep`.
+    ['paper', 'cocoa'],
+    ['paper', 'rose-deep'],
   ])('text %s on %s', (foreground, background) => {
     it('meets WCAG AA for text (>= 4.5:1)', () => {
       expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);

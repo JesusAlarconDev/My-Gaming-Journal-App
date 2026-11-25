@@ -273,6 +273,228 @@ describe('createGame', () => {
   });
 });
 
+describe('deleteEntry and restoreEntry', () => {
+  const SAMPLE = MOCK_ENTRIES[0]!;
+
+  it('removes the entry and leaves its game', async () => {
+    const { services } = withStorage();
+    await services.journal.deleteEntry(SAMPLE.id);
+    const entries = await services.journal.listEntries();
+    expect(entries.map((e) => e.id)).not.toContain(SAMPLE.id);
+    expect(entries).toHaveLength(MOCK_ENTRIES.length - 1);
+    expect(await services.games.getGame(SAMPLE.gameId)).toBeDefined();
+    expect(await services.games.listGames()).toHaveLength(MOCK_GAMES.length);
+  });
+
+  it('lets the game have an entry again once it is removed', async () => {
+    const { services } = withStorage();
+    await services.journal.deleteEntry(SAMPLE.id);
+    await expect(
+      services.journal.createEntry({ gameId: SAMPLE.gameId, status: 'backlog' }),
+    ).resolves.toMatchObject({ gameId: SAMPLE.gameId });
+  });
+
+  it('rejects an entry that does not exist, also when it was removed already', async () => {
+    const { services } = withStorage();
+    await expect(services.journal.deleteEntry('nope')).rejects.toMatchObject({ code: 'not_found' });
+    await services.journal.deleteEntry(SAMPLE.id);
+    await expect(services.journal.deleteEntry(SAMPLE.id)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+  });
+
+  it('brings the entry back exactly as it was, in its place by date', async () => {
+    const { services } = withStorage();
+    const before = await services.journal.listEntries();
+    await services.journal.deleteEntry(SAMPLE.id);
+
+    const restored = await services.journal.restoreEntry(SAMPLE.id);
+    expect(restored).toEqual(SAMPLE);
+    expect(await services.journal.listEntries()).toEqual(before);
+  });
+
+  it('brings back an entry the player created, with its id and logged date', async () => {
+    const { services } = withStorage();
+    const created = await services.journal.createEntry(INPUT);
+    await services.journal.deleteEntry(created.id);
+    expect(await services.journal.restoreEntry(created.id)).toEqual(created);
+  });
+
+  it('cannot restore twice, or something that was never removed', async () => {
+    const { services } = withStorage();
+    await services.journal.deleteEntry(SAMPLE.id);
+    await services.journal.restoreEntry(SAMPLE.id);
+    await expect(services.journal.restoreEntry(SAMPLE.id)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    await expect(services.journal.restoreEntry('nope')).rejects.toMatchObject({
+      code: 'not_found',
+    });
+  });
+
+  it('rejects the restore when the game has another entry by now, and changes nothing', async () => {
+    const { services } = withStorage();
+    await services.journal.deleteEntry(SAMPLE.id);
+    const other = await services.journal.createEntry({ gameId: SAMPLE.gameId, status: 'backlog' });
+
+    await expect(services.journal.restoreEntry(SAMPLE.id)).rejects.toMatchObject({
+      code: 'duplicate_entry',
+    });
+    const entries = await services.journal.listEntries();
+    expect(entries.filter((e) => e.gameId === SAMPLE.gameId)).toEqual([other]);
+  });
+
+  it('rejects the restore when the game was removed meanwhile', async () => {
+    const { services } = withStorage();
+    await services.journal.deleteEntry(SAMPLE.id);
+    await services.games.deleteGame(SAMPLE.gameId);
+    await expect(services.journal.restoreEntry(SAMPLE.id)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+  });
+
+  it('keeps the removal after the page is opened again, but not the way back', async () => {
+    const { storage, services } = withStorage();
+    await services.journal.deleteEntry(SAMPLE.id);
+
+    const reopened = createMockServices({ storage });
+    expect((await reopened.journal.listEntries()).map((e) => e.id)).not.toContain(SAMPLE.id);
+    await expect(reopened.journal.restoreEntry(SAMPLE.id)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+  });
+
+  it('works in memory when the storage fails', async () => {
+    const services = createMockServices({ storage: createFakeStorage({ failWrites: true }) });
+    await services.journal.deleteEntry(SAMPLE.id);
+    expect(await services.journal.listEntries()).toHaveLength(MOCK_ENTRIES.length - 1);
+    await services.journal.restoreEntry(SAMPLE.id);
+    expect(await services.journal.listEntries()).toHaveLength(MOCK_ENTRIES.length);
+  });
+});
+
+describe('deleteGame and restoreGame', () => {
+  const SAMPLE = MOCK_ENTRIES[0]!;
+  const SAMPLE_GAME = MOCK_GAMES.find((g) => g.id === SAMPLE.gameId)!;
+
+  it('removes a sample game together with its entry', async () => {
+    const { services } = withStorage();
+    await services.games.deleteGame(SAMPLE_GAME.id);
+
+    const games = await services.games.listGames();
+    expect(games.map((g) => g.id)).not.toContain(SAMPLE_GAME.id);
+    expect(await services.games.getGame(SAMPLE_GAME.id)).toBeUndefined();
+    expect((await services.journal.listEntries()).map((e) => e.id)).not.toContain(SAMPLE.id);
+  });
+
+  it('removes a game with no entry and a game the player created', async () => {
+    const { services } = withStorage();
+    await services.games.deleteGame(FREE_GAME.id);
+    const own = await services.games.createGame('Mi juego raro');
+    const entry = await services.journal.createEntry({ gameId: own.id, status: 'playing' });
+    await services.games.deleteGame(own.id);
+
+    const games = await services.games.listGames();
+    expect(games.map((g) => g.id)).not.toContain(FREE_GAME.id);
+    expect(games.map((g) => g.id)).not.toContain(own.id);
+    expect((await services.journal.listEntries()).map((e) => e.id)).not.toContain(entry.id);
+  });
+
+  it('rejects a game that does not exist', async () => {
+    const { services } = withStorage();
+    await expect(services.games.deleteGame('nope')).rejects.toMatchObject({ code: 'not_found' });
+  });
+
+  it('refuses to create an entry for a removed game', async () => {
+    const { services } = withStorage();
+    await services.games.deleteGame(FREE_GAME.id);
+    await expect(
+      services.journal.createEntry({ gameId: FREE_GAME.id, status: 'backlog' }),
+    ).rejects.toMatchObject({ code: 'not_found' });
+  });
+
+  it('brings back a sample game and its entry exactly as they were', async () => {
+    const { services } = withStorage();
+    const games = await services.games.listGames();
+    const entries = await services.journal.listEntries();
+    await services.games.deleteGame(SAMPLE_GAME.id);
+
+    expect(await services.games.restoreGame(SAMPLE_GAME.id)).toEqual(SAMPLE_GAME);
+    expect(await services.games.listGames()).toEqual(games);
+    expect(await services.journal.listEntries()).toEqual(entries);
+  });
+
+  it('brings back a game of the player with its entry', async () => {
+    const { services } = withStorage();
+    const own = await services.games.createGame('Mi juego raro');
+    const entry = await services.journal.createEntry({ gameId: own.id, status: 'playing' });
+    await services.games.deleteGame(own.id);
+
+    expect(await services.games.restoreGame(own.id)).toEqual(own);
+    expect(await services.games.getGame(own.id)).toEqual(own);
+    expect(await services.journal.listEntries()).toContainEqual(entry);
+  });
+
+  it('does not bring back an entry that was removed before the game', async () => {
+    const { services } = withStorage();
+    await services.journal.deleteEntry(SAMPLE.id);
+    await services.games.deleteGame(SAMPLE_GAME.id);
+    await services.games.restoreGame(SAMPLE_GAME.id);
+    expect((await services.journal.listEntries()).map((e) => e.id)).not.toContain(SAMPLE.id);
+  });
+
+  it('rejects the restore when another game has the same title by now, and changes nothing', async () => {
+    const { services } = withStorage();
+    await services.games.deleteGame(SAMPLE_GAME.id);
+    const copy = await services.games.createGame(SAMPLE_GAME.title);
+    expect(copy.id).not.toBe(SAMPLE_GAME.id);
+
+    await expect(services.games.restoreGame(SAMPLE_GAME.id)).rejects.toMatchObject({
+      code: 'duplicate_game',
+    });
+    expect(await services.games.getGame(SAMPLE_GAME.id)).toBeUndefined();
+    expect((await services.journal.listEntries()).map((e) => e.id)).not.toContain(SAMPLE.id);
+  });
+
+  it('rejects what was never removed or is already back', async () => {
+    const { services } = withStorage();
+    await expect(services.games.restoreGame('nope')).rejects.toMatchObject({ code: 'not_found' });
+    await services.games.deleteGame(SAMPLE_GAME.id);
+    await services.games.restoreGame(SAMPLE_GAME.id);
+    await expect(services.games.restoreGame(SAMPLE_GAME.id)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+  });
+
+  it('keeps the removal of a sample game after the page is opened again', async () => {
+    const { storage, services } = withStorage();
+    await services.games.deleteGame(SAMPLE_GAME.id);
+
+    const reopened = createMockServices({ storage });
+    expect((await reopened.games.listGames()).map((g) => g.id)).not.toContain(SAMPLE_GAME.id);
+    expect((await reopened.journal.listEntries()).map((e) => e.id)).not.toContain(SAMPLE.id);
+    await expect(reopened.games.restoreGame(SAMPLE_GAME.id)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+  });
+
+  it('creates a new game of the player when the title is one of a removed sample game', async () => {
+    const { services } = withStorage();
+    await services.games.deleteGame(SAMPLE_GAME.id);
+    const created = await services.games.createGame(SAMPLE_GAME.title);
+    expect(created.id).toMatch(/^game-custom-/);
+    expect(await services.games.getGame(SAMPLE_GAME.id)).toBeUndefined();
+  });
+
+  it('returns a copy, not the stored game', async () => {
+    const { services } = withStorage();
+    await services.games.deleteGame(SAMPLE_GAME.id);
+    const restored = await services.games.restoreGame(SAMPLE_GAME.id);
+    restored.title = 'Changed';
+    expect((await services.games.getGame(SAMPLE_GAME.id))?.title).toBe(SAMPLE_GAME.title);
+  });
+});
+
 describe('the sandbox', () => {
   it('says whether changes are kept', async () => {
     expect(await createMockServices({ storage: createFakeStorage() }).sandbox.getStatus()).toEqual({
@@ -320,6 +542,28 @@ describe('the sandbox', () => {
     expect(await createMockServices({ storage }).journal.listEntries()).toHaveLength(
       MOCK_ENTRIES.length,
     );
+  });
+
+  it('brings back the sample games and entries that were removed, and empties the way back', async () => {
+    const { storage, services } = withStorage();
+    const sample = MOCK_ENTRIES[0]!;
+    await services.games.deleteGame(sample.gameId);
+    await services.journal.deleteEntry(MOCK_ENTRIES[1]!.id);
+    await services.journal.deleteEntry(MOCK_ENTRIES[2]!.id);
+
+    await services.sandbox.resetSampleData();
+
+    expect(await services.games.listGames()).toEqual(MOCK_GAMES);
+    expect((await services.journal.listEntries()).map((e) => e.id).sort()).toEqual(
+      MOCK_ENTRIES.map((e) => e.id).sort(),
+    );
+    await expect(services.journal.restoreEntry(MOCK_ENTRIES[1]!.id)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    await expect(services.games.restoreGame(sample.gameId)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    expect(await createMockServices({ storage }).games.listGames()).toEqual(MOCK_GAMES);
   });
 
   it('lets the player write again after a restore', async () => {

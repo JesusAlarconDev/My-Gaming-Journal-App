@@ -63,6 +63,47 @@ describe('ConfirmDialog', () => {
     expect(dialog).toBeInTheDocument();
   });
 
+  it('draws the confirming button as a danger button when it is destructive', () => {
+    const { rerender } = render(
+      <ConfirmDialog {...props} open onConfirm={vi.fn()} onCancel={vi.fn()} />,
+    );
+    const confirm = () => screen.getByRole('button', { name: props.confirmLabel });
+    expect(confirm().className).not.toContain('bg-rose-deep');
+
+    rerender(<ConfirmDialog {...props} open destructive onConfirm={vi.fn()} onCancel={vi.fn()} />);
+    expect(confirm().className).toContain('bg-rose-deep');
+    // The safe button keeps the focus and the primary look.
+    expect(screen.getByRole('button', { name: props.cancelLabel })).toHaveFocus();
+  });
+
+  it('ignores confirming, cancelling and Escape while busy, and says the buttons are disabled', () => {
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    render(<ConfirmDialog {...props} open busy onConfirm={onConfirm} onCancel={onCancel} />);
+    const confirm = screen.getByRole('button', { name: props.confirmLabel });
+    const cancel = screen.getByRole('button', { name: props.cancelLabel });
+    expect(confirm).toHaveAttribute('aria-disabled', 'true');
+    expect(cancel).toHaveAttribute('aria-disabled', 'true');
+
+    fireEvent.click(confirm);
+    fireEvent.click(cancel);
+    const event = new Event('cancel', { cancelable: true, bubbles: false });
+    screen.getByRole('dialog').dispatchEvent(event);
+
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(true); // The browser must not close it by itself either.
+    expect(cancel).toHaveFocus();
+  });
+
+  it('works as before when it is not busy', () => {
+    render(<ConfirmDialog {...props} open onConfirm={vi.fn()} onCancel={vi.fn()} />);
+    expect(screen.getByRole('button', { name: props.confirmLabel })).toHaveAttribute(
+      'aria-disabled',
+      'false',
+    );
+  });
+
   it('gives the focus back to where it was when it closes', () => {
     function Harness({ open }: { open: boolean }) {
       return (

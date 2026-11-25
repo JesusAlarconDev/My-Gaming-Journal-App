@@ -13,6 +13,7 @@ import {
   lastPosition,
   layoutForWidth,
   nextPosition,
+  positionAfterRemoval,
   positionLabel,
   previousPosition,
   starOffsets,
@@ -300,6 +301,34 @@ describe('stepCapture', () => {
     const back = [index];
     while (canStepCapture(index, 'previous')) back.push((index = stepCapture(index, 'previous')));
     expect(back).toEqual([2, 1, 0]);
+  });
+});
+
+describe('positionAfterRemoval', () => {
+  it('goes to the previous entry', () => {
+    expect(positionAfterRemoval(3, 5)).toEqual(at(2));
+    expect(positionAfterRemoval(1, 4)).toEqual(at(0));
+  });
+
+  it('goes to the first entry when the first one was removed', () => {
+    expect(positionAfterRemoval(0, 4)).toEqual(at(0));
+  });
+
+  it('goes to the new last entry when the last one was removed', () => {
+    expect(positionAfterRemoval(4, 4)).toEqual(at(3));
+  });
+
+  it('lands on the first page of an entry', () => {
+    expect(positionAfterRemoval(2, 5).side).toBe('first');
+  });
+
+  it('goes to the start when no entry is left', () => {
+    expect(positionAfterRemoval(0, 0)).toEqual(START_POSITION);
+  });
+
+  it('stays inside the book when the index is out of range', () => {
+    expect(positionAfterRemoval(9, 3)).toEqual(at(2));
+    expect(positionAfterRemoval(-4, 3)).toEqual(at(0));
   });
 });
 

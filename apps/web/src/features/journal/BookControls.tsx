@@ -39,7 +39,7 @@ export function BookControls({
     <div
       role="group"
       aria-label={t('book.controlsLabel')}
-      className="mt-4 flex items-center justify-center gap-3"
+      className="book-pencil-clear mt-4 flex items-center justify-center gap-3"
     >
       <BookIconButton
         label={t(`book.previous${unit}`)}

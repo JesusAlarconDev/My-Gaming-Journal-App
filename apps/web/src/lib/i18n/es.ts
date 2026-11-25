@@ -101,6 +101,17 @@ export const es = {
       saved: 'Entrada guardada: {title}',
       saveError: 'No se pudo guardar. Inténtalo de nuevo.',
     },
+    remove: {
+      entry: 'Eliminar esta entrada',
+      confirmTitle: '¿Eliminar la entrada de {title}?',
+      confirmDescription:
+        'Se borrarán tu valoración, tu reseña, las calificaciones, las fechas y el tiempo jugado de esta entrada. {title} seguirá en tu colección y podrás deshacerlo durante unos segundos.',
+      confirm: 'Eliminar entrada',
+      cancel: 'Cancelar',
+      removed: 'Entrada eliminada: {title}',
+      restored: 'Entrada restaurada: {title}',
+      error: 'No se pudo eliminar la entrada. Inténtalo de nuevo.',
+    },
     search: {
       label: 'Juego',
       placeholder: 'Busca un juego por su título',
@@ -187,6 +198,34 @@ export const es = {
     countOne: '{shown} de {total} juego',
     noMatchTitle: 'Ningún juego coincide',
     noMatchDescription: 'Prueba con otra búsqueda o quita algún filtro.',
+    remove: {
+      menuFor: 'Más acciones de {title}',
+      delete: 'Eliminar juego',
+      confirmTitle: '¿Eliminar {title} de tu colección?',
+      confirmNoEntry:
+        'El juego se quitará de tu colección. Podrás deshacerlo durante unos segundos.',
+      confirmWithEntry:
+        'El juego se quitará de tu colección y también se eliminará su entrada del diario, con su valoración y su reseña. Podrás deshacerlo durante unos segundos.',
+      sampleHint:
+        'Es un juego de ejemplo: también puedes recuperarlo con «Restaurar datos de ejemplo» en Mi perfil.',
+      confirm: 'Eliminar juego',
+      cancel: 'Cancelar',
+      removed: '«{title}» eliminado de tu colección',
+      removedWithEntry: '«{title}» eliminado de tu colección, con su entrada',
+      restored: '«{title}» restaurado en tu colección',
+      restoredWithEntry: '«{title}» restaurado en tu colección, con su entrada',
+      error: 'No se pudo eliminar el juego. Inténtalo de nuevo.',
+    },
+  },
+  undo: {
+    undo: 'Deshacer',
+    close: 'Cerrar aviso',
+    failed: {
+      duplicateEntry: 'No se puede deshacer: ya hay una entrada para ese juego.',
+      duplicateGame: 'No se puede deshacer: ya existe un juego con ese título.',
+      notFound: 'Ya no se puede deshacer.',
+      generic: 'No se pudo deshacer. Inténtalo de nuevo.',
+    },
   },
   profile: {
     description: 'Quién eres como jugador',
@@ -199,7 +238,8 @@ export const es = {
       'Vuelve a los juegos y a las entradas de ejemplo. Se borrará lo que hayas creado o editado.',
     reset: 'Restaurar datos de ejemplo',
     confirmTitle: '¿Restaurar los datos de ejemplo?',
-    confirmDescription: 'Se perderán las entradas y los juegos que hayas creado o editado.',
+    confirmDescription:
+      'Se perderán las entradas y los juegos que hayas creado o editado, y volverán los juegos y las entradas de ejemplo que hayas eliminado.',
     confirm: 'Restaurar',
     cancel: 'Cancelar',
     done: 'Datos de ejemplo restaurados.',

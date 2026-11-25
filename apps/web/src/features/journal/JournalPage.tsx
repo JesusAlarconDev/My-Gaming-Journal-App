@@ -40,7 +40,8 @@ export function JournalPage() {
 
   const { reload } = library;
   const { refresh } = sampleData;
-  const onSaved = useCallback(async () => {
+  // After saving, removing or restoring an entry.
+  const onChanged = useCallback(async () => {
     // Reloading keeps the book on screen: the state stays `success` while it is fetched again.
     await reload();
     // A full storage only shows up when writing, so ask again now.
@@ -66,7 +67,8 @@ export function JournalPage() {
         <JournalBook
           items={items}
           collection={library.data.collection}
-          onSaved={onSaved}
+          onSaved={onChanged}
+          onChanged={onChanged}
           startNewEntryFor={target?.kind === 'new' ? target.gameId : undefined}
           openEntryFor={target?.kind === 'open' ? target.gameId : undefined}
           onDirtyChange={setDirty}

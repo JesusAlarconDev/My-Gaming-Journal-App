@@ -32,6 +32,16 @@ export function lastPosition(total: number): BookPosition {
   return total <= 0 ? START_POSITION : { entryIndex: total - 1, side: 'first' };
 }
 
+/**
+ * Where the book goes when the entry at `removedIndex` is removed and `remaining` entries are left:
+ * to the previous entry, or to the first one if the first was removed. With none left, the start.
+ */
+export function positionAfterRemoval(removedIndex: number, remaining: number): BookPosition {
+  if (remaining <= 0) return START_POSITION;
+  const entryIndex = Math.min(Math.max(removedIndex - 1, 0), remaining - 1);
+  return { entryIndex, side: 'first' };
+}
+
 export function layoutForWidth(width: number): BookLayout {
   return width >= BOOK_SPREAD_MIN_WIDTH ? 'spread' : 'single';
 }

@@ -1,12 +1,14 @@
 import type { ButtonHTMLAttributes } from 'react';
 import { cx } from '@/lib/cx';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-cocoa text-paper hover:bg-cocoa-soft',
   secondary: 'border border-cocoa bg-paper text-cocoa hover:bg-cream',
   ghost: 'text-cocoa hover:bg-cocoa/10',
+  // For the action that deletes something: the muted red of the palette, with text as well as color.
+  danger: 'bg-rose-deep text-paper hover:bg-cocoa',
 };
 
 /** Class names for button styling; also usable on links (`<Link className={buttonStyles()}>`). */

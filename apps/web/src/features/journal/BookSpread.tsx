@@ -35,7 +35,12 @@ export function BookSpread({
           <span aria-hidden="true" className="book-spine" />
         </>
       ) : position.side === 'first' ? (
-        <EntryFirstPage key={item.entry.id} item={item} compactCaptures={compactCaptures} />
+        <EntryFirstPage
+          key={item.entry.id}
+          item={item}
+          compactCaptures={compactCaptures}
+          clearOfButtons
+        />
       ) : (
         <EntrySecondPage item={item} showTitle />
       )}

@@ -17,6 +17,13 @@ describe('Button', () => {
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledOnce();
   });
+
+  it('has a danger variant with its own colors', () => {
+    render(<Button variant="danger">Eliminar</Button>);
+    const classes = screen.getByRole('button', { name: 'Eliminar' }).className;
+    expect(classes).toContain('bg-rose-deep');
+    expect(classes).toContain('text-paper');
+  });
 });
 
 describe('StatusBadge', () => {
@@ -63,6 +70,20 @@ describe('PolaroidCard', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Hades' })).toBeInTheDocument();
     expect(screen.getByText('Completado')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '4 de 5 estrellas' })).toBeInTheDocument();
+  });
+
+  it('places a menu inside the card, and nothing when there is none', () => {
+    const { rerender } = render(<PolaroidCard title="Hades" />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+
+    rerender(<PolaroidCard title="Hades" menu={<button>Más acciones</button>} />);
+    const card = screen.getByRole('article');
+    expect(card).toContainElement(screen.getByRole('button', { name: 'Más acciones' }));
+  });
+
+  it('keeps the picture and the card from being links, with or without a menu', () => {
+    render(<PolaroidCard title="Hades" coverUrl="/hades.png" menu={<button>Más</button>} />);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('keeps very long titles in the DOM (truncation is visual only)', () => {

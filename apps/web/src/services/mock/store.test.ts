@@ -160,6 +160,132 @@ describe('createStore', () => {
     });
   });
 
+  describe('removing', () => {
+    const SAMPLE_ENTRY = MOCK_ENTRIES[0]!;
+    const SAMPLE_GAME = MOCK_GAMES.find((game) => game.id === SAMPLE_ENTRY.gameId)!;
+
+    it('removes an entry, keeps it to restore and leaves its game', () => {
+      const store = createStore(createFakeStorage());
+      expect(store.removeEntry(SAMPLE_ENTRY.id)).toBe(true);
+      expect(store.entries().map((entry) => entry.id)).not.toContain(SAMPLE_ENTRY.id);
+      expect(store.games()).toEqual(MOCK_GAMES);
+      expect(store.trashedEntry(SAMPLE_ENTRY.id)).toEqual(SAMPLE_ENTRY);
+    });
+
+    it('says so when there is nothing to remove', () => {
+      const store = createStore(createFakeStorage());
+      expect(store.removeEntry('entry-nope')).toBe(false);
+      expect(store.removeGame('game-nope')).toBe(false);
+    });
+
+    it('removes a sample game with its entry in a single save', () => {
+      const storage = createFakeStorage();
+      const store = createStore(storage);
+      const setItem = vi.spyOn(storage, 'setItem');
+
+      expect(store.removeGame(SAMPLE_GAME.id)).toBe(true);
+      expect(setItem).toHaveBeenCalledTimes(1);
+      expect(store.games().map((game) => game.id)).not.toContain(SAMPLE_GAME.id);
+      expect(store.entries().map((entry) => entry.id)).not.toContain(SAMPLE_ENTRY.id);
+      expect(store.trashedGame(SAMPLE_GAME.id)).toEqual({ game: SAMPLE_GAME, entry: SAMPLE_ENTRY });
+    });
+
+    it('removes a game created by the player and one that has no entry', () => {
+      const store = createStore(createFakeStorage());
+      store.addGame(NEW_GAME);
+      expect(store.removeGame(NEW_GAME.id)).toBe(true);
+      expect(store.games().map((game) => game.id)).not.toContain(NEW_GAME.id);
+      expect(store.trashedGame(NEW_GAME.id)).toEqual({ game: NEW_GAME });
+    });
+
+    it('keeps what was removed after reading the data again', () => {
+      const storage = createFakeStorage();
+      const first = createStore(storage);
+      first.removeGame(SAMPLE_GAME.id);
+      first.addGame(NEW_GAME);
+      first.removeGame(NEW_GAME.id);
+
+      const second = createStore(storage);
+      expect(second.games().map((game) => game.id)).not.toContain(SAMPLE_GAME.id);
+      expect(second.games().map((game) => game.id)).not.toContain(NEW_GAME.id);
+      expect(second.entries().map((entry) => entry.id)).not.toContain(SAMPLE_ENTRY.id);
+      expect(JSON.parse(storage.data.get(STORAGE_KEY)!).removedGameIds).toEqual([SAMPLE_GAME.id]);
+    });
+
+    it('does not keep the trash after reading the data again', () => {
+      const storage = createFakeStorage();
+      const first = createStore(storage);
+      first.removeEntry(SAMPLE_ENTRY.id);
+      expect(createStore(storage).trashedEntry(SAMPLE_ENTRY.id)).toBeUndefined();
+      expect(JSON.stringify([...storage.data.values()])).not.toContain('trash');
+    });
+
+    it('brings back an entry, a sample game with its entry and a game of the player', () => {
+      const storage = createFakeStorage();
+      const store = createStore(storage);
+      store.removeEntry(SAMPLE_ENTRY.id);
+      store.restoreEntry(SAMPLE_ENTRY.id);
+      expect(store.entries().find((entry) => entry.id === SAMPLE_ENTRY.id)).toEqual(SAMPLE_ENTRY);
+      expect(store.trashedEntry(SAMPLE_ENTRY.id)).toBeUndefined();
+
+      store.removeGame(SAMPLE_GAME.id);
+      store.restoreGame(SAMPLE_GAME.id);
+      expect(store.games()).toEqual(MOCK_GAMES);
+      expect(store.entries().find((entry) => entry.id === SAMPLE_ENTRY.id)).toEqual(SAMPLE_ENTRY);
+      expect(JSON.parse(storage.data.get(STORAGE_KEY)!).removedGameIds).toEqual([]);
+
+      store.addGame(NEW_GAME);
+      store.removeGame(NEW_GAME.id);
+      store.restoreGame(NEW_GAME.id);
+      expect(store.games().at(-1)).toEqual(NEW_GAME);
+    });
+
+    it('goes back to the sample data on reset, including the removed games and the trash', () => {
+      const storage = createFakeStorage();
+      const store = createStore(storage);
+      store.removeGame(SAMPLE_GAME.id);
+      store.removeEntry(MOCK_ENTRIES[1]!.id);
+
+      store.reset();
+      expect(store.games()).toEqual(MOCK_GAMES);
+      expect(store.entries()).toEqual(MOCK_ENTRIES);
+      expect(store.trashedGame(SAMPLE_GAME.id)).toBeUndefined();
+      expect(store.trashedEntry(MOCK_ENTRIES[1]!.id)).toBeUndefined();
+      expect(createStore(storage).games()).toEqual(MOCK_GAMES);
+    });
+
+    it('keeps working in memory when the storage refuses the write', () => {
+      const store = createStore(createFakeStorage({ failWrites: true }));
+      store.removeGame(SAMPLE_GAME.id);
+      expect(store.persistent()).toBe(false);
+      expect(store.games().map((game) => game.id)).not.toContain(SAMPLE_GAME.id);
+      store.restoreGame(SAMPLE_GAME.id);
+      expect(store.games()).toEqual(MOCK_GAMES);
+    });
+
+    it('reads what was saved before games could be removed', () => {
+      const storage = createFakeStorage();
+      storage.data.set(
+        STORAGE_KEY,
+        JSON.stringify({ version: 1, entries: [NEW_ENTRY], customGames: [NEW_GAME] }),
+      );
+      const store = createStore(storage);
+      expect(store.entries()).toEqual([NEW_ENTRY]);
+      expect(store.games()).toEqual([...MOCK_GAMES, NEW_GAME]);
+    });
+
+    it('ignores a snapshot whose list of removed games is not a list of ids', () => {
+      const storage = createFakeStorage();
+      storage.data.set(
+        STORAGE_KEY,
+        JSON.stringify({ version: 1, entries: [], customGames: [], removedGameIds: [3] }),
+      );
+      const store = createStore(storage);
+      expect(store.entries()).toEqual(MOCK_ENTRIES);
+      expect(store.games()).toEqual(MOCK_GAMES);
+    });
+  });
+
   describe('the sample data', () => {
     it('is never changed by what a store does', () => {
       const before = structuredClone({ entries: MOCK_ENTRIES, games: MOCK_GAMES });

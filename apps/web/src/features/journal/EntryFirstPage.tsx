@@ -16,10 +16,16 @@ import { HandDrawnStars } from './HandDrawnStars';
 export function EntryFirstPage({
   item,
   compactCaptures = false,
+  clearOfButtons = false,
   className,
 }: {
   item: JournalItem;
   compactCaptures?: boolean;
+  /**
+   * The page is alone on screen, so the buttons of the corner (remove, edit, close) sit over it:
+   * the name starts below them instead of beside them, which leaves a long name its full width.
+   */
+  clearOfButtons?: boolean;
   className?: string;
 }) {
   const t = useT();
@@ -38,10 +44,13 @@ export function EntryFirstPage({
         className,
       )}
     >
-      {/* Right margin for the close and edit buttons that sit over the corner of the page. */}
+      {/* In a spread the buttons are over the facing page; alone, they are over this one. */}
       <h2
         tabIndex={-1}
-        className="font-display pr-28 text-2xl leading-snug text-balance break-words"
+        className={cx(
+          'font-display text-2xl leading-snug text-balance break-words',
+          clearOfButtons ? 'mt-10' : 'pr-28',
+        )}
       >
         {game.title}
       </h2>

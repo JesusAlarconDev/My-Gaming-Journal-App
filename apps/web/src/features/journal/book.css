@@ -431,6 +431,21 @@
     }
   }
 
+  /*
+   * The rows under the open book (page buttons, save and discard) stop short of the floating pencil:
+   * its width plus a margin, taken from the right. On very wide screens the book is centred with
+   * room to spare and the pencil is outside it, so nothing is needed.
+   */
+  .book-pencil-clear {
+    padding-right: 3.5rem;
+  }
+
+  @media (min-width: 96rem) {
+    .book-pencil-clear {
+      padding-right: 0;
+    }
+  }
+
   /* The real book underneath: hidden while the cover opens, hidden again as it closes. */
   .book-revealing {
     animation: book-open-reveal 800ms linear both;

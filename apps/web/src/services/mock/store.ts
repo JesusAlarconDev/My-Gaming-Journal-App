@@ -17,6 +17,17 @@ interface Snapshot {
   version: typeof STORAGE_VERSION;
   entries: JournalEntry[];
   customGames: Game[];
+  /**
+   * The ids of the sample games the player removed. Optional so that what was saved before games
+   * could be removed still reads: without it, no sample game is removed.
+   */
+  removedGameIds?: string[];
+}
+
+/** What the player removed and could still bring back; it lives only in memory. */
+interface TrashedGame {
+  game: Game;
+  entry?: JournalEntry;
 }
 
 /** The browser's `localStorage`, or `undefined` where it does not exist or refuses access. */
@@ -65,7 +76,10 @@ function parseSnapshot(raw: string | null): Snapshot | undefined {
       Array.isArray(value.entries) &&
       value.entries.every(isEntry) &&
       Array.isArray(value.customGames) &&
-      value.customGames.every(isGame)
+      value.customGames.every(isGame) &&
+      (value.removedGameIds === undefined ||
+        (Array.isArray(value.removedGameIds) &&
+          value.removedGameIds.every((id) => typeof id === 'string')))
     ) {
       return value as unknown as Snapshot;
     }
@@ -84,6 +98,21 @@ export interface MockStore {
   /** Replaces the entry with the same `id`. */
   replaceEntry(entry: JournalEntry): void;
   addGame(game: Game): void;
+  /** Removes an entry and keeps it to restore. False when there is no such entry. */
+  removeEntry(id: string): boolean;
+  /**
+   * Removes a game, sample or created by the player, together with its entry, and keeps both to
+   * restore. One save, so either both go or none. False when there is no such game.
+   */
+  removeGame(id: string): boolean;
+  /** What `removeEntry` kept, until it is restored or the data is reset. */
+  trashedEntry(id: string): JournalEntry | undefined;
+  /** What `removeGame` kept, until it is restored or the data is reset. */
+  trashedGame(id: string): TrashedGame | undefined;
+  /** Puts back an entry that `trashedEntry` returns. The caller has already checked it can go back. */
+  restoreEntry(id: string): void;
+  /** Puts back a game, and its entry, that `trashedGame` returns. The caller has already checked it. */
+  restoreGame(id: string): void;
   /** Back to the sample data; the stored copy is removed. */
   reset(): void;
   /** False when changes cannot be kept after the page closes (no storage, full, blocked…). */
@@ -100,12 +129,24 @@ export function createStore(storage: StorageLike | undefined): MockStore {
   const catalog = structuredClone(MOCK_GAMES);
   let entries: JournalEntry[] = [];
   let customGames: Game[] = [];
+  let removedGameIds: string[] = [];
   let persistent = storage !== undefined;
+  // Never saved: closing the page makes a removal final.
+  const trashedEntries = new Map<string, JournalEntry>();
+  const trashedGames = new Map<string, TrashedGame>();
 
   const loadSamples = () => {
     entries = structuredClone(MOCK_ENTRIES);
     customGames = [];
+    removedGameIds = [];
+    trashedEntries.clear();
+    trashedGames.clear();
   };
+
+  const games = () => [
+    ...catalog.filter((game) => !removedGameIds.includes(game.id)),
+    ...customGames,
+  ];
 
   loadSamples();
   if (storage) {
@@ -117,6 +158,7 @@ export function createStore(storage: StorageLike | undefined): MockStore {
       if (stored) {
         entries = stored.entries;
         customGames = stored.customGames;
+        removedGameIds = stored.removedGameIds ?? [];
       }
     } catch {
       persistent = false;
@@ -126,7 +168,12 @@ export function createStore(storage: StorageLike | undefined): MockStore {
   const save = () => {
     if (!storage) return;
     try {
-      const snapshot: Snapshot = { version: STORAGE_VERSION, entries, customGames };
+      const snapshot: Snapshot = {
+        version: STORAGE_VERSION,
+        entries,
+        customGames,
+        removedGameIds,
+      };
       storage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
       persistent = true;
     } catch {
@@ -136,7 +183,7 @@ export function createStore(storage: StorageLike | undefined): MockStore {
 
   return {
     entries: () => entries,
-    games: () => [...catalog, ...customGames],
+    games,
     addEntry(entry) {
       entries = [...entries, entry];
       save();
@@ -147,6 +194,46 @@ export function createStore(storage: StorageLike | undefined): MockStore {
     },
     addGame(game) {
       customGames = [...customGames, game];
+      save();
+    },
+    removeEntry(id) {
+      const entry = entries.find((existing) => existing.id === id);
+      if (!entry) return false;
+      entries = entries.filter((existing) => existing.id !== id);
+      trashedEntries.set(id, entry);
+      save();
+      return true;
+    },
+    removeGame(id) {
+      const game = games().find((existing) => existing.id === id);
+      if (!game) return false;
+      const entry = entries.find((existing) => existing.gameId === id);
+      if (catalog.some((sample) => sample.id === id)) removedGameIds = [...removedGameIds, id];
+      else customGames = customGames.filter((existing) => existing.id !== id);
+      entries = entries.filter((existing) => existing.gameId !== id);
+      trashedGames.set(id, entry ? { game, entry } : { game });
+      save();
+      return true;
+    },
+    trashedEntry: (id) => trashedEntries.get(id),
+    trashedGame: (id) => trashedGames.get(id),
+    restoreEntry(id) {
+      const entry = trashedEntries.get(id);
+      if (!entry) return;
+      trashedEntries.delete(id);
+      entries = [...entries, entry];
+      save();
+    },
+    restoreGame(id) {
+      const trashed = trashedGames.get(id);
+      if (!trashed) return;
+      trashedGames.delete(id);
+      if (catalog.some((sample) => sample.id === id)) {
+        removedGameIds = removedGameIds.filter((removed) => removed !== id);
+      } else {
+        customGames = [...customGames, trashed.game];
+      }
+      if (trashed.entry) entries = [...entries, trashed.entry];
       save();
     },
     reset() {
