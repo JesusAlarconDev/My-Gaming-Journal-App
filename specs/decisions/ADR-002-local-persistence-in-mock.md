@@ -40,3 +40,12 @@ La feature 005 permite eliminar entradas y juegos, y deshacerlo durante unos seg
 - **No sube la versión del formato.** Una instantánea sin el campo equivale a "ningún juego de ejemplo eliminado", así que lo que el usuario ya tenía guardado se sigue leyendo íntegro (subir la versión habría hecho que se ignorase, ver "Reglas derivadas"). Si el campo existe pero no es una lista de textos, la instantánea se trata como ilegible, como cualquier otra.
 - Lo eliminado que todavía se puede deshacer vive en una **papelera en memoria que no se guarda**: al recargar, la eliminación es definitiva. "Restaurar datos de ejemplo" vacía `removedGameIds` y la papelera.
 - Las reglas derivadas no cambian: `localStorage` solo se usa dentro de `services/mock`, y el servicio sigue haciendo cumplir "una entrada por (`userId`, `gameId`)", también al restaurar (`duplicate_entry`).
+
+## Actualización (feature 007)
+
+La feature 007 añade marcapáginas al libro, que también se guardan, sin cambiar la decisión:
+
+- La instantánea gana otro campo **opcional** con los marcapáginas (entrada, estilo y color). **No sube la versión del formato**: una instantánea sin el campo equivale a "ningún marcapáginas". Si el campo existe pero no es válido, la instantánea se trata como ilegible.
+- Los marcapáginas de entradas que ya no existen se ignoran al leer. Eliminar una entrada o su juego quita su marcapáginas, y la papelera en memoria **no** lo conserva: deshacer devuelve la entrada sin marcapáginas.
+- "Restaurar datos de ejemplo" borra también los marcapáginas.
+- El servicio hace cumplir el máximo de marcapáginas y que haya como mucho uno por entrada.

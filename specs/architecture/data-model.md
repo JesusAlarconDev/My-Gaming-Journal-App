@@ -7,6 +7,7 @@ Modelo **conceptual**. En la fase 1 se expresa como tipos TypeScript en `package
 ```
 User 1 ──── N JournalEntry N ──── 1 Game
 User 1 ──── 0..1 UserTasteProfile   (futuro)
+JournalEntry 1 ──── 0..1 Bookmark   (feature 007)
 ```
 
 Restricción: **una única `JournalEntry` por par (`userId`, `gameId`)**, editable.
@@ -78,6 +79,20 @@ Lo que el usuario escribe al crear o editar una entrada; el servicio añade `id`
 | playtimeMinutes? | number | Entero ≥ 0, en minutos totales |
 
 El servicio valida estas reglas y rechaza con un error identificable un valor que las incumpla o una segunda entrada para el mismo juego.
+
+## Bookmark (feature 007)
+
+Marcapáginas que el usuario pone en una entrada desde el índice del libro. Vive en `packages/contracts` (`bookmark.ts`).
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| entryId | string | La entrada marcada; es la clave: **como mucho un marcapáginas por entrada** (no hay `id` propio) |
+| userId | string | |
+| style | `BookmarkStyle` | `ribbon` (cinta de tela), `tab` (pestaña de papel), `washi` (washi tape) |
+| color | `BookmarkColor` | `sage`, `rose`, `orange`, `blue`, `gold`, `cocoa` (tonos `*-deep` / `cocoa-soft` de la paleta, contraste AA con texto `paper`) |
+| createdAt | ISO date | |
+
+Invariantes: como máximo **8** marcapáginas a la vez (`BOOKMARK_LIMIT`, en contracts); la entrada tiene que existir. El servicio lo hace cumplir con errores identificables. Su orden no se guarda: siguen siempre el orden del libro (cronológico). Eliminar una entrada, o un juego con entrada, quita su marcapáginas en la misma operación, y deshacer la eliminación **no** lo devuelve. En el mock se guardan en un campo opcional de la instantánea (ADR-002).
 
 ## UserTasteProfile (futuro, no implementar)
 
