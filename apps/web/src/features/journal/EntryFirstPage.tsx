@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { captureSlots } from '@/lib/book';
+import { gameDetailPath } from '@/lib/collectionLinks';
 import { cx } from '@/lib/cx';
 import { useT } from '@/lib/i18n';
 import type { JournalItem } from '@/lib/library';
@@ -52,7 +54,9 @@ export function EntryFirstPage({
           clearOfButtons ? 'mt-10' : 'pr-28',
         )}
       >
-        {game.title}
+        <Link to={gameDetailPath(game.id)} className="underline-offset-4 hover:underline">
+          {game.title}
+        </Link>
       </h2>
 
       <div className="flex items-end gap-4">

@@ -29,6 +29,12 @@ export interface RemovalSpec {
   guardRestore?: (go: () => void) => void;
 }
 
+/** What is needed to offer "Deshacer" for something that is already removed. */
+export type OfferSpec = Pick<
+  RemovalSpec,
+  'restore' | 'removedMessage' | 'restoredMessage' | 'afterRestore' | 'guardRestore'
+>;
+
 interface UseRemovalOptions {
   /** Reads the data again without going back to `loading`. */
   reload: () => Promise<void>;
@@ -39,6 +45,9 @@ interface UseRemovalOptions {
  * The same story for an entry in the book and a game in the Collection: remove it, read the data
  * again, offer to undo; undoing restores it, reads the data again and announces it. Pressing twice
  * does it once. Whatever fails leaves the data as it was and says so without blocking.
+ *
+ * `offer` is the second half on its own: for something that was removed somewhere else (a game's
+ * page) and whose "Deshacer" is offered here.
  */
 export function useRemoval({ reload, notices }: UseRemovalOptions) {
   const t = useT();
@@ -46,12 +55,8 @@ export function useRemoval({ reload, notices }: UseRemovalOptions) {
   const running = useRef(false);
   const { offerUndo, fail, announce, dismiss } = notices;
 
-  const run = useCallback(
-    async (spec: RemovalSpec): Promise<boolean> => {
-      if (running.current) return false;
-      running.current = true;
-      setBusy(true);
-
+  const offer = useCallback(
+    (spec: OfferSpec) => {
       let undoing = false;
       const restoreNow = async () => {
         if (undoing) return;
@@ -77,6 +82,16 @@ export function useRemoval({ reload, notices }: UseRemovalOptions) {
         if (!guardRestore) return restoreNow();
         guardRestore(() => void restoreNow());
       };
+      offerUndo(spec.removedMessage, undo);
+    },
+    [reload, offerUndo, fail, announce, dismiss, t],
+  );
+
+  const run = useCallback(
+    async (spec: RemovalSpec): Promise<boolean> => {
+      if (running.current) return false;
+      running.current = true;
+      setBusy(true);
 
       try {
         try {
@@ -92,15 +107,15 @@ export function useRemoval({ reload, notices }: UseRemovalOptions) {
           return false;
         }
         spec.afterRemove?.();
-        offerUndo(spec.removedMessage, undo);
+        offer(spec);
         return true;
       } finally {
         running.current = false;
         setBusy(false);
       }
     },
-    [reload, offerUndo, fail, announce, dismiss, t],
+    [reload, offer, fail, t],
   );
 
-  return { run, busy };
+  return { run, offer, busy };
 }

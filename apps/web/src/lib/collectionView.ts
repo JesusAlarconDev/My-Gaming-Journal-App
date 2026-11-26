@@ -16,6 +16,9 @@ export interface CollectionQuery {
   sort: CollectionSort;
 }
 
+/** The address parameters that belong to the Collection's search, filters and order. */
+export const COLLECTION_QUERY_KEYS = ['q', 'status', 'genre', 'sort'] as const;
+
 export const DEFAULT_QUERY: CollectionQuery = { q: '', status: 'all', genre: '', sort: 'default' };
 
 export const STATUS_FILTERS: readonly StatusFilter[] = ['all', ...GAME_STATUSES, 'none'];

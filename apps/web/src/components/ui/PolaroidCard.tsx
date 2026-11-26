@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import type { GameStatus, Rating } from '@game-journal/contracts';
 import { cx } from '@/lib/cx';
 import { useT } from '@/lib/i18n';
@@ -28,6 +29,11 @@ interface PolaroidCardProps {
   action?: ReactNode;
   /** An optional control over the corner of the photo, e.g. a menu button. The card only places it. */
   menu?: ReactNode;
+  /**
+   * Where the game's page is. The title is the link; the picture takes there too, but it is left
+   * out of the keyboard and of screen readers so the card has one link to it, not two.
+   */
+  href?: string;
   className?: string;
 }
 
@@ -42,9 +48,24 @@ export function PolaroidCard({
   titleAs: Title = 'h3',
   action,
   menu,
+  href,
   className,
 }: PolaroidCardProps) {
   const t = useT();
+  const cover = (
+    <div className="aspect-square overflow-hidden bg-cream">
+      {coverUrl ? (
+        <img
+          src={coverUrl}
+          alt={t('game.coverAlt', { title })}
+          loading="lazy"
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <CoverPlaceholder title={title} />
+      )}
+    </div>
+  );
   return (
     <article
       className={cx(
@@ -53,21 +74,24 @@ export function PolaroidCard({
         className,
       )}
     >
-      <div className="aspect-square overflow-hidden bg-cream">
-        {coverUrl ? (
-          <img
-            src={coverUrl}
-            alt={t('game.coverAlt', { title })}
-            loading="lazy"
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <CoverPlaceholder title={title} />
-        )}
-      </div>
+      {href ? (
+        <Link to={href} tabIndex={-1} aria-hidden="true" className="block">
+          {cover}
+        </Link>
+      ) : (
+        cover
+      )}
       {menu && <div className="absolute top-4 right-4 z-10">{menu}</div>}
       <div className="mt-3 space-y-1.5 px-1">
-        <Title className="line-clamp-2 font-display text-lg leading-snug">{title}</Title>
+        <Title className="line-clamp-2 font-display text-lg leading-snug">
+          {href ? (
+            <Link to={href} className="underline-offset-4 hover:underline">
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
+        </Title>
         {subtitle && <p className="truncate text-sm text-cocoa-soft">{subtitle}</p>}
         {(status || rating !== undefined) && (
           <div className="flex flex-wrap items-center gap-2 pt-1">

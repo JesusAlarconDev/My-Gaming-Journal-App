@@ -212,3 +212,58 @@ describe('useRemoval', () => {
     });
   });
 });
+
+describe('useRemoval.offer', () => {
+  const offerSpec = (calls: string[], overrides: Partial<RemovalSpec> = {}) => ({
+    restore: () => {
+      calls.push('restore');
+      return Promise.resolve();
+    },
+    removedMessage: 'Eliminada',
+    restoredMessage: 'Restaurada',
+    afterRestore: () => calls.push('afterRestore'),
+    ...overrides,
+  });
+
+  it('offers to undo something removed elsewhere, without removing anything', async () => {
+    const { result, calls } = setup();
+    act(() => result.current.offer(offerSpec(calls)));
+    expect(result.current.notice).toMatchObject({ kind: 'undo', message: 'Eliminada' });
+    expect(calls).toEqual([]);
+  });
+
+  it('restores, reads the data again, lets the caller react and announces it', async () => {
+    const { result, calls } = setup();
+    act(() => result.current.offer(offerSpec(calls)));
+    const notice = result.current.notice;
+    await act(async () => {
+      if (notice?.kind === 'undo') await notice.undo();
+    });
+    expect(calls).toEqual(['restore', 'reload', 'afterRestore']);
+    expect(result.current.notice).toMatchObject({ kind: 'info', message: 'Restaurada' });
+  });
+
+  it('says why when it cannot be undone', async () => {
+    const { result, calls } = setup();
+    const failing = offerSpec(calls, {
+      restore: () => Promise.reject(new ServiceError('not_found', 'gone')),
+    });
+    act(() => result.current.offer(failing));
+    const notice = result.current.notice;
+    await act(async () => {
+      if (notice?.kind === 'undo') await notice.undo();
+    });
+    expect(result.current.notice).toMatchObject({ kind: 'error' });
+    expect(calls).toEqual([]);
+  });
+
+  it('restores once when "Deshacer" is pressed twice', async () => {
+    const { result, calls } = setup();
+    act(() => result.current.offer(offerSpec(calls)));
+    const notice = result.current.notice;
+    await act(async () => {
+      if (notice?.kind === 'undo') await Promise.all([notice.undo(), notice.undo()]);
+    });
+    expect(calls.filter((call) => call === 'restore')).toHaveLength(1);
+  });
+});

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
+import { render } from '@/test/render';
 import { buildLibrary, chronological } from '@/lib/library';
 import { services } from '@/services';
 import { JournalBook } from './JournalBook';

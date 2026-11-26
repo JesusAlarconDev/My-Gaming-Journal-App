@@ -3,6 +3,7 @@ import { useFastServices } from '@/test/fastServices';
 import { renderApp } from '@/test/renderRoutes';
 import { JournalPage } from '../journal/JournalPage';
 import { CollectionPage } from './CollectionPage';
+import { GameDetailPage } from './GameDetailPage';
 
 const pages = { journal: <JournalPage />, collection: <CollectionPage /> };
 
@@ -18,13 +19,17 @@ afterEach(() => {
 });
 
 describe('Collection: one action per card', () => {
-  it('gives every card exactly one link: write the entry, or see the one it has', async () => {
+  it('gives every card its main action (write the entry, or see the one it has) and a link to its page', async () => {
     useFastServices();
     renderApp(pages, '/collection');
     const all = await cards();
     expect(all).toHaveLength(19);
     for (const card of all) {
-      expect(within(card).getAllByRole('link')).toHaveLength(1);
+      // The title leads to the page of the game; the picture does too, but only for the mouse.
+      expect(within(card).getAllByRole('link')).toHaveLength(2);
+      expect(
+        within(card).getAllByRole('link', { name: /Escribir entrada|Ver en el diario/ }),
+      ).toHaveLength(1);
     }
 
     const write = all.filter((card) =>
@@ -42,19 +47,63 @@ describe('Collection: one action per card', () => {
     expect(write).toContain(cardOf('Elden Ring'));
   });
 
-  it('does not make the card or its picture a link', async () => {
+  it('does not make the card a link; the title and the picture lead to the page of the game', async () => {
     useFastServices();
     renderApp(pages, '/collection');
     await cards();
     for (const title of ['Hades', 'Elden Ring']) {
       const card = cardOf(title);
       expect(card.closest('a')).toBeNull();
-      expect(
-        within(card)
-          .getByRole('img', { name: /^Portada de/ })
-          .closest('a'),
-      ).toBeNull();
+      const href = `/collection/${title === 'Hades' ? 'game-hades' : 'game-elden-ring'}`;
+      // One link to the page for the keyboard and screen readers: the title.
+      expect(within(card).getByRole('link', { name: title })).toHaveAttribute('href', href);
+      // The picture goes to the same place for the mouse, hidden from both.
+      const picture = within(card)
+        .getByRole('img', { name: /^Portada de/, hidden: true })
+        .closest('a')!;
+      expect(picture).toHaveAttribute('href', href);
+      expect(picture).toHaveAttribute('aria-hidden', 'true');
+      expect(picture).toHaveAttribute('tabindex', '-1');
     }
+  });
+});
+
+describe('Collection: the page of a game', () => {
+  it('leads to the page of the game from the title, with no query when there is none', async () => {
+    useFastServices();
+    renderApp(pages, '/collection');
+    await cards();
+    expect(within(cardOf('Hades')).getByRole('link', { name: 'Hades' })).toHaveAttribute(
+      'href',
+      '/collection/game-hades',
+    );
+  });
+
+  it('carries the search, the filters and the order to the page, and drops the defaults', async () => {
+    useFastServices();
+    renderApp(pages, '/collection?q=had&status=completed&genre=Acci%C3%B3n&sort=rating');
+    await screen.findByRole('heading', { level: 3, name: 'Hades' });
+    const link = within(cardOf('Hades')).getByRole('link', { name: 'Hades' });
+    const url = new URL(link.getAttribute('href')!, 'http://localhost');
+    expect(url.pathname).toBe('/collection/game-hades');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      q: 'had',
+      status: 'completed',
+      genre: 'Acción',
+      sort: 'rating',
+    });
+  });
+
+  it('opens it when the title is pressed', async () => {
+    useFastServices();
+    const { router } = renderApp(
+      { ...pages, game: <GameDetailPage /> },
+      '/collection?status=completed',
+    );
+    await screen.findByRole('heading', { level: 3, name: 'Hades' });
+    fireEvent.click(within(cardOf('Hades')).getByRole('link', { name: 'Hades' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/collection/game-hades'));
+    expect(router.state.location.search).toBe('?status=completed');
   });
 });
 
@@ -74,7 +123,9 @@ describe('Collection: "Escribir entrada"', () => {
     useFastServices();
     renderApp(pages, '/collection');
     await cards();
-    const link = within(cardOf('Elden Ring')).getByRole('link');
+    const link = within(cardOf('Elden Ring')).getByRole('link', {
+      name: /Escribir entrada|Ver en el diario/,
+    });
     link.focus();
     expect(link).toHaveFocus();
   });
@@ -86,7 +137,9 @@ describe('Collection: "Escribir entrada"', () => {
     const seen: unknown[] = [];
     router.subscribe((state) => seen.push(state.location.state));
 
-    fireEvent.click(within(cardOf('Journey')).getByRole('link'));
+    fireEvent.click(
+      within(cardOf('Journey')).getByRole('link', { name: /Escribir entrada|Ver en el diario/ }),
+    );
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/journal'));
     expect(seen).toContainEqual({ newEntryGameId: 'game-journey' });
@@ -114,7 +167,9 @@ describe('Collection: "Ver en el diario"', () => {
     const seen: unknown[] = [];
     router.subscribe((state) => seen.push(state.location.state));
 
-    fireEvent.click(within(cardOf('Hades')).getByRole('link'));
+    fireEvent.click(
+      within(cardOf('Hades')).getByRole('link', { name: /Escribir entrada|Ver en el diario/ }),
+    );
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/journal'));
     expect(seen).toContainEqual({ openEntryGameId: 'game-hades' });
@@ -129,7 +184,9 @@ describe('Collection: "Ver en el diario"', () => {
     useFastServices();
     renderApp(pages, '/collection');
     await cards();
-    fireEvent.click(within(cardOf('Celeste')).getByRole('link'));
+    fireEvent.click(
+      within(cardOf('Celeste')).getByRole('link', { name: /Escribir entrada|Ver en el diario/ }),
+    );
     expect(await screen.findByRole('heading', { level: 2, name: 'Celeste' })).toBeVisible();
   });
 
@@ -138,7 +195,9 @@ describe('Collection: "Ver en el diario"', () => {
     renderApp(pages, '/collection');
     await cards();
     const hades = cardOf('Hades');
-    expect(within(hades).getByRole('img', { name: 'Portada de Hades' })).toBeInTheDocument();
+    expect(
+      within(hades).getByRole('img', { name: 'Portada de Hades', hidden: true }),
+    ).toBeInTheDocument();
     expect(within(hades).getByText('Completado')).toBeInTheDocument();
   });
 });

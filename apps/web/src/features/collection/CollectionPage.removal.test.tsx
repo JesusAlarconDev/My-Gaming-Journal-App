@@ -21,6 +21,7 @@ const menuOf = (title: string) => screen.getByRole('button', { name: `Más accio
 const mainActionOf = (title: string) =>
   within(screen.getByRole('heading', { level: 3, name: title }).closest('article')!).getByRole(
     'link',
+    { name: /Escribir entrada|Ver en el diario/ },
   );
 const confirm = () => screen.getByRole('button', { name: 'Eliminar juego' });
 const undo = () => screen.getByRole('button', { name: 'Deshacer' });
@@ -42,30 +43,32 @@ afterEach(() => {
 });
 
 describe('Collection: the menu of a card', () => {
-  it('gives every card one main link and a menu button named after the game', async () => {
+  it('gives every card one main action and a menu button named after the game', async () => {
     useFastServices();
     renderApp(pages, '/collection');
     await loaded();
     const cards = screen.getAllByRole('article');
     expect(cards).toHaveLength(19);
     for (const card of cards) {
-      expect(within(card).getAllByRole('link')).toHaveLength(1);
+      expect(
+        within(card).getAllByRole('link', { name: /Escribir entrada|Ver en el diario/ }),
+      ).toHaveLength(1);
       expect(within(card).getAllByRole('button', { name: /^Más acciones de / })).toHaveLength(1);
     }
     expect(menuOf('Hades')).toHaveAttribute('aria-haspopup', 'menu');
   });
 
-  it('does not make the card or its picture a link', async () => {
+  it('does not make the card a link, and its picture only leads to the page of the game', async () => {
     useFastServices();
     renderApp(pages, '/collection');
     await loaded();
     const card = screen.getByRole('heading', { level: 3, name: 'Hades' }).closest('article')!;
     expect(card.closest('a')).toBeNull();
-    expect(
-      within(card)
-        .getByRole('img', { name: /^Portada de/ })
-        .closest('a'),
-    ).toBeNull();
+    // The picture leads to the page of the game, not to the menu or the main action.
+    const picture = within(card)
+      .getByRole('img', { name: /^Portada de/, hidden: true })
+      .closest('a');
+    expect(picture).toHaveAttribute('href', '/collection/game-hades');
   });
 
   it('opens a menu with "Eliminar juego" and closes it with Escape', async () => {

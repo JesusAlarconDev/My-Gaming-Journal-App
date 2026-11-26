@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { render } from '@/test/render';
 import type { Game, JournalEntry } from '@game-journal/contracts';
 import type { BookLayout } from '@/lib/book';
 import type { CollectionItem, JournalItem } from '@/lib/library';

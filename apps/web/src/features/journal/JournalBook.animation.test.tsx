@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { render } from '@/test/render';
 import { BOOK_ANIMATION_SAFETY_MS } from '@/lib/book';
 import { allowMotion } from '@/test/motion';
 import { JournalBook } from './JournalBook';

@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
+import { render } from '@/test/render';
 import { allowMotion } from '@/test/motion';
 import { JournalBook } from './JournalBook';
 import { COMPLETE_ENTRY, makeItem } from './testItems';

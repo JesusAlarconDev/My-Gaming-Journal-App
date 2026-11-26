@@ -31,7 +31,12 @@ export function renderView(view: ReactElement) {
  * so a test can leave the journal the way the player does.
  */
 export function renderApp(
-  pages: { journal: ReactElement; collection: ReactElement; profile?: ReactElement },
+  pages: {
+    journal: ReactElement;
+    collection: ReactElement;
+    game?: ReactElement;
+    profile?: ReactElement;
+  },
   initialEntry: string | { pathname: string; state?: unknown } = '/journal',
 ) {
   return renderRoutes(
@@ -51,6 +56,7 @@ export function renderApp(
           { index: true, element: <p>Inicio</p> },
           { path: 'journal', element: pages.journal },
           { path: 'collection', element: pages.collection },
+          ...(pages.game ? [{ path: 'collection/:gameId', element: pages.game }] : []),
           { path: 'profile', element: pages.profile ?? <p>Perfil</p> },
         ],
       },

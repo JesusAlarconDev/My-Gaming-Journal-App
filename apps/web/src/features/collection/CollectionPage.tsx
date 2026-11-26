@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Library, SearchX } from 'lucide-react';
 import { Button, buttonStyles } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -16,11 +16,15 @@ import { useLibrary } from '@/hooks/useLibrary';
 import { useRemoval } from '@/hooks/useRemoval';
 import { useUndoNotice } from '@/hooks/useUndoNotice';
 import { useT } from '@/lib/i18n';
+import { gameDetailPath } from '@/lib/collectionLinks';
+import { collectionQueryToParams } from '@/lib/collectionView';
 import { journalTargetState } from '@/lib/journalTarget';
 import type { CollectionItem } from '@/lib/library';
-import { isSampleGame, neighbourId } from '@/lib/removal';
+import { readRemovedGame } from '@/lib/removedGame';
+import { neighbourId } from '@/lib/removal';
 import { CollectionFilters } from './CollectionFilters';
 import { GameMenu } from './GameMenu';
+import { gameRemovalTexts } from './gameRemovalTexts';
 
 const TILTS: Tilt[] = [-1, 1, 0, 2, -2, 0];
 
@@ -44,11 +48,27 @@ export function CollectionPage() {
   const notices = useUndoNotice();
   const { reload } = library;
   const removal = useRemoval({ reload, notices });
+  const navigate = useNavigate();
+  const location = useLocation();
   useDocumentTitle(t('nav.collection'));
+
+  // A game removed from its own page comes with its "Deshacer": it is read at the first render and
+  // then cleared from the history, so reloading or coming back with "atrás" does not offer it again.
+  const [cameRemoved] = useState(() => readRemovedGame(location.state));
+  const hasRemovedState = readRemovedGame(location.state) !== undefined;
+  useEffect(() => {
+    if (hasRemovedState) {
+      navigate(
+        { pathname: location.pathname, search: location.search },
+        { replace: true, state: null },
+      );
+    }
+  }, [hasRemovedState, navigate, location.pathname, location.search]);
 
   const [removing, setRemoving] = useState<Removing | null>(null);
   const [focusRequest, setFocusRequest] = useState<FocusRequest>({ n: 0 });
   const emptyRef = useRef<HTMLDivElement>(null);
+  const offered = useRef(false);
   const isEmpty = library.status === 'success' && library.data.collection.length === 0;
 
   // With no game left there is no card and no search box: the focus goes to the empty state.
@@ -56,24 +76,32 @@ export function CollectionPage() {
     if (focusRequest.n > 0 && isEmpty) emptyRef.current?.focus();
   }, [focusRequest, isEmpty]);
 
+  // The game was removed on its own page, which is gone: the "Deshacer" is offered here.
+  const { offer } = removal;
+  useEffect(() => {
+    if (!cameRemoved || offered.current) return;
+    offered.current = true;
+    const { gameId, title, hadEntry } = cameRemoved;
+    const texts = gameRemovalTexts(t, { id: gameId, title, platforms: [], genres: [] }, hadEntry);
+    offer({
+      restore: () => actions.restoreGame(gameId),
+      removedMessage: texts.removedMessage,
+      restoredMessage: texts.restoredMessage,
+      afterRestore: () => setFocusRequest((current) => ({ n: current.n + 1, gameId })),
+    });
+  }, [cameRemoved, offer, actions, t]);
+
   const confirmRemove = async () => {
     if (!removing) return;
     const { item, focusId } = removing;
     const { game, entry } = item;
+    const texts = gameRemovalTexts(t, game, entry !== undefined);
     await removal.run({
       remove: () => actions.deleteGame(game.id),
       restore: () => actions.restoreGame(game.id),
-      removedMessage: t(
-        entry ? 'collection.remove.removedWithEntry' : 'collection.remove.removed',
-        {
-          title: game.title,
-        },
-      ),
-      restoredMessage: t(
-        entry ? 'collection.remove.restoredWithEntry' : 'collection.remove.restored',
-        { title: game.title },
-      ),
-      failMessage: t('collection.remove.error'),
+      removedMessage: texts.removedMessage,
+      restoredMessage: texts.restoredMessage,
+      failMessage: texts.failMessage,
       afterRemove: () => {
         setRemoving(null);
         setFocusRequest((current) => ({ n: current.n + 1, gameId: focusId }));
@@ -84,14 +112,7 @@ export function CollectionPage() {
   };
 
   const asking = removing?.item;
-  const description = asking
-    ? [
-        t(asking.entry ? 'collection.remove.confirmWithEntry' : 'collection.remove.confirmNoEntry'),
-        isSampleGame(asking.game) ? t('collection.remove.sampleHint') : '',
-      ]
-        .filter(Boolean)
-        .join(' ')
-    : '';
+  const askingTexts = asking ? gameRemovalTexts(t, asking.game, asking.entry !== undefined) : null;
 
   return (
     <>
@@ -118,8 +139,8 @@ export function CollectionPage() {
         open={removing !== null}
         destructive
         busy={removal.busy}
-        title={t('collection.remove.confirmTitle', { title: asking?.game.title ?? '' })}
-        description={description}
+        title={askingTexts?.confirmTitle ?? t('collection.remove.confirmTitle', { title: '' })}
+        description={askingTexts?.description ?? ''}
         confirmLabel={t('collection.remove.confirm')}
         cancelLabel={t('collection.remove.cancel')}
         onConfirm={confirmRemove}
@@ -155,7 +176,9 @@ function CollectionView({ collection, focusRequest, onAskRemove }: CollectionVie
   useEffect(() => {
     if (focusRequest.n === 0) return;
     const card = focusRequest.gameId
-      ? listRef.current?.querySelector<HTMLElement>(`[data-game-id="${focusRequest.gameId}"] a`)
+      ? listRef.current?.querySelector<HTMLElement>(
+          `[data-game-id="${focusRequest.gameId}"] [data-card-action]`,
+        )
       : null;
     (card ?? searchRef.current)?.focus();
   }, [focusRequest]);
@@ -210,11 +233,13 @@ function CollectionView({ collection, focusRequest, onAskRemove }: CollectionVie
                   status={entry?.status}
                   rating={entry?.rating}
                   tilt={TILTS[index % TILTS.length]}
+                  href={gameDetailPath(game.id, collectionQueryToParams(view.query))}
                   // One main action per card: write the entry of a game that has none, or go to the
-                  // one it has. Neither the card nor its picture is a link. The menu holds the
+                  // one it has. The title (and the picture, for the mouse) lead to the game's page. The menu holds the
                   // other thing that can be done to the game.
                   action={
                     <Link
+                      data-card-action
                       to="/journal"
                       state={journalTargetState({ kind: entry ? 'open' : 'new', gameId: game.id })}
                       aria-label={t(

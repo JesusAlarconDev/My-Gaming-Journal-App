@@ -55,6 +55,8 @@ describe('journal book color tokens', () => {
     // The chosen chip and the undo notice: `paper` on `cocoa`. The delete button: `paper` on `rose-deep`.
     ['paper', 'cocoa'],
     ['paper', 'rose-deep'],
+    // The icon to remove a game on its page: `rose-deep` on `paper`.
+    ['rose-deep', 'paper'],
   ])('text %s on %s', (foreground, background) => {
     it('meets WCAG AA for text (>= 4.5:1)', () => {
       expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);

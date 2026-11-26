@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { render } from '@/test/render';
 import { BookSpread } from './BookSpread';
 import { COMPLETE_ENTRY, makeItem } from './testItems';
 

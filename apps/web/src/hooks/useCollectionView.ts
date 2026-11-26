@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
+  COLLECTION_QUERY_KEYS,
   DEFAULT_QUERY,
   activeFilterCount,
   applyCollectionQuery,
@@ -11,8 +12,6 @@ import {
   type CollectionQuery,
 } from '@/lib/collectionView';
 import type { CollectionItem } from '@/lib/library';
-
-const QUERY_KEYS = ['q', 'status', 'genre', 'sort'] as const;
 
 /**
  * The Collection as the player sees it: the search, the filters and the order live in the address
@@ -45,7 +44,7 @@ export function useCollectionView(collection: readonly CollectionItem[]) {
       (previous) => {
         // Whatever else the address carries stays; only this view's parameters are replaced.
         const merged = new URLSearchParams(previous);
-        for (const key of QUERY_KEYS) merged.delete(key);
+        for (const key of COLLECTION_QUERY_KEYS) merged.delete(key);
         collectionQueryToParams(next).forEach((value, key) => merged.set(key, value));
         return merged;
       },

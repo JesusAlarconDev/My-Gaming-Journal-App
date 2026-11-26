@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { t } from '@/lib/i18n';
 import { Button } from './Button';
 import { EmptyState } from './EmptyState';
@@ -84,6 +85,33 @@ describe('PolaroidCard', () => {
   it('keeps the picture and the card from being links, with or without a menu', () => {
     render(<PolaroidCard title="Hades" coverUrl="/hades.png" menu={<button>Más</button>} />);
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('with an address, makes the title the one link of the card for the keyboard and screen readers', () => {
+    render(
+      <MemoryRouter>
+        <PolaroidCard title="Hades" coverUrl="/hades.png" href="/collection/game-hades" />
+      </MemoryRouter>,
+    );
+    // The title is a link inside the heading, so the heading keeps its name.
+    const title = screen.getByRole('link', { name: 'Hades' });
+    expect(title).toHaveAttribute('href', '/collection/game-hades');
+    expect(screen.getByRole('heading', { level: 3, name: 'Hades' })).toContainElement(title);
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+  });
+
+  it('with an address, makes the picture a link for the mouse that keyboard and screen readers skip', () => {
+    render(
+      <MemoryRouter>
+        <PolaroidCard title="Hades" coverUrl="/hades.png" href="/collection/game-hades" />
+      </MemoryRouter>,
+    );
+    const picture = screen
+      .getByRole('img', { name: 'Portada de Hades', hidden: true })
+      .closest('a')!;
+    expect(picture).toHaveAttribute('href', '/collection/game-hades');
+    expect(picture).toHaveAttribute('aria-hidden', 'true');
+    expect(picture).toHaveAttribute('tabindex', '-1');
   });
 
   it('keeps very long titles in the DOM (truncation is visual only)', () => {
