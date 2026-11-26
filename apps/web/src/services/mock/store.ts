@@ -1,4 +1,11 @@
-import { GAME_STATUSES, type Game, type JournalEntry } from '@game-journal/contracts';
+import {
+  BOOKMARK_COLORS,
+  BOOKMARK_STYLES,
+  GAME_STATUSES,
+  type Bookmark,
+  type Game,
+  type JournalEntry,
+} from '@game-journal/contracts';
 import { MOCK_ENTRIES } from './data/entries';
 import { MOCK_GAMES } from './data/games';
 
@@ -22,6 +29,8 @@ interface Snapshot {
    * could be removed still reads: without it, no sample game is removed.
    */
   removedGameIds?: string[];
+  /** Optional for the same reason: what was saved before bookmarks existed still reads. */
+  bookmarks?: Bookmark[];
 }
 
 /** What the player removed and could still bring back; it lives only in memory. */
@@ -65,6 +74,17 @@ function isGame(value: unknown): value is Game {
   );
 }
 
+function isBookmark(value: unknown): value is Bookmark {
+  return (
+    isRecord(value) &&
+    typeof value.entryId === 'string' &&
+    typeof value.userId === 'string' &&
+    typeof value.createdAt === 'string' &&
+    BOOKMARK_STYLES.includes(value.style as (typeof BOOKMARK_STYLES)[number]) &&
+    BOOKMARK_COLORS.includes(value.color as (typeof BOOKMARK_COLORS)[number])
+  );
+}
+
 /** Reads a stored snapshot; anything unreadable, of another version or with the wrong shape is ignored. */
 function parseSnapshot(raw: string | null): Snapshot | undefined {
   if (raw === null) return undefined;
@@ -79,7 +99,9 @@ function parseSnapshot(raw: string | null): Snapshot | undefined {
       value.customGames.every(isGame) &&
       (value.removedGameIds === undefined ||
         (Array.isArray(value.removedGameIds) &&
-          value.removedGameIds.every((id) => typeof id === 'string')))
+          value.removedGameIds.every((id) => typeof id === 'string'))) &&
+      (value.bookmarks === undefined ||
+        (Array.isArray(value.bookmarks) && value.bookmarks.every(isBookmark)))
     ) {
       return value as unknown as Snapshot;
     }
@@ -105,6 +127,12 @@ export interface MockStore {
    * restore. One save, so either both go or none. False when there is no such game.
    */
   removeGame(id: string): boolean;
+  /** The bookmarks whose entry exists. Live data, like `entries`. */
+  bookmarks(): Bookmark[];
+  addBookmark(bookmark: Bookmark): void;
+  /** Replaces the bookmark of the same entry. */
+  replaceBookmark(bookmark: Bookmark): void;
+  removeBookmark(entryId: string): void;
   /** What `removeEntry` kept, until it is restored or the data is reset. */
   trashedEntry(id: string): JournalEntry | undefined;
   /** What `removeGame` kept, until it is restored or the data is reset. */
@@ -130,6 +158,7 @@ export function createStore(storage: StorageLike | undefined): MockStore {
   let entries: JournalEntry[] = [];
   let customGames: Game[] = [];
   let removedGameIds: string[] = [];
+  let bookmarkList: Bookmark[] = [];
   let persistent = storage !== undefined;
   // Never saved: closing the page makes a removal final.
   const trashedEntries = new Map<string, JournalEntry>();
@@ -139,6 +168,7 @@ export function createStore(storage: StorageLike | undefined): MockStore {
     entries = structuredClone(MOCK_ENTRIES);
     customGames = [];
     removedGameIds = [];
+    bookmarkList = [];
     trashedEntries.clear();
     trashedGames.clear();
   };
@@ -147,6 +177,10 @@ export function createStore(storage: StorageLike | undefined): MockStore {
     ...catalog.filter((game) => !removedGameIds.includes(game.id)),
     ...customGames,
   ];
+
+  // A bookmark never outlives its entry, even in data saved by an older or another tab's version.
+  const bookmarks = () =>
+    bookmarkList.filter((bookmark) => entries.some((entry) => entry.id === bookmark.entryId));
 
   loadSamples();
   if (storage) {
@@ -159,6 +193,7 @@ export function createStore(storage: StorageLike | undefined): MockStore {
         entries = stored.entries;
         customGames = stored.customGames;
         removedGameIds = stored.removedGameIds ?? [];
+        bookmarkList = stored.bookmarks ?? [];
       }
     } catch {
       persistent = false;
@@ -173,6 +208,7 @@ export function createStore(storage: StorageLike | undefined): MockStore {
         entries,
         customGames,
         removedGameIds,
+        bookmarks: bookmarks(),
       };
       storage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
       persistent = true;
@@ -200,6 +236,8 @@ export function createStore(storage: StorageLike | undefined): MockStore {
       const entry = entries.find((existing) => existing.id === id);
       if (!entry) return false;
       entries = entries.filter((existing) => existing.id !== id);
+      // The bookmark goes with the entry and is not kept: undoing brings the entry back without it.
+      bookmarkList = bookmarkList.filter((bookmark) => bookmark.entryId !== id);
       trashedEntries.set(id, entry);
       save();
       return true;
@@ -211,9 +249,25 @@ export function createStore(storage: StorageLike | undefined): MockStore {
       if (catalog.some((sample) => sample.id === id)) removedGameIds = [...removedGameIds, id];
       else customGames = customGames.filter((existing) => existing.id !== id);
       entries = entries.filter((existing) => existing.gameId !== id);
+      if (entry) bookmarkList = bookmarkList.filter((bookmark) => bookmark.entryId !== entry.id);
       trashedGames.set(id, entry ? { game, entry } : { game });
       save();
       return true;
+    },
+    bookmarks,
+    addBookmark(bookmark) {
+      bookmarkList = [...bookmarks(), bookmark];
+      save();
+    },
+    replaceBookmark(bookmark) {
+      bookmarkList = bookmarks().map((existing) =>
+        existing.entryId === bookmark.entryId ? bookmark : existing,
+      );
+      save();
+    },
+    removeBookmark(entryId) {
+      bookmarkList = bookmarks().filter((existing) => existing.entryId !== entryId);
+      save();
     },
     trashedEntry: (id) => trashedEntries.get(id),
     trashedGame: (id) => trashedGames.get(id),

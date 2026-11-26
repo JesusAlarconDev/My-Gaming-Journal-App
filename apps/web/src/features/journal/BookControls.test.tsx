@@ -1,19 +1,19 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { BookPosition } from '@/lib/book';
+import { INDEX_START, entryPlace, type BookPlace } from '@/lib/bookPlace';
 import { BookControls } from './BookControls';
 
-const at = (entryIndex: number, side: BookPosition['side'] = 'first'): BookPosition => ({
-  entryIndex,
-  side,
-});
+const at = (entryIndex: number, side: BookPosition['side'] = 'first'): BookPlace =>
+  entryPlace({ entryIndex, side });
 
-function setup(position: BookPosition, layout: 'spread' | 'single', total = 6) {
+function setup(place: BookPlace, layout: 'spread' | 'single', total = 6) {
   const onPrevious = vi.fn();
   const onNext = vi.fn();
   render(
     <BookControls
-      position={position}
+      place={place}
       layout={layout}
+      rows={total}
       total={total}
       onPrevious={onPrevious}
       onNext={onNext}
@@ -45,8 +45,17 @@ describe('BookControls', () => {
     expect(onPrevious).toHaveBeenCalledOnce();
   });
 
-  it('marks the previous button inactive on the first entry, but keeps it focusable', () => {
+  it('goes back from the first entry to the index', () => {
     const { onPrevious } = setup(at(0), 'spread');
+    const previous = screen.getByRole('button', { name: 'Entrada anterior' });
+    expect(previous).toHaveAttribute('aria-disabled', 'false');
+    fireEvent.click(previous);
+    expect(onPrevious).toHaveBeenCalledOnce();
+  });
+
+  it('marks the previous button inactive on the index, but keeps it focusable', () => {
+    const { onPrevious } = setup(INDEX_START, 'spread');
+    expect(screen.getByText('Índice')).toBeInTheDocument();
     const previous = screen.getByRole('button', { name: 'Entrada anterior' });
     expect(previous).toHaveAttribute('aria-disabled', 'true');
     expect(previous).not.toBeDisabled();
@@ -74,11 +83,12 @@ describe('BookControls', () => {
     );
   });
 
-  it('in single, the last page of the last entry disables next and the first page disables previous', () => {
+  it('in single, the last page of the last entry disables next and the index disables previous', () => {
     const { unmount } = render(
       <BookControls
-        position={at(5, 'second')}
+        place={at(5, 'second')}
         layout="single"
+        rows={6}
         total={6}
         onPrevious={vi.fn()}
         onNext={vi.fn()}
@@ -89,18 +99,18 @@ describe('BookControls', () => {
       'true',
     );
     unmount();
-    setup(at(0), 'single');
+    setup(INDEX_START, 'single');
     expect(screen.getByRole('button', { name: 'Página anterior' })).toHaveAttribute(
       'aria-disabled',
       'true',
     );
   });
 
-  it('with a single entry, both buttons are inactive in a spread', () => {
+  it('with a single entry, only going back to the index is possible in a spread', () => {
     setup(at(0), 'spread', 1);
     expect(screen.getByRole('button', { name: 'Entrada anterior' })).toHaveAttribute(
       'aria-disabled',
-      'true',
+      'false',
     );
     expect(screen.getByRole('button', { name: 'Entrada siguiente' })).toHaveAttribute(
       'aria-disabled',
@@ -108,8 +118,8 @@ describe('BookControls', () => {
     );
   });
 
-  it('with no entries, both buttons are inactive and there is no position text', () => {
-    setup(at(0), 'spread', 0);
+  it('with no entries, the index has both buttons inactive', () => {
+    setup(INDEX_START, 'spread', 0);
     expect(screen.getByRole('button', { name: 'Entrada anterior' })).toHaveAttribute(
       'aria-disabled',
       'true',
@@ -119,17 +129,26 @@ describe('BookControls', () => {
       'true',
     );
     expect(screen.queryByText(/Entrada \d/)).not.toBeInTheDocument();
+    expect(screen.getByText('Índice')).toBeInTheDocument();
+  });
+
+  it('counts the steps of a long index and goes on to the entries from its last one', () => {
+    const { onNext } = setup({ at: 'index', page: 1 }, 'single', 9);
+    expect(screen.getByText('Índice · 2 de 2')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
+    expect(onNext).toHaveBeenCalledOnce();
   });
 
   describe('on the page of a new entry', () => {
     // Six saved entries plus the page being written: the new page is the seventh.
-    const setupNew = (position: BookPosition, layout: 'spread' | 'single') => {
+    const setupNew = (place: BookPlace, layout: 'spread' | 'single') => {
       const onPrevious = vi.fn();
       const onNext = vi.fn();
       render(
         <BookControls
-          position={position}
+          place={place}
           layout={layout}
+          rows={6}
           total={7}
           isNew
           onPrevious={onPrevious}

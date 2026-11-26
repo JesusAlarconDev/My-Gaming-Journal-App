@@ -1,0 +1,284 @@
+/*
+ * Bookmarks of the journal book (feature 007): the tabs that stick out of the book, the "Índice"
+ * tab and the tail of a bookmark on the page it marks. Below `md` they stick out of the top edge,
+ * from `md` out of the right edge. The text always sits on a solid colour (contrast checked in
+ * styles.test.ts); textures and cut ends never go under it.
+ */
+@layer components {
+  :root {
+    /* How far the tabs stick out to the right, and the room the book leaves for them. */
+    --bookmark-out: 5.5rem;
+    --bookmark-size: 2.25rem;
+    --bookmark-gap: 0.25rem;
+    /* From md the tabs start below the corner buttons of the page (close, edit, remove). */
+    --bookmark-top: 4rem;
+  }
+
+  /* The room for the tabs: above the book on phones, to its right from md. */
+  .book-bookmarked {
+    position: relative;
+    padding-top: var(--bookmark-size);
+  }
+
+  /* The closed book: the tabs hang from the cover, which keeps its size and stays centred. */
+  .bookmark-cover-host {
+    position: relative;
+    width: min(100%, 22rem);
+    margin-inline: auto;
+  }
+
+  .bookmark-cover-host--spread {
+    width: 50%;
+  }
+
+  .bookmark-cover-host .book-cover {
+    width: 100%;
+  }
+
+  .bookmark-rail {
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    right: 0.75rem;
+    left: 0.75rem;
+    height: var(--bookmark-size);
+  }
+
+  .bookmark-rail--cover {
+    top: auto;
+    bottom: 100%;
+  }
+
+  .bookmark-rail__list {
+    display: grid;
+    grid-template-columns: repeat(var(--bookmark-count, 1), minmax(0, 1fr));
+    align-items: end;
+    gap: var(--bookmark-gap);
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .bookmark {
+    --bookmark-color: var(--color-sage-deep);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    width: 100%;
+    min-width: 0;
+    height: calc(var(--bookmark-size) - 0.5rem);
+    border: 0;
+    padding: 0 0.5rem;
+    background-color: var(--bookmark-color);
+    color: var(--color-paper);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+    box-shadow: 0 1px 2px rgb(59 35 22 / 0.3);
+    cursor: pointer;
+  }
+
+  /* The bookmark of the page on show sticks out further than the rest. */
+  .bookmark[aria-current],
+  .bookmark:hover {
+    height: var(--bookmark-size);
+  }
+
+  /* The global ring would be cut by the shapes: draw it inside the tab. */
+  .bookmark:focus-visible {
+    outline: 3px solid var(--color-paper);
+    outline-offset: -4px;
+  }
+
+  .bookmark__title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Shapes, with the outer end at the top on phones. */
+  .bookmark--ribbon {
+    padding-top: 0.4rem;
+    clip-path: polygon(0 0, 50% 0.4rem, 100% 0, 100% 100%, 0 100%);
+  }
+
+  .bookmark--tab {
+    border-radius: 0.5rem 0.5rem 0 0;
+  }
+
+  .bookmark--washi {
+    clip-path: polygon(
+      0 0.25rem,
+      12.5% 0,
+      25% 0.25rem,
+      37.5% 0,
+      50% 0.25rem,
+      62.5% 0,
+      75% 0.25rem,
+      87.5% 0,
+      100% 0.25rem,
+      100% 100%,
+      0 100%
+    );
+  }
+
+  /* The "Índice" tab looks like a page, not like a bookmark. */
+  .bookmark--index {
+    --bookmark-color: var(--color-page);
+    border-radius: 0.5rem 0.5rem 0 0;
+    color: var(--color-cocoa);
+    box-shadow:
+      inset 0 0 0 1px var(--color-leather),
+      0 1px 2px rgb(59 35 22 / 0.3);
+  }
+
+  .bookmark--index:focus-visible {
+    outline-color: var(--color-cocoa);
+  }
+
+  .bookmark--sage {
+    --bookmark-color: var(--color-sage-deep);
+  }
+  .bookmark--rose {
+    --bookmark-color: var(--color-rose-deep);
+  }
+  .bookmark--orange {
+    --bookmark-color: var(--color-orange-deep);
+  }
+  .bookmark--blue {
+    --bookmark-color: var(--color-blue-deep);
+  }
+  .bookmark--gold {
+    --bookmark-color: var(--color-gold-deep);
+  }
+  .bookmark--cocoa {
+    --bookmark-color: var(--color-cocoa-soft);
+  }
+
+  /*
+   * The rest of the ribbon on the page it marks. Decorative (aria-hidden, no pointer events). It
+   * stays inside the padding of the page, so it never covers text. On phones it lines up with its
+   * tab in the grid above the book.
+   */
+  .bookmark-tail {
+    pointer-events: none;
+    position: absolute;
+    z-index: 1;
+    top: 0.375rem;
+    left: calc(
+      0.75rem + (100% - 1.5rem + var(--bookmark-gap)) * var(--bookmark-slot) / var(--bookmark-count)
+    );
+    width: calc(
+      (100% - 1.5rem + var(--bookmark-gap)) / var(--bookmark-count) - var(--bookmark-gap)
+    );
+    height: 0.5rem;
+    background-color: var(--bookmark-color);
+    box-shadow: 0 1px 2px rgb(59 35 22 / 0.25);
+  }
+
+  .bookmark-tail--ribbon {
+    background-image: linear-gradient(rgb(255 255 255 / 0.12), rgb(0 0 0 / 0.12));
+  }
+
+  .bookmark-tail--tab {
+    border-radius: 0 0 0.25rem 0.25rem;
+  }
+
+  .bookmark-tail--washi {
+    opacity: 0.9;
+    background-image: repeating-linear-gradient(
+      45deg,
+      rgb(255 253 248 / 0.28) 0 4px,
+      transparent 4px 8px
+    );
+  }
+
+  @media (width >= 48rem) {
+    .book-bookmarked {
+      padding-top: 0;
+      padding-right: var(--bookmark-out);
+    }
+
+    .bookmark-rail {
+      top: 0;
+      right: 0;
+      left: auto;
+      width: var(--bookmark-out);
+      height: auto;
+      padding-top: var(--bookmark-top);
+    }
+
+    .bookmark-rail--cover {
+      bottom: auto;
+      left: 100%;
+    }
+
+    .bookmark-rail__list {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .bookmark {
+      justify-content: flex-start;
+      width: calc(100% - 0.75rem);
+      height: var(--bookmark-size);
+      padding: 0 0.75rem 0 0.5rem;
+    }
+
+    .bookmark[aria-current],
+    .bookmark:hover {
+      width: 100%;
+    }
+
+    /* Shapes, with the outer end on the right. */
+    .bookmark--ribbon {
+      padding: 0 1rem 0 0.5rem;
+      clip-path: polygon(0 0, 100% 0, calc(100% - 0.5rem) 50%, 100% 100%, 0 100%);
+    }
+
+    .bookmark--tab,
+    .bookmark--index {
+      border-radius: 0 0.5rem 0.5rem 0;
+    }
+
+    .bookmark--washi {
+      clip-path: polygon(
+        0 0,
+        calc(100% - 0.25rem) 0,
+        100% 16.6%,
+        calc(100% - 0.25rem) 33.3%,
+        100% 50%,
+        calc(100% - 0.25rem) 66.6%,
+        100% 83.3%,
+        calc(100% - 0.25rem) 100%,
+        0 100%
+      );
+    }
+
+    .bookmark-tail {
+      top: calc(
+        var(--bookmark-top) + var(--bookmark-slot) * (var(--bookmark-size) + var(--bookmark-gap))
+      );
+      right: 0.375rem;
+      left: auto;
+      width: 1.25rem;
+      height: var(--bookmark-size);
+    }
+
+    .bookmark-tail--tab {
+      border-radius: 0.25rem 0 0 0.25rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .bookmark {
+      transition:
+        width 150ms ease-out,
+        height 150ms ease-out;
+    }
+  }
+}

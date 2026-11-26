@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { openToFirstEntry } from '@/test/book';
 import { render } from '@/test/render';
 import type { Game, JournalEntry } from '@game-journal/contracts';
 import type { BookLayout } from '@/lib/book';
@@ -94,7 +95,11 @@ function mockWrites() {
 
 // Queries
 const cover = () => screen.getByRole('button', { name: /Abrir el diario/ });
-const pencil = () => screen.getByRole('button', { name: 'Nueva entrada' });
+// The floating pencil; the index has a "Nueva entrada" button of its own, inside the page.
+const pencil = () =>
+  screen
+    .getAllByRole('button', { name: 'Nueva entrada' })
+    .find((button) => !button.closest('.book-page'))!;
 const editPencil = () => screen.getByRole('button', { name: 'Editar esta entrada' });
 const close = () => screen.getByRole('button', { name: 'Cerrar el diario' });
 const previous = () => screen.getByRole('button', { name: /anterior$/ });
@@ -111,8 +116,7 @@ const review = () => screen.getByRole('textbox', { name: 'Tu reseña' });
 const live = () => document.querySelector('p[aria-live="polite"]')!;
 
 function open(container: HTMLElement) {
-  fireEvent.click(cover());
-  if (coverLayer(container)) fireEvent.animationEnd(coverLayer(container)!);
+  openToFirstEntry(container);
 }
 function endTurn(container: HTMLElement) {
   fireEvent.animationEnd(container.querySelector('.book-turn__leaf')!);
@@ -241,19 +245,21 @@ describe('JournalBook: the page of a new entry', () => {
     it('can write the first entry from the open book', () => {
       const { container } = render(<Harness items={[]} />);
       open(container);
-      expect(screen.getByText('Tu diario está vacío')).toBeVisible();
+      expect(screen.getByText('Aún no hay entradas. Empieza la primera.')).toBeVisible();
       fireEvent.click(pencil());
       expect(screen.getByRole('heading', { level: 2, name: 'Tu próxima aventura' })).toBeVisible();
       expect(within(controls()).getByText('Nueva entrada')).toBeInTheDocument();
-      expect(previous()).toHaveAttribute('aria-disabled', 'true');
+      // Only the index is before it.
+      expect(previous()).toHaveAttribute('aria-disabled', 'false');
       expect(next()).toHaveAttribute('aria-disabled', 'true');
     });
 
-    it('goes back to the empty book when the page is discarded', () => {
+    it('goes back to the empty index when the page is discarded', () => {
       const { container } = render(<Harness items={[]} />);
       startNew(container);
       fireEvent.click(discardButton());
-      expect(screen.getByText('Tu diario está vacío')).toBeVisible();
+      expect(screen.getByText('Aún no hay entradas. Empieza la primera.')).toBeVisible();
+      expect(screen.getByRole('heading', { level: 2, name: 'Índice' })).toHaveFocus();
     });
 
     it('does not offer to edit anything', () => {
@@ -297,20 +303,22 @@ describe('JournalBook: the page of a new entry', () => {
       expect(screen.getByRole('heading', { level: 2, name: 'Tu próxima aventura' })).toBeVisible();
     });
 
-    it('does not change how the cover opens: on the first entry', () => {
-      const { container } = render(<Harness />);
-      open(container);
+    it('does not change how the cover opens: on the index, before the first entry', () => {
+      render(<Harness />);
+      fireEvent.click(cover());
+      expect(entryTitle()).toBe('Índice');
+      fireEvent.click(next());
       expect(entryTitle()).toBe('Hades');
       expect(within(controls()).getByText('Entrada 1 de 2')).toBeInTheDocument();
     });
 
-    it('opens on the first entry again after the new page is discarded and the book is closed', () => {
+    it('opens on the index again after the new page is discarded and the book is closed', () => {
       const { container } = render(<Harness />);
       fireEvent.click(pencil());
       fireEvent.click(close());
       expect(coverLayer(container)).not.toBeInTheDocument();
       fireEvent.click(cover());
-      expect(entryTitle()).toBe('Hades');
+      expect(entryTitle()).toBe('Índice');
     });
   });
 

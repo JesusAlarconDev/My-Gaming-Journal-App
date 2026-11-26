@@ -115,13 +115,15 @@ describe('JournalPage: removing an entry', () => {
     expect(await fast.games.getGame('game-hades')).toBeDefined(); // The game is still there.
   });
 
-  it('shows the next entry when the first one is removed', async () => {
+  it('shows the index, the page before it, when the first one is removed', async () => {
     useFastServices();
     openAt('game-disco');
     await heading('Disco Elysium');
     await removeShown();
-    await heading('Hollow Knight');
-    expect(position('Entrada 1 de 5 · Página 1 de 2')).toBeInTheDocument();
+    const index = await heading('Índice');
+    await waitFor(() => expect(index).toHaveFocus());
+    expect(position('Índice')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Disco Elysium' })).not.toBeInTheDocument();
   });
 
   it('shows the new last entry when the last one is removed', async () => {
@@ -186,7 +188,7 @@ describe('JournalPage: removing an entry', () => {
     expect(await fast.journal.listEntries()).toHaveLength(5);
   });
 
-  it('leaves an empty open book when the only entry is removed', async () => {
+  it('leaves an empty index when the only entry is removed', async () => {
     const { fast } = useFastServices();
     for (const id of ['entry-1', 'entry-2', 'entry-3', 'entry-4', 'entry-5']) {
       await fast.journal.deleteEntry(id);
@@ -195,11 +197,11 @@ describe('JournalPage: removing an entry', () => {
     await heading('Disco Elysium');
     await removeShown();
 
-    expect(await screen.findByText('Tu diario está vacío')).toBeInTheDocument();
+    expect(await screen.findByText('Aún no hay entradas. Empieza la primera.')).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.getByRole('group', { name: 'Libro del diario' })).toHaveFocus(),
+      expect(screen.getByRole('heading', { level: 2, name: 'Índice' })).toHaveFocus(),
     );
-    expect(screen.getByRole('button', { name: 'Nueva entrada' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Nueva entrada' }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Eliminar esta entrada' })).not.toBeInTheDocument();
     expect(undo()).toBeInTheDocument();
   });
@@ -250,12 +252,12 @@ describe('JournalPage: undoing the removal of an entry', () => {
     openAt('game-disco');
     await heading('Disco Elysium');
     await removeShown();
-    await screen.findByText('Tu diario está vacío');
+    await screen.findByText('Aún no hay entradas. Empieza la primera.');
 
     fireEvent.click(undo());
     const disco = await heading('Disco Elysium');
     await waitFor(() => expect(disco).toHaveFocus());
-    expect(screen.queryByText('Tu diario está vacío')).not.toBeInTheDocument();
+    expect(screen.queryByText('Aún no hay entradas. Empieza la primera.')).not.toBeInTheDocument();
   });
 
   it('only undoes the last removal', async () => {

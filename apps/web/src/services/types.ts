@@ -1,4 +1,11 @@
-import type { Game, JournalEntry, JournalEntryInput, User } from '@game-journal/contracts';
+import type {
+  Bookmark,
+  BookmarkLook,
+  Game,
+  JournalEntry,
+  JournalEntryInput,
+  User,
+} from '@game-journal/contracts';
 
 export interface GameService {
   /** The catalogue followed by the games the player created. */
@@ -46,6 +53,21 @@ export interface JournalService {
   restoreEntry(id: string): Promise<JournalEntry>;
 }
 
+export interface BookmarkService {
+  /** The bookmarks whose entry still exists, in no particular order: the book decides it. */
+  listBookmarks(): Promise<Bookmark[]>;
+  /**
+   * Puts a bookmark on an entry. Raises `not_found` for an unknown entry, `duplicate_bookmark` when
+   * it already has one, `bookmark_limit` when there are `BOOKMARK_LIMIT` bookmarks already, and
+   * `invalid` for an unknown style or colour.
+   */
+  addBookmark(entryId: string, look: BookmarkLook): Promise<Bookmark>;
+  /** Changes its style and colour. Raises `not_found` when the entry has no bookmark and `invalid` as above. */
+  updateBookmark(entryId: string, look: BookmarkLook): Promise<Bookmark>;
+  /** Raises `not_found` when the entry has no bookmark. */
+  removeBookmark(entryId: string): Promise<void>;
+}
+
 export interface UserService {
   getCurrentUser(): Promise<User>;
 }
@@ -61,6 +83,7 @@ export interface SandboxService {
 export interface Services {
   games: GameService;
   journal: JournalService;
+  bookmarks: BookmarkService;
   users: UserService;
   sandbox: SandboxService;
 }

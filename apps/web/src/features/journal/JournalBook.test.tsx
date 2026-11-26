@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
+import { openToFirstEntry } from '@/test/book';
 import { render } from '@/test/render';
 import { JournalBook } from './JournalBook';
 import { COMPLETE_ENTRY, makeItem } from './testItems';
@@ -11,7 +12,7 @@ const items = [
 ];
 
 const cover = () => screen.getByRole('button', { name: /Abrir el diario/ });
-const openBook = () => fireEvent.click(cover());
+const openBook = () => openToFirstEntry();
 
 describe('JournalBook open and close', () => {
   it('starts closed: the cover is shown and no page is', () => {

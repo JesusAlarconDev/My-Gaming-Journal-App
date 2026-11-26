@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react';
+import { openToFirstEntry } from '@/test/book';
 import { render } from '@/test/render';
 import { BOOK_ANIMATION_SAFETY_MS } from '@/lib/book';
 import { allowMotion } from '@/test/motion';
@@ -21,14 +22,14 @@ const turnLayer = (container: HTMLElement) =>
   container.querySelector('.book-turn:not(.book-turn--cover)');
 const coverLayer = (container: HTMLElement) => container.querySelector('.book-turn--cover');
 const endCoverLayer = (container: HTMLElement) => fireEvent.animationEnd(coverLayer(container)!);
-const entryGroup = () => screen.getByRole('group', { name: /Entrada \d de 3/ });
+// The open book: its index or one of the entries.
+const entryGroup = () => screen.getByRole('group', { name: /Índice|Entrada \d de 3/ });
 const endTurn = (container: HTMLElement) =>
   fireEvent.animationEnd(container.querySelector('.book-turn__leaf')!);
 
-/** Opens the book and finishes the opening animation, so tests start from a settled book. */
+/** Opens the book on its first entry and finishes the animations, so tests start from a settled book. */
 function openAndSettle(container: HTMLElement) {
-  fireEvent.click(cover());
-  if (coverLayer(container)) endCoverLayer(container);
+  openToFirstEntry(container);
 }
 
 /** Closes the book and finishes the closing animation, so the cover is back. */
@@ -135,8 +136,27 @@ describe('page turn animation', () => {
   it('draws no layer when a press does nothing at the end of the book', () => {
     const { container } = render(<JournalBook items={[items[0]!]} layout="spread" />);
     openAndSettle(container);
+    fireEvent.click(next());
+    expect(turnLayer(container)).not.toBeInTheDocument();
+  });
+
+  it('draws no layer when previous is pressed on the index', () => {
+    const { container } = render(<JournalBook items={items} layout="spread" />);
+    fireEvent.click(cover());
+    endCoverLayer(container);
     fireEvent.click(previous());
     expect(turnLayer(container)).not.toBeInTheDocument();
+  });
+
+  it('turns a leaf between the index and the first entry', () => {
+    const { container } = render(<JournalBook items={items} layout="spread" />);
+    fireEvent.click(cover());
+    endCoverLayer(container);
+    fireEvent.click(next());
+    expect(turnLayer(container)).toHaveAttribute('data-direction', 'next');
+    endTurn(container);
+    fireEvent.click(previous());
+    expect(turnLayer(container)).toHaveAttribute('data-direction', 'previous');
   });
 
   it('keeps focus on the pressed button during and after the turn', () => {
@@ -172,7 +192,7 @@ describe('open and close animation', () => {
     expect(coverLayer(container)).toHaveAttribute('data-direction', 'open');
     expect(coverLayer(container)).toHaveAttribute('aria-hidden', 'true');
     expect(coverLayer(container)).toHaveAttribute('inert');
-    expect(entryTitle()).toBe('Hades');
+    expect(entryTitle()).toBe('Índice');
     expect(entryGroup()).toHaveClass('book-revealing');
     expect(entryGroup()).toHaveFocus();
   });
@@ -205,10 +225,10 @@ describe('open and close animation', () => {
     const { container } = render(<JournalBook items={items} layout="spread" />);
     fireEvent.click(cover());
     fireEvent.click(next());
-    expect(entryTitle()).toBe('Hades');
+    expect(entryTitle()).toBe('Índice');
     endCoverLayer(container);
     fireEvent.click(next());
-    expect(entryTitle()).toBe('Celeste');
+    expect(entryTitle()).toBe('Hades');
   });
 
   it('does not play any cover animation before the book has been opened', () => {
@@ -258,7 +278,7 @@ describe('open and close animation', () => {
     expect(container.querySelectorAll('.book-turn--cover')).toHaveLength(1);
   });
 
-  it('plays the opening again on every opening and starts from the first entry', () => {
+  it('plays the opening again on every opening and starts from the index', () => {
     const { container } = render(<JournalBook items={items} layout="spread" />);
     openAndSettle(container);
     fireEvent.click(next());
@@ -266,7 +286,7 @@ describe('open and close animation', () => {
     closeAndSettle(container);
     fireEvent.click(cover());
     expect(coverLayer(container)).toHaveAttribute('data-direction', 'open');
-    expect(entryTitle()).toBe('Hades');
+    expect(entryTitle()).toBe('Índice');
   });
 });
 
@@ -276,10 +296,10 @@ describe('reduced motion', () => {
     const { container } = render(<JournalBook items={items} layout="spread" />);
     fireEvent.click(cover());
     fireEvent.click(next());
-    expect(entryTitle()).toBe('Celeste');
+    expect(entryTitle()).toBe('Hades');
     expect(turnLayer(container)).not.toBeInTheDocument();
     fireEvent.click(next());
-    expect(entryTitle()).toBe('Hollow Knight');
+    expect(entryTitle()).toBe('Celeste');
   });
 
   it('opens and closes instantly, with no layer and no cover animation', () => {
@@ -296,6 +316,7 @@ describe('reduced motion', () => {
   it('turns pages in single instantly too', () => {
     const { container } = render(<JournalBook items={items} layout="single" />);
     fireEvent.click(cover());
+    fireEvent.click(next());
     fireEvent.click(next());
     expect(container.querySelector('.book-turn')).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Segunda página de Hades' })).toBeInTheDocument();

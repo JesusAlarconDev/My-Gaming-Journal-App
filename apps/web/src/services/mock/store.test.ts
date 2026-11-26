@@ -1,4 +1,4 @@
-import type { Game, JournalEntry } from '@game-journal/contracts';
+import type { Bookmark, Game, JournalEntry } from '@game-journal/contracts';
 import { createFakeStorage } from '@/test/fakeStorage';
 import { MOCK_ENTRIES } from './data/entries';
 import { MOCK_GAMES } from './data/games';
@@ -283,6 +283,115 @@ describe('createStore', () => {
       const store = createStore(storage);
       expect(store.entries()).toEqual(MOCK_ENTRIES);
       expect(store.games()).toEqual(MOCK_GAMES);
+    });
+  });
+
+  describe('bookmarks', () => {
+    const SAMPLE_ENTRY = MOCK_ENTRIES[0]!;
+    const OTHER_ENTRY = MOCK_ENTRIES[1]!;
+    const bookmark = (entryId: string, color: Bookmark['color'] = 'sage'): Bookmark => ({
+      entryId,
+      userId: 'user-1',
+      style: 'ribbon',
+      color,
+      createdAt: '2026-11-26T10:00:00.000Z',
+    });
+
+    it('starts without bookmarks', () => {
+      expect(createStore(createFakeStorage()).bookmarks()).toEqual([]);
+    });
+
+    it('adds, replaces and removes a bookmark, and a second store reads them back', () => {
+      const storage = createFakeStorage();
+      const store = createStore(storage);
+      store.addBookmark(bookmark(SAMPLE_ENTRY.id));
+      store.addBookmark(bookmark(OTHER_ENTRY.id, 'rose'));
+      store.replaceBookmark({ ...bookmark(SAMPLE_ENTRY.id, 'blue'), style: 'washi' });
+      store.removeBookmark(OTHER_ENTRY.id);
+
+      const expected = [{ ...bookmark(SAMPLE_ENTRY.id, 'blue'), style: 'washi' }];
+      expect(store.bookmarks()).toEqual(expected);
+      expect(JSON.parse(storage.data.get(STORAGE_KEY)!).bookmarks).toEqual(expected);
+      expect(createStore(storage).bookmarks()).toEqual(expected);
+    });
+
+    it('reads a snapshot saved before bookmarks existed, without bookmarks', () => {
+      const storage = createFakeStorage();
+      storage.data.set(
+        STORAGE_KEY,
+        JSON.stringify({ version: 1, entries: [NEW_ENTRY], customGames: [NEW_GAME] }),
+      );
+      const store = createStore(storage);
+      expect(store.entries()).toEqual([NEW_ENTRY]);
+      expect(store.bookmarks()).toEqual([]);
+    });
+
+    it.each([
+      ['not a list', { entryId: 'entry-1' }],
+      ['an unknown style', [{ ...bookmark('entry-1'), style: 'sticker' }]],
+      ['an unknown colour', [{ ...bookmark('entry-1'), color: 'purple' }]],
+      ['no entry', [{ ...bookmark('entry-1'), entryId: 3 }]],
+    ])('ignores the whole snapshot when the bookmarks are %s', (_case, bookmarks) => {
+      const storage = createFakeStorage();
+      storage.data.set(
+        STORAGE_KEY,
+        JSON.stringify({ version: 1, entries: [NEW_ENTRY], customGames: [], bookmarks }),
+      );
+      const store = createStore(storage);
+      expect(store.entries()).toEqual(MOCK_ENTRIES);
+      expect(store.bookmarks()).toEqual([]);
+    });
+
+    it('ignores the bookmarks of entries that do not exist', () => {
+      const storage = createFakeStorage();
+      storage.data.set(
+        STORAGE_KEY,
+        JSON.stringify({
+          version: 1,
+          entries: [SAMPLE_ENTRY],
+          customGames: [],
+          bookmarks: [bookmark(SAMPLE_ENTRY.id), bookmark('entry-gone')],
+        }),
+      );
+      expect(createStore(storage).bookmarks()).toEqual([bookmark(SAMPLE_ENTRY.id)]);
+    });
+
+    it('removes the bookmark with its entry in the same save, and restoring does not bring it back', () => {
+      const storage = createFakeStorage();
+      const store = createStore(storage);
+      store.addBookmark(bookmark(SAMPLE_ENTRY.id));
+      const setItem = vi.spyOn(storage, 'setItem');
+
+      store.removeEntry(SAMPLE_ENTRY.id);
+      expect(setItem).toHaveBeenCalledTimes(1);
+      expect(store.bookmarks()).toEqual([]);
+      store.restoreEntry(SAMPLE_ENTRY.id);
+      expect(store.entries().map((entry) => entry.id)).toContain(SAMPLE_ENTRY.id);
+      expect(store.bookmarks()).toEqual([]);
+      expect(JSON.parse(storage.data.get(STORAGE_KEY)!).bookmarks).toEqual([]);
+    });
+
+    it('removes the bookmark with its game in the same save, and restoring does not bring it back', () => {
+      const storage = createFakeStorage();
+      const store = createStore(storage);
+      store.addBookmark(bookmark(SAMPLE_ENTRY.id));
+      store.addBookmark(bookmark(OTHER_ENTRY.id));
+      const setItem = vi.spyOn(storage, 'setItem');
+
+      store.removeGame(SAMPLE_ENTRY.gameId);
+      expect(setItem).toHaveBeenCalledTimes(1);
+      expect(store.bookmarks()).toEqual([bookmark(OTHER_ENTRY.id)]);
+      store.restoreGame(SAMPLE_ENTRY.gameId);
+      expect(store.bookmarks()).toEqual([bookmark(OTHER_ENTRY.id)]);
+    });
+
+    it('removes the bookmarks on reset', () => {
+      const storage = createFakeStorage();
+      const store = createStore(storage);
+      store.addBookmark(bookmark(SAMPLE_ENTRY.id));
+      store.reset();
+      expect(store.bookmarks()).toEqual([]);
+      expect(createStore(storage).bookmarks()).toEqual([]);
     });
   });
 

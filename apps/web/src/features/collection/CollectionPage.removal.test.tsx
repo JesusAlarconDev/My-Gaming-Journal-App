@@ -440,6 +440,7 @@ describe('Collection and the rest of the app', () => {
     // The journal: five entries are left.
     await router.navigate('/journal');
     fireEvent.click(await screen.findByRole('button', { name: /Abrir el diario/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
     expect(
       within(screen.getByRole('group', { name: 'Navegación del diario' })).getByText(
         'Entrada 1 de 5 · Página 1 de 2',
@@ -466,7 +467,11 @@ describe('Collection and the rest of the app', () => {
 
     await router.navigate('/journal');
     fireEvent.click(await screen.findByRole('button', { name: /Abrir el diario/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Nueva entrada' }));
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Índice' })).getByRole('button', {
+        name: 'Nueva entrada',
+      }),
+    );
     fireEvent.change(screen.getByRole('combobox', { name: 'Juego' }), {
       target: { value: 'Elden Ring' },
     });

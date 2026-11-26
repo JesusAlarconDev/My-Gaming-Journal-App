@@ -1,4 +1,10 @@
-export type ServiceErrorCode = 'duplicate_entry' | 'duplicate_game' | 'not_found' | 'invalid';
+export type ServiceErrorCode =
+  | 'duplicate_entry'
+  | 'duplicate_game'
+  | 'duplicate_bookmark'
+  | 'bookmark_limit'
+  | 'not_found'
+  | 'invalid';
 
 /** What a service raises for a problem the caller can recognise, so views never parse messages. */
 export class ServiceError extends Error {

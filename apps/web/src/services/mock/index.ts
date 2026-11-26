@@ -1,4 +1,13 @@
-import type { Game, JournalEntry, JournalEntryInput } from '@game-journal/contracts';
+import {
+  BOOKMARK_COLORS,
+  BOOKMARK_LIMIT,
+  BOOKMARK_STYLES,
+  type Bookmark,
+  type BookmarkLook,
+  type Game,
+  type JournalEntry,
+  type JournalEntryInput,
+} from '@game-journal/contracts';
 import { TITLE_MAX } from '@/lib/entryDraft';
 import { validateEntryInput } from '@/lib/entryInput';
 import { normalizeTitle } from '@/lib/text';
@@ -40,6 +49,14 @@ function writtenFields(input: WrittenFields): WrittenFields {
 function assertValid(input: JournalEntryInput): void {
   const problems = validateEntryInput(input);
   if (problems.length > 0) throw new ServiceError('invalid', problems.join('; '));
+}
+
+/** Only the look, so nothing else the caller sent ends up stored. */
+function validLook(look: BookmarkLook): BookmarkLook {
+  if (!BOOKMARK_STYLES.includes(look.style) || !BOOKMARK_COLORS.includes(look.color)) {
+    throw new ServiceError('invalid', 'Unknown bookmark style or colour');
+  }
+  return { style: look.style, color: look.color };
 }
 
 export function createMockServices({ delayMs = 0, storage }: MockServicesOptions = {}): Services {
@@ -146,6 +163,50 @@ export function createMockServices({ delayMs = 0, storage }: MockServicesOptions
           }
           store.restoreEntry(id);
           return entry;
+        }, delayMs),
+    },
+    bookmarks: {
+      listBookmarks: () => perform(() => store.bookmarks(), delayMs),
+      addBookmark: (entryId, look) =>
+        perform((): Bookmark => {
+          const valid = validLook(look);
+          if (!store.entries().some((entry) => entry.id === entryId)) {
+            throw new ServiceError('not_found', `There is no entry ${entryId}`);
+          }
+          const bookmarks = store.bookmarks();
+          if (bookmarks.some((bookmark) => bookmark.entryId === entryId)) {
+            throw new ServiceError('duplicate_bookmark', 'This entry already has a bookmark');
+          }
+          if (bookmarks.length >= BOOKMARK_LIMIT) {
+            throw new ServiceError(
+              'bookmark_limit',
+              `There are ${BOOKMARK_LIMIT} bookmarks already`,
+            );
+          }
+          const bookmark: Bookmark = {
+            entryId,
+            userId: MOCK_USER.id,
+            ...valid,
+            createdAt: new Date().toISOString(),
+          };
+          store.addBookmark(bookmark);
+          return bookmark;
+        }, delayMs),
+      updateBookmark: (entryId, look) =>
+        perform((): Bookmark => {
+          const valid = validLook(look);
+          const existing = store.bookmarks().find((bookmark) => bookmark.entryId === entryId);
+          if (!existing) throw new ServiceError('not_found', `There is no bookmark on ${entryId}`);
+          const updated: Bookmark = { ...existing, ...valid };
+          store.replaceBookmark(updated);
+          return updated;
+        }, delayMs),
+      removeBookmark: (entryId) =>
+        perform(() => {
+          if (!store.bookmarks().some((bookmark) => bookmark.entryId === entryId)) {
+            throw new ServiceError('not_found', `There is no bookmark on ${entryId}`);
+          }
+          store.removeBookmark(entryId);
         }, delayMs),
     },
     users: {

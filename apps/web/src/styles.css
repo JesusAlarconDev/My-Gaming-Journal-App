@@ -3,6 +3,7 @@
 @import '@fontsource-variable/dm-sans';
 @import '@fontsource/caveat/600.css';
 @import './features/journal/book.css';
+@import './features/journal/bookmarks.css';
 
 @theme {
   --color-cream: #f6efe2;

@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { services } from '@/services';
 import { useFastServices } from '@/test/fastServices';
+import { openToFirstEntry } from '@/test/book';
 import { renderApp } from '@/test/renderRoutes';
 import { CollectionPage } from '../collection/CollectionPage';
 import { JournalPage } from './JournalPage';
@@ -9,8 +10,10 @@ import { JournalPage } from './JournalPage';
 // the rating and the review; the second one has the status.
 const pages = { journal: <JournalPage />, collection: <CollectionPage /> };
 
-const openBook = async () =>
-  fireEvent.click(await screen.findByRole('button', { name: /Abrir el diario/ }));
+const openBook = async () => {
+  await screen.findByRole('button', { name: /Abrir el diario/ });
+  openToFirstEntry();
+};
 const pencil = () => screen.getByRole('button', { name: 'Nueva entrada' });
 const controls = () => screen.getByRole('group', { name: 'Navegación del diario' });
 const dialog = () => screen.queryByRole('dialog');

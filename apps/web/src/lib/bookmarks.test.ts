@@ -1,0 +1,70 @@
+import { BOOKMARK_COLORS, BOOKMARK_LIMIT, type Bookmark } from '@game-journal/contracts';
+import { DEFAULT_BOOKMARK_STYLE, bookmarkTabs, canAddBookmark, nextFreeColor } from './bookmarks';
+import type { JournalItem } from './library';
+
+const item = (n: number): JournalItem => ({
+  game: { id: `g${n}`, title: `Juego ${n}`, platforms: [], genres: [] },
+  entry: {
+    id: `e${n}`,
+    userId: 'u1',
+    gameId: `g${n}`,
+    status: 'playing',
+    loggedAt: `2026-01-0${n}T00:00:00.000Z`,
+    images: [],
+  },
+});
+
+const bookmark = (entryId: string, color: Bookmark['color'] = 'sage'): Bookmark => ({
+  entryId,
+  userId: 'u1',
+  style: 'ribbon',
+  color,
+  createdAt: '2026-11-26T00:00:00.000Z',
+});
+
+const ITEMS = [1, 2, 3, 4, 5, 6].map(item);
+
+describe('bookmarkTabs', () => {
+  it('follows the order of the book, not the order they were put in', () => {
+    const tabs = bookmarkTabs(ITEMS, [bookmark('e5'), bookmark('e3'), bookmark('e1')]);
+    expect(tabs.map((tab) => tab.item.game.title)).toEqual(['Juego 1', 'Juego 3', 'Juego 5']);
+    expect(tabs.map((tab) => tab.entryIndex)).toEqual([0, 2, 4]);
+  });
+
+  it('leaves out bookmarks of entries that are not in the book', () => {
+    expect(bookmarkTabs(ITEMS, [bookmark('e9'), bookmark('e2')])).toEqual([
+      { bookmark: bookmark('e2'), item: ITEMS[1], entryIndex: 1 },
+    ]);
+  });
+
+  it('is empty without bookmarks', () => {
+    expect(bookmarkTabs(ITEMS, [])).toEqual([]);
+  });
+});
+
+describe('nextFreeColor', () => {
+  it('starts with the first colour of the palette', () => {
+    expect(nextFreeColor([])).toBe(BOOKMARK_COLORS[0]);
+  });
+
+  it('skips the colours in use', () => {
+    expect(nextFreeColor([bookmark('e1', 'sage'), bookmark('e2', 'orange')])).toBe('rose');
+  });
+
+  it('goes back to the first colour when all are in use', () => {
+    const all = BOOKMARK_COLORS.map((color, n) => bookmark(`e${n}`, color));
+    expect(nextFreeColor(all)).toBe(BOOKMARK_COLORS[0]);
+  });
+});
+
+describe('canAddBookmark', () => {
+  it(`allows up to ${BOOKMARK_LIMIT}`, () => {
+    const some = (count: number) => Array.from({ length: count }, (_, n) => bookmark(`e${n}`));
+    expect(canAddBookmark(some(BOOKMARK_LIMIT - 1))).toBe(true);
+    expect(canAddBookmark(some(BOOKMARK_LIMIT))).toBe(false);
+  });
+});
+
+it('starts new bookmarks as a ribbon', () => {
+  expect(DEFAULT_BOOKMARK_STYLE).toBe('ribbon');
+});

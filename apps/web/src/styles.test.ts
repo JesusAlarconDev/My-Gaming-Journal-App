@@ -57,6 +57,13 @@ describe('journal book color tokens', () => {
     ['paper', 'rose-deep'],
     // The icon to remove a game on its page: `rose-deep` on `paper`.
     ['rose-deep', 'paper'],
+    // Bookmarks (feature 007): `paper` titles on the six colours, and the "Índice" tab.
+    ['paper', 'sage-deep'],
+    ['paper', 'orange-deep'],
+    ['paper', 'blue-deep'],
+    ['paper', 'gold-deep'],
+    ['paper', 'cocoa-soft'],
+    ['cocoa', 'page'],
   ])('text %s on %s', (foreground, background) => {
     it('meets WCAG AA for text (>= 4.5:1)', () => {
       expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);

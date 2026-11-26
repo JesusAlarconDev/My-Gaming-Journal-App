@@ -9,21 +9,21 @@ import { useJournalActions } from '@/hooks/useJournalActions';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { useRemoval } from '@/hooks/useRemoval';
 import { useUndoNotice } from '@/hooks/useUndoNotice';
+import { announcementLabel, lastPosition, type BookLayout } from '@/lib/book';
 import {
-  START_POSITION,
-  announcementLabel,
-  clampPosition,
-  lastPosition,
-  nextPosition,
-  positionAfterRemoval,
-  previousPosition,
-  type BookLayout,
-  type BookPosition,
-} from '@/lib/book';
+  INDEX_START,
+  clampPlace,
+  entryPlace,
+  nextPlace,
+  placeAfterRemoval,
+  placeAnnouncement,
+  placeLabel,
+  previousPlace,
+  type BookPlace,
+} from '@/lib/bookPlace';
 import { todayLocal, validateDraft, type DraftErrors } from '@/lib/entryDraft';
 import { useT } from '@/lib/i18n';
 import type { CollectionItem, JournalItem } from '@/lib/library';
-import { BlankSpread } from './BlankSpread';
 import { BookCover } from './BookCover';
 import { BookControls } from './BookControls';
 import { BookIconButton } from './BookIconButton';
@@ -32,6 +32,7 @@ import { CoverOpenOverlay } from './CoverOpenOverlay';
 import { EditActions } from './EditActions';
 import { EditPencil } from './EditPencil';
 import { EditSpread } from './EditSpread';
+import { IndexSpread } from './IndexSpread';
 import { NewEntryPencil } from './NewEntryPencil';
 import { PageTurnOverlay, type TurnDirection } from './PageTurnOverlay';
 import { RemoveEntryButton } from './RemoveEntryButton';
@@ -73,7 +74,8 @@ function firstErrorSide(errors: DraftErrors): 'first' | 'second' | undefined {
 }
 
 /**
- * The journal as a book: it starts closed, opens on the first (oldest) entry and can be closed again.
+ * The journal as a book: it starts closed, opens on its index (the games of the journal, before the
+ * first and oldest entry) and can be closed again.
  * Focus goes to the entry when the book opens and back to the cover when it closes; it stays on the
  * pressed button when turning pages, and each change is announced through a polite live region.
  * Opening, closing and turning pages play visual-only animation layers, skipped when the user asks
@@ -85,7 +87,7 @@ function firstErrorSide(errors: DraftErrors): 'first' | 'second' | undefined {
  * when something would be lost.
  *
  * An entry that is being read can be removed with the trash button, after a question. The book then
- * shows the previous entry (or the first, or the empty book) and a notice offers to undo it for a
+ * shows the previous page (an entry, or the index) and a notice offers to undo it for a
  * few seconds; undoing takes the book back to the entry.
  */
 export function JournalBook({
@@ -140,12 +142,12 @@ export function JournalBook({
   });
 
   const [open, setOpen] = useState(startGameId !== undefined || startsOnEntry);
-  const [position, setPosition] = useState<BookPosition>(() =>
+  const [place, setPlace] = useState<BookPlace>(() =>
     startGameId !== undefined
-      ? { entryIndex: items.length, side: 'first' }
+      ? entryPlace({ entryIndex: items.length, side: 'first' })
       : startsOnEntry
-        ? { entryIndex: startIndex, side: 'first' }
-        : START_POSITION,
+        ? entryPlace({ entryIndex: startIndex, side: 'first' })
+        : INDEX_START,
   );
   const coverRef = useRef<HTMLButtonElement>(null);
   const entryRef = useRef<HTMLDivElement>(null);
@@ -185,9 +187,13 @@ export function JournalBook({
   // While a new entry is written the book has one more "entry" than it has saved: its own page.
   const isNew = mode === 'new';
   const total = items.length + (isNew ? 1 : 0);
-  const current = clampPosition(position, total);
-  const onNewPage = isNew && current.entryIndex === items.length;
-  const item = onNewPage ? undefined : items[current.entryIndex];
+  // The index lists the saved entries: one row each.
+  const rows = items.length;
+  const current = clampPlace(place, layout, rows, total);
+  const position = current.at === 'entry' ? current.position : undefined;
+  const onIndex = current.at === 'index';
+  const onNewPage = isNew && position?.entryIndex === items.length;
+  const item = onNewPage || !position ? undefined : items[position.entryIndex];
   const moving = turn !== null || opening || closing;
 
   useEffect(() => {
@@ -230,7 +236,7 @@ export function JournalBook({
     const shown = items[index];
     if (shown) {
       setPendingEntry(null);
-      setPosition({ entryIndex: index, side: 'first' });
+      setPlace(entryPlace({ entryIndex: index, side: 'first' }));
       setAnnouncement(
         t(pendingEntry.announce === 'saved' ? 'book.edit.saved' : 'book.remove.restored', {
           title: shown.game.title,
@@ -240,13 +246,13 @@ export function JournalBook({
     }
   }
 
-  const showBook = (target: BookPosition) => {
-    setPosition(target);
+  const showBook = (target: BookPlace) => {
+    setPlace(target);
     setAnnouncement('');
     setOpening(!reducedMotion);
     setOpen(true);
   };
-  const openBook = () => showBook(START_POSITION);
+  const openBook = () => showBook(INDEX_START);
 
   // With motion the book stays rendered while the cover closes over it, and only then unmounts.
   const closeBook = () => {
@@ -259,38 +265,59 @@ export function JournalBook({
     });
   };
 
-  const goTo = (target: BookPosition, direction: TurnDirection) => {
+  /** `afterGo` runs once the book is at `target` (after asking, when something would be lost). */
+  const goTo = (target: BookPlace, direction: TurnDirection, afterGo?: () => void) => {
     if (moving) return; // Something is still moving: ignore repeated presses.
     if (target === current) return; // Already at the end: nothing to turn.
     const go = () => {
-      setPosition(target);
-      const entry = items[target.entryIndex];
-      if (isNew && target.entryIndex === items.length) {
-        setAnnouncement(announcementLabel(target, layout, total, '', true));
-      } else if (entry) {
-        setAnnouncement(announcementLabel(target, layout, items.length, entry.game.title));
+      setPlace(target);
+      if (target.at === 'index') {
+        setAnnouncement(placeAnnouncement(target, layout, rows, total, ''));
+      } else {
+        const entry = items[target.position.entryIndex];
+        if (isNew && target.position.entryIndex === items.length) {
+          setAnnouncement(placeAnnouncement(target, layout, rows, total, '', true));
+        } else if (entry) {
+          setAnnouncement(placeAnnouncement(target, layout, rows, items.length, entry.game.title));
+        }
       }
       if (!reducedMotion) setTurn(direction);
+      afterGo?.();
     };
-    // Turning the pages of what is being written is free; going to another entry leaves it.
-    if (mode !== 'reading' && target.entryIndex !== current.entryIndex) editing.guard(go);
+    // Turning the pages of what is being written is free; going to the index or another entry leaves it.
+    const leaves = target.at === 'index' || target.position.entryIndex !== position?.entryIndex;
+    if (mode !== 'reading' && leaves) editing.guard(go);
     else go();
   };
-  const goNext = () => goTo(nextPosition(current, layout, total), 'next');
-  const goPrevious = () => goTo(previousPosition(current, layout, total), 'previous');
+  const goNext = () => goTo(nextPlace(current, layout, rows, total), 'next');
+  const goPrevious = () => goTo(previousPlace(current, layout, rows, total), 'previous');
+
+  /**
+   * Straight to the first page of an entry, in a single page turn. From the index the row that was
+   * pressed goes away, so the focus goes to the heading of the entry.
+   */
+  const openEntryAt = (entryIndex: number, focusHeading = false) => {
+    if (position?.entryIndex === entryIndex && position.side === 'first') return;
+    const forward = !position || entryIndex > position.entryIndex;
+    goTo(
+      entryPlace({ entryIndex, side: 'first' }),
+      forward ? 'next' : 'previous',
+      focusHeading ? () => setHeadingFocus((count) => count + 1) : undefined,
+    );
+  };
 
   const goToEntry = (entry: JournalEntry) => {
     const index = items.findIndex((candidate) => candidate.entry.id === entry.id);
-    if (index >= 0) goTo({ entryIndex: index, side: 'first' }, 'previous');
+    if (index >= 0) goTo(entryPlace({ entryIndex: index, side: 'first' }), 'previous');
   };
 
   /** The page of a new entry, after the last one. `gameId` arrives chosen, e.g. from the Collection. */
-  const newPage = (): BookPosition => ({ entryIndex: items.length, side: 'first' });
+  const newPage = (): BookPlace => entryPlace({ entryIndex: items.length, side: 'first' });
   const startNewEntry = () => {
     if (moving) return;
     editing.guard(() => {
       editing.startNew();
-      setPosition(newPage());
+      setPlace(newPage());
       setAnnouncement(t('book.new.entry'));
       if (!reducedMotion) setTurn('next');
     });
@@ -324,7 +351,7 @@ export function JournalBook({
       // The question stays open until the data shows the removal, so the entry never flashes again.
       afterRemove: () => {
         setRemoving(null);
-        setPosition(positionAfterRemoval(index, remaining));
+        setPlace(placeAfterRemoval(index, remaining, layout));
         setHeadingFocus((count) => count + 1);
       },
       guardRestore: (go) => guardRef.current(go),
@@ -333,14 +360,17 @@ export function JournalBook({
     setRemoving(null); // Also when it failed: the notice says so.
   };
 
+  /** Back from a new entry that was not kept: to the last entry, or to the index of an empty journal. */
   const backToLastEntry = () => {
     const back = lastPosition(items.length);
     const last = items[back.entryIndex];
-    setPosition(back);
+    setPlace(last ? entryPlace(back) : INDEX_START);
     if (last) {
       setAnnouncement(announcementLabel(back, layout, items.length, last.game.title));
-      if (!reducedMotion) setTurn('previous');
+    } else {
+      setAnnouncement(placeAnnouncement(INDEX_START, layout, rows, items.length, ''));
     }
+    if (!reducedMotion) setTurn('previous');
     setHeadingFocus((count) => count + 1);
   };
   const discard = () => {
@@ -356,7 +386,9 @@ export function JournalBook({
     }
     // In a narrow book the first error may be on the other page: turn to it before the focus goes there.
     const side = firstErrorSide(validateDraft(editing.draft, today()));
-    if (layout === 'single' && side && current.side !== side) setPosition({ ...current, side });
+    if (position && layout === 'single' && side && position.side !== side) {
+      setPlace(entryPlace({ ...position, side }));
+    }
     setInvalidFocus((count) => count + 1);
   };
 
@@ -383,11 +415,13 @@ export function JournalBook({
   });
 
   const writing = onNewPage || (mode === 'editing' && item !== undefined);
-  const groupLabel = onNewPage
-    ? announcementLabel(current, layout, total, '', true)
-    : item
-      ? announcementLabel(current, layout, items.length, item.game.title)
-      : t('book.label');
+  const groupLabel = onIndex
+    ? placeLabel(current, layout, rows, total)
+    : onNewPage && position
+      ? announcementLabel(position, layout, total, '', true)
+      : item && position
+        ? announcementLabel(position, layout, items.length, item.game.title)
+        : t('book.label');
 
   return (
     // Capped so the pages stay a comfortable reading size on very wide screens.
@@ -402,32 +436,36 @@ export function JournalBook({
               className={opening ? 'book-revealing' : closing ? 'book-hiding' : undefined}
               aria-label={groupLabel}
             >
-              {writing ? (
+              {writing && position ? (
                 <EditSpread
                   draft={editing.draft}
                   errors={editing.errors}
                   collection={collection}
-                  position={current}
+                  position={position}
                   layout={layout}
                   today={today()}
                   gameLocked={mode === 'editing'}
                   onChange={editing.setField}
                   onGoToEntry={goToEntry}
                 />
-              ) : item ? (
+              ) : item && position ? (
                 <BookSpread
                   item={item}
-                  position={current}
+                  position={position}
                   layout={layout}
                   compactCaptures={compactCaptures}
                 />
               ) : (
-                <BlankSpread layout={layout} />
+                <IndexSpread
+                  items={items}
+                  page={current.at === 'index' ? current.page : 0}
+                  layout={layout}
+                  onOpen={(entryIndex) => openEntryAt(entryIndex, true)}
+                  onNewEntry={startNewEntry}
+                />
               )}
             </div>
-            {turn && (item || onNewPage) && (
-              <PageTurnOverlay direction={turn} layout={layout} onDone={endTurn} />
-            )}
+            {turn && <PageTurnOverlay direction={turn} layout={layout} onDone={endTurn} />}
             {(opening || closing) && (
               <CoverOpenOverlay
                 layout={layout}
@@ -457,8 +495,9 @@ export function JournalBook({
             )}
           </div>
           <BookControls
-            position={current}
+            place={current}
             layout={layout}
+            rows={rows}
             total={total}
             isNew={onNewPage}
             onPrevious={goPrevious}

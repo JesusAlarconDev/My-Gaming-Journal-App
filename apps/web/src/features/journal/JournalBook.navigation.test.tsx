@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
+import { openToFirstEntry } from '@/test/book';
 import { render } from '@/test/render';
 import { buildLibrary, chronological } from '@/lib/library';
 import { services } from '@/services';
@@ -13,7 +14,7 @@ const items = [
 ];
 
 const cover = () => screen.getByRole('button', { name: /Abrir el diario/ });
-const openBook = () => fireEvent.click(cover());
+const openBook = () => openToFirstEntry();
 const closeBook = () => fireEvent.click(screen.getByRole('button', { name: 'Cerrar el diario' }));
 const nextEntry = () => screen.getByRole('button', { name: 'Entrada siguiente' });
 const previousEntry = () => screen.getByRole('button', { name: 'Entrada anterior' });
@@ -21,6 +22,8 @@ const nextPage = () => screen.getByRole('button', { name: 'Página siguiente' })
 const previousPage = () => screen.getByRole('button', { name: 'Página anterior' });
 const liveRegion = () => document.querySelector('[aria-live="polite"]')!;
 const entryTitle = () => screen.getByRole('heading', { level: 2 }).textContent;
+/** Only opens the cover: the book arrives on its index. */
+const openCover = () => fireEvent.click(cover());
 
 async function mockItems() {
   const [games, entries] = await Promise.all([
@@ -61,13 +64,20 @@ describe('JournalBook navigation', () => {
     fireEvent.click(previousEntry());
     expect(entryTitle()).toBe('Disco Elysium');
     expect(screen.getByText('Entrada 1 de 6')).toBeInTheDocument();
+    fireEvent.click(previousEntry());
+    expect(entryTitle()).toBe('Índice');
     expect(previousEntry()).toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('opens with previous disabled, and disables next at the newest entry', () => {
+  it('opens on the index with previous disabled, and disables next at the newest entry', () => {
     render(<JournalBook items={items} layout="spread" />);
-    openBook();
+    openCover();
+    expect(entryTitle()).toBe('Índice');
+    expect(screen.getByText('Índice', { selector: 'p' })).toBeInTheDocument();
     expect(previousEntry()).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(nextEntry());
+    expect(entryTitle()).toBe('Hades');
+    expect(previousEntry()).toHaveAttribute('aria-disabled', 'false');
     expect(nextEntry()).toHaveAttribute('aria-disabled', 'false');
     fireEvent.click(nextEntry());
     fireEvent.click(nextEntry());
@@ -86,10 +96,10 @@ describe('JournalBook navigation', () => {
     expect(entryTitle()).toBe('Hollow Knight');
   });
 
-  it('with one entry, nothing can be turned in a spread', () => {
+  it('with one entry, only the index is before it in a spread', () => {
     render(<JournalBook items={[items[0]!]} layout="spread" />);
     openBook();
-    expect(previousEntry()).toHaveAttribute('aria-disabled', 'true');
+    expect(previousEntry()).toHaveAttribute('aria-disabled', 'false');
     expect(nextEntry()).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('Entrada 1 de 1')).toBeInTheDocument();
   });
@@ -98,7 +108,7 @@ describe('JournalBook navigation', () => {
     render(<JournalBook items={items} layout="single" />);
     openBook();
     expect(screen.getByRole('region', { name: 'Primera página de Hades' })).toBeInTheDocument();
-    expect(previousPage()).toHaveAttribute('aria-disabled', 'true');
+    expect(previousPage()).toHaveAttribute('aria-disabled', 'false');
     fireEvent.click(nextPage());
     expect(screen.getByRole('region', { name: 'Segunda página de Hades' })).toBeInTheDocument();
     expect(screen.getByText('Entrada 1 de 3 · Página 2 de 2')).toBeInTheDocument();
@@ -109,18 +119,19 @@ describe('JournalBook navigation', () => {
     expect(screen.getByRole('region', { name: 'Segunda página de Hades' })).toBeInTheDocument();
     fireEvent.click(previousPage());
     expect(screen.getByRole('region', { name: 'Primera página de Hades' })).toBeInTheDocument();
+    fireEvent.click(previousPage());
+    expect(entryTitle()).toBe('Índice');
   });
 
-  it('starts again on the first entry after closing and reopening', () => {
+  it('starts again on the index after closing and reopening', () => {
     render(<JournalBook items={items} layout="spread" />);
     openBook();
     fireEvent.click(nextEntry());
     fireEvent.click(nextEntry());
     expect(entryTitle()).toBe('Hollow Knight');
     closeBook();
-    openBook();
-    expect(entryTitle()).toBe('Hades');
-    expect(screen.getByText('Entrada 1 de 3')).toBeInTheDocument();
+    openCover();
+    expect(entryTitle()).toBe('Índice');
   });
 
   it('keeps focus on the pressed button when turning, even at the end', () => {
@@ -138,8 +149,16 @@ describe('JournalBook navigation', () => {
 describe('JournalBook announcements', () => {
   it('has an empty polite live region when the book opens', () => {
     render(<JournalBook items={items} layout="spread" />);
-    openBook();
+    openCover();
     expect(liveRegion()).toBeEmptyDOMElement();
+  });
+
+  it('announces the index when it turns back to it', () => {
+    render(<JournalBook items={items} layout="spread" />);
+    openBook();
+    expect(liveRegion()).toHaveTextContent('Entrada 1 de 3: Hades');
+    fireEvent.click(previousEntry());
+    expect(liveRegion()).toHaveTextContent('Índice');
   });
 
   it('announces the entry on each change', () => {
@@ -163,13 +182,14 @@ describe('JournalBook announcements', () => {
   it('does not announce when a press does nothing at the end of the book', () => {
     render(<JournalBook items={[items[0]!]} layout="spread" />);
     openBook();
+    const before = liveRegion().textContent;
     fireEvent.click(nextEntry());
-    expect(liveRegion()).toBeEmptyDOMElement();
+    expect(liveRegion().textContent).toBe(before);
   });
 
-  it('does not announce when previous is pressed on the first entry', () => {
+  it('does not announce when previous is pressed on the index', () => {
     render(<JournalBook items={items} layout="spread" />);
-    openBook();
+    openCover();
     fireEvent.click(previousEntry());
     expect(liveRegion()).toBeEmptyDOMElement();
   });
@@ -179,7 +199,7 @@ describe('JournalBook announcements', () => {
     openBook();
     fireEvent.click(nextEntry());
     closeBook();
-    openBook();
+    openCover();
     expect(liveRegion()).toBeEmptyDOMElement();
   });
 
@@ -208,10 +228,16 @@ describe('JournalBook keyboard', () => {
 
   it('stops at the ends with the arrow keys too', () => {
     render(<JournalBook items={items} layout="spread" />);
-    openBook();
-    press('ArrowLeft');
+    openCover();
+    const pressOnBook = (key: string) =>
+      fireEvent.keyDown(screen.getByRole('group', { name: /Índice|Entrada \d de 3/ }), { key });
+    pressOnBook('ArrowLeft');
+    expect(entryTitle()).toBe('Índice');
+    pressOnBook('ArrowRight');
     expect(entryTitle()).toBe('Hades');
-    press('ArrowRight');
+    pressOnBook('ArrowLeft');
+    expect(entryTitle()).toBe('Índice');
+    pressOnBook('ArrowRight');
     press('ArrowRight');
     press('ArrowRight');
     expect(entryTitle()).toBe('Hollow Knight');
@@ -257,38 +283,38 @@ describe('JournalBook keyboard', () => {
 });
 
 describe('JournalBook with no entries', () => {
-  it('opens on a blank page with a message and inactive controls', () => {
+  it('opens on an empty index with a message and inactive controls', () => {
     render(<JournalBook items={[]} layout="spread" />);
-    openBook();
-    expect(screen.getByText('Tu diario está vacío')).toBeInTheDocument();
-    expect(screen.getByText('Cuando registres un juego, aparecerá aquí.')).toBeInTheDocument();
+    openCover();
+    expect(entryTitle()).toBe('Índice');
+    expect(screen.getByText('Aún no hay entradas. Empieza la primera.')).toBeInTheDocument();
     expect(previousEntry()).toHaveAttribute('aria-disabled', 'true');
     expect(nextEntry()).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('keeps the arrow keys harmless', () => {
     render(<JournalBook items={[]} layout="spread" />);
-    openBook();
+    openCover();
     fireEvent.keyDown(nextEntry(), { key: 'ArrowRight' });
-    expect(screen.getByText('Tu diario está vacío')).toBeInTheDocument();
+    expect(screen.getByText('Aún no hay entradas. Empieza la primera.')).toBeInTheDocument();
   });
 
-  it('moves focus into the blank book and still closes', () => {
+  it('moves focus into the empty index and still closes', () => {
     render(<JournalBook items={[]} layout="single" />);
-    openBook();
-    expect(screen.getByRole('group', { name: 'Libro del diario' })).toHaveFocus();
+    openCover();
+    expect(screen.getByRole('group', { name: 'Índice' })).toHaveFocus();
     closeBook();
     expect(cover()).toHaveFocus();
   });
 
   it('shows the blank facing page only in a spread', () => {
     const spread = render(<JournalBook items={[]} layout="spread" />);
-    openBook();
+    openCover();
     expect(spread.container.querySelectorAll('.book-page')).toHaveLength(2);
     spread.unmount();
     const single = render(<JournalBook items={[]} layout="single" />);
-    openBook();
+    openCover();
     expect(single.container.querySelectorAll('.book-page')).toHaveLength(1);
   });
 });

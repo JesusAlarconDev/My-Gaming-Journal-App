@@ -71,15 +71,29 @@ describe('Journal', () => {
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
   });
 
-  it('opens on the oldest entry, the first of the book, with its pages from the service', async () => {
+  it('opens on the index, with the games of the book from the oldest entry to the newest', async () => {
     renderView(<JournalPage />);
     fireEvent.click(await cover());
+    expect(screen.getByRole('heading', { level: 2, name: 'Índice' })).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: 'Juegos del diario' });
+    expect(within(list).getAllByRole('button', { name: /^(?!Marcapáginas)/ })).toHaveLength(6);
+    expect(within(list).getAllByRole('button')[0]).toHaveTextContent('Disco Elysium');
+    expect(screen.getByRole('button', { name: 'Página anterior' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
+
+  it('turns from the index to the oldest entry, the first of the book, with its pages from the service', async () => {
+    renderView(<JournalPage />);
+    fireEvent.click(await cover());
+    fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
     expect(screen.getByRole('heading', { level: 2, name: 'Disco Elysium' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Primera página de Disco Elysium' })).toBeVisible();
     expect(screen.getByText('Entrada 1 de 6 · Página 1 de 2')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Página anterior' })).toHaveAttribute(
       'aria-disabled',
-      'true',
+      'false',
     );
   });
 
@@ -87,8 +101,8 @@ describe('Journal', () => {
     renderView(<JournalPage />);
     fireEvent.click(await cover());
     const next = () => screen.getByRole('button', { name: 'Página siguiente' });
-    // Six entries, two pages each; a narrow book in tests shows one page at a time.
-    for (let i = 0; i < 10; i++) fireEvent.click(next());
+    // The index, then six entries of two pages each; a narrow book in tests shows one page at a time.
+    for (let i = 0; i < 11; i++) fireEvent.click(next());
     expect(screen.getByRole('region', { name: 'Primera página de Stardew Valley' })).toBeVisible();
     expect(screen.getByText('Entrada 6 de 6 · Página 1 de 2')).toBeInTheDocument();
     fireEvent.click(next());
@@ -99,6 +113,7 @@ describe('Journal', () => {
   it('handles an entry without rating, review, texts, categories or suggestions', async () => {
     renderView(<JournalPage />);
     fireEvent.click(await cover());
+    fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
     // Disco Elysium, the first entry of the book: status only.
     expect(screen.getByRole('img', { name: 'Sin valoración' })).toBeInTheDocument();
     expect(screen.getByText('Sin reseña todavía')).toBeInTheDocument();
@@ -108,11 +123,11 @@ describe('Journal', () => {
     expect(screen.queryByText('Juegos que podrían gustarte')).not.toBeInTheDocument();
   });
 
-  it('shows an empty book with a message when the journal is empty', async () => {
+  it('shows an empty index with a message when the journal is empty', async () => {
     vi.spyOn(services.journal, 'listEntries').mockResolvedValueOnce([]);
     renderView(<JournalPage />);
     fireEvent.click(await cover());
-    expect(screen.getByText('Tu diario está vacío')).toBeInTheDocument();
+    expect(screen.getByText('Aún no hay entradas. Empieza la primera.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Página siguiente' })).toHaveAttribute(
       'aria-disabled',
       'true',
