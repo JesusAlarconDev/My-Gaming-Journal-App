@@ -91,7 +91,7 @@ Estados iniciales:
 
 Debe permitir consultar, filtrar y organizar los videojuegos.
 
-En la feature 001 la colección es de solo lectura y se muestra con datos mock. La 003 añadió escribir una entrada desde ella, y la 004 permite abrir la entrada de un juego que ya la tiene y buscar por título, filtrar por estado y por género, y ordenar (título, valoración, más recientes), con el estado de la vista en la dirección. Si la colección incluye juegos sin entrada es una decisión provisional que se replanteará con el proveedor externo de juegos.
+En la feature 001 la colección es de solo lectura y se muestra con datos mock. La 003 añadió escribir una entrada desde ella, y la 004 permite abrir la entrada de un juego que ya la tiene y buscar por título, filtrar por estado y por género, y ordenar (título, valoración, más recientes), con el estado de la vista en la dirección. La 006 permite abrir la ficha de cada juego desde el título o la portada de su tarjeta. Si la colección incluye juegos sin entrada es una decisión provisional que se replanteará con el proveedor externo de juegos.
 
 ### 5.3. Game Details
 
@@ -106,6 +106,8 @@ Información general de cada videojuego:
 - Desarrollador.
 
 Los datos podrán obtenerse de un proveedor externo de información de videojuegos. La elección e integración del proveedor se tratará en una feature dedicada; hasta entonces se usan datos mock.
+
+La feature 006 creó la ficha del juego (`/collection/:gameId`) con estos datos mock. Muestra el año de lanzamiento, no la fecha completa, y "No especificado" en lo que falte. Desde ella se va a la entrada del juego en el diario (o se escribe) y se puede eliminar el juego. Se abre desde la Colección y desde el título de una entrada en el diario.
 
 ### 5.4. My Taste
 

@@ -1,6 +1,6 @@
 # 006 — Detalle del juego · Plan
 
-- **Estado:** Aprobado
+- **Estado:** Implementado
 
 ## 1. Enfoque
 

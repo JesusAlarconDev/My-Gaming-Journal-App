@@ -42,7 +42,7 @@ game-journal/
 1. **npm workspaces** (sin Turborepo/Nx/pnpm): suficiente para 2 apps + 1 paquete; npm ya está instalado.
 2. **`packages/contracts` desde el inicio**: los tipos de dominio (`Game`, `JournalEntry`, `User`…) viven aquí, de modo que el backend los reutilice sin reescribir pantallas. En la fase 1 contiene solo tipos TypeScript; la validación (p. ej. Zod) se añade en la fase 3 cuando exista un borde de red que validar.
 3. **Capa de servicios con interfaz**: `services/` expone interfaces (`GameService`, `JournalService`…) y una implementación mock. Los componentes/hooks solo conocen la interfaz; sustituir mock por HTTP no toca las pantallas (ADR-001).
-4. **React Router** para rutas (`/`, `/journal`, `/collection`, `/profile`).
+4. **React Router** para rutas (`/`, `/journal`, `/collection`, `/collection/:gameId` —ficha del juego, feature 006—, `/profile`).
 5. **Estado**: estado local + hooks sobre servicios. Sin Redux/Zustand hasta que haya una necesidad demostrada. Para cache de servidor en fase 3 se evaluará TanStack Query.
 6. **Tailwind con design tokens** (colores, tipografías, sombras) definidos en la configuración; los componentes del Design System consumen tokens, no valores sueltos.
 7. **Testing**: Vitest + Testing Library; ESLint + Prettier.

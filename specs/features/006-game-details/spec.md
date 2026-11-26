@@ -1,6 +1,6 @@
 # 006 — Detalle del juego · Spec
 
-- **Estado:** Aprobada
+- **Estado:** Implementada
 - **Fase:** 2 — Core Journal Experience
 
 ## 1. Objetivo
