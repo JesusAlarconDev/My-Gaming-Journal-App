@@ -1,7 +1,7 @@
 # Game Journal — Product Requirements Document
 
-**Versión:** 0.2
-**Estado:** Draft (pendiente de aprobación)
+**Versión:** 1.0
+**Estado:** Aprobado
 **Tipo:** Personal Web Application
 
 ## 0. Decisiones de producto confirmadas
@@ -13,11 +13,11 @@
 | Estrategia | Frontend-first con datos mock (ver ADR-001) |
 | Entradas | Una entrada por videojuego, editable |
 | Autenticación | Posterior (fase 3) |
-| Idioma de la UI | Español e inglés, con textos centralizados. El selector llega en la feature 008, en el perfil; sin elección, se sigue el idioma del navegador (inglés si no es español ni inglés) |
+| Idioma de la UI | Español e inglés, con textos centralizados. El selector está implementado en la feature 008, en el perfil; sin elección, se sigue el idioma del navegador (inglés si no es español ni inglés) |
 | Iconos | `lucide-react` |
 | Navegación móvil | Barra inferior |
 | Estados de juego | Playing, Completed, Backlog, Abandoned, On Hold |
-| Tipografías y portadas placeholder | Las define el agente en el plan de 001 (ver `plan.md`) |
+| Tipografías y portadas placeholder | Fraunces, DM Sans y Caveat (vía `@fontsource`) y portadas locales en SVG |
 | Proveedor de datos de videojuegos | Se evaluará e integrará en una feature propia, posterior a 001 |
 | Relación Collection ↔ Journal | Navegación cerrada en la 004: desde la Colección se escribe la entrada de un juego sin entrada o se abre la que ya tiene. El **contenido** de la Colección (todo el catálogo, con o sin entrada) sigue siendo provisional hasta el proveedor externo de juegos |
 
@@ -64,7 +64,7 @@ El producto prioriza inicialmente una experiencia individual y personal. Las fun
 
 ### 5.1. Journal
 
-Diario principal donde se muestran las experiencias registradas.
+Diario principal estilo libro donde se muestran las experiencias registradas: se abre por la portada, cada entrada ocupa una doble página y se escribe y edita con el lápiz.
 
 Cada entrada debe contener:
 
@@ -74,16 +74,19 @@ Cada entrada debe contener:
 - Fecha de registro.
 - Tiempo jugado (opcional).
 - Estado del juego.
-- Aspectos que gustaron o no gustaron.
+- Qué gustó y qué no (texto libre).
 - Capturas e imágenes.
+- Valoraciones por categoría (Jugabilidad, Historia, Música, Gráficos).
 
 La feature 007 añade al libro del diario un **índice**: al abrir la portada se llega a él, con los juegos que tienen entrada en el orden del libro, y desde cada uno se va a su entrada. Desde el índice se ponen **marcapáginas** (8 como mucho), con estilo y color a elegir: sobresalen del libro con el título del juego, llevan a su entrada (también con el libro cerrado) y la entrada marcada muestra el resto de la cinta. En el teléfono se ven 6 pestañas como mucho, contando la del índice. Las entradas nuevas se siguen empezando con el lápiz.
 
+Una entrada se puede eliminar y deshacer (005). Las capturas se muestran, pero todavía no se pueden subir: llegará en la Fase 3.
+
 ### 5.2. Game Collection
 
-Colección de videojuegos del usuario.
+Colección de videojuegos del usuario: los juegos del catálogo y los que crea el propio usuario, tengan o no entrada en el diario. Que incluya juegos sin entrada es una decisión provisional que se replanteará con el proveedor externo de juegos.
 
-Estados iniciales:
+Cada juego muestra el estado de su entrada:
 
 - Playing.
 - Completed.
@@ -91,9 +94,14 @@ Estados iniciales:
 - Abandoned.
 - On Hold.
 
-Debe permitir consultar, filtrar y organizar los videojuegos.
+Los juegos sin entrada aparecen como "Sin entrada".
 
-En la feature 001 la colección es de solo lectura y se muestra con datos mock. La 003 añadió escribir una entrada desde ella, y la 004 permite abrir la entrada de un juego que ya la tiene y buscar por título, filtrar por estado y por género, y ordenar (título, valoración, más recientes), con el estado de la vista en la dirección. La 006 permite abrir la ficha de cada juego desde el título o la portada de su tarjeta. Si la colección incluye juegos sin entrada es una decisión provisional que se replanteará con el proveedor externo de juegos.
+La Colección permite:
+
+- Buscar por título, filtrar por estado y por género, y ordenar por título, valoración o más recientes. La búsqueda, los filtros y el orden quedan en la dirección, así que al volver se encuentra la misma vista.
+- Escribir la entrada de un juego que aún no la tiene, o abrir en el diario la que ya tiene.
+- Abrir la ficha del juego (5.3).
+- Eliminar un juego, junto con su entrada si la tiene, con confirmación y la opción de deshacerlo durante unos segundos.
 
 ### 5.3. Game Details
 
@@ -172,26 +180,26 @@ La experiencia debe priorizar legibilidad, accesibilidad y facilidad de navegaci
 
 ## 7. Alcance del MVP
 
-Incluido:
+Incluido (Fases 1 y 2, ya implementado con datos mock):
 
 - Estructura general de la aplicación.
 - Navegación.
 - Dashboard inicial.
 - Journal.
 - Colección de videojuegos.
-- Búsqueda y selección de juegos.
+- Búsqueda y selección de juegos (sobre el catálogo mock).
 - Creación y edición de entradas.
 - Valoraciones.
 - Reseñas.
 - Estados de videojuegos.
 - Diseño responsive.
 
-Preparación arquitectónica:
+Incluido (Fase 3, pendiente):
 
+- Persistencia en MongoDB a través de la API.
 - Autenticación.
-- Persistencia MongoDB.
-- Almacenamiento de imágenes.
-- Integración con proveedor externo de videojuegos.
+- Integración con un proveedor externo de videojuegos.
+- Subida y almacenamiento de capturas e imágenes de cada entrada (objetivo 3).
 
 No incluido inicialmente:
 
@@ -204,7 +212,23 @@ No incluido inicialmente:
 
 ### Entrega por fases
 
-El alcance del MVP se entrega de forma incremental (Fase 0 Foundation, 1 Frontend Foundation, 2 Core Journal Experience, 3 Backend Integration, 4 Personalized Discovery). La primera feature es **001 App Shell & Design System**: estructura, navegación, Design System y vistas iniciales de solo lectura con datos mock. Búsqueda de juegos, creación/edición de entradas, proveedor externo, autenticación y persistencia se especificarán en features posteriores.
+El MVP se entrega por fases. Cada feature tiene su spec en `specs/features/NNN-nombre/`.
+
+| Fase | Objetivo | Features | Estado |
+|---|---|---|---|
+| 0 — Foundation | Documentación de base: PRD, constitución, arquitectura, modelo de datos y ADR | — | Completada |
+| 1 — Frontend Foundation | Monorepo, Design System, navegación y vistas con datos mock | 001 App Shell & Design System | Completada |
+| 2 — Core Journal Experience | Diario y Colección completos con datos mock y persistencia local (ADR-002) | 002 Journal Book, 003 Create/Edit Entries, 004 Collection Navigation, 005 Delete Entries/Games, 006 Game Details, 007 Journal Index & Bookmarks, 008 Language Selector | Completada |
+| 3 — Backend Integration | API Express, persistencia en MongoDB, autenticación, proveedor de juegos y capturas | 009 base del backend (`apps/api` con MongoDB y servicios HTTP, con un usuario fijo), 010 autenticación, 011 proveedor externo de juegos, 012 subida de capturas | Siguiente |
+| 4 — Personalized Discovery | My Taste y recomendaciones | Por definir | Después del MVP |
+
+Condiciones para pasar de fase:
+
+- **De la 2 a la 3:** un ADR del backend aprobado y la spec 009 aprobada (ADR-001).
+- **Fin de la Fase 3 = MVP completo:** los indicadores de éxito (§8) se cumplen con los datos guardados en MongoDB, el usuario se identifica y puede subir capturas a sus entradas.
+- **De la 3 a la 4:** el MVP está cerrado.
+
+El orden de las features de la Fase 3 está decidido. Su contenido se fija en la spec de cada una, que debe aprobarse antes de implementarla.
 
 ## 8. Indicadores de éxito
 

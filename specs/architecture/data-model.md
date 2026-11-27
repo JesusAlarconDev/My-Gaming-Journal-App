@@ -31,8 +31,10 @@ Restricción: **una única `JournalEntry` por par (`userId`, `gameId`)**, editab
 | coverUrl? | string | Placeholder local en mock |
 | platforms | string[] | |
 | genres | string[] | |
-| releaseYear? | number | |
-| externalId? / source? | string | Reservado para proveedor externo (pendiente) |
+| releaseYear? | number | Solo el año; la fecha completa llegará con el proveedor |
+| developer? | string | Añadido en la feature 006 (ficha del juego) |
+| description? | string | Añadido en la feature 006. Texto en el idioma de los datos, sin traducir |
+| externalId? / source? | string | Reservado para proveedor externo (feature 011) |
 
 Los campos exactos de `Game` se refinarán al elegir proveedor.
 

@@ -1,7 +1,8 @@
 # ADR-001 — Estrategia Frontend-first con datos mock
 
-- **Estado:** Propuesta (pendiente de aprobación junto con el resto de la base documental)
+- **Estado:** Aprobada (modificada por ADR-002)
 - **Fecha:** 2026-11-02
+- **Revisada:** 2026-11-27
 
 ## Contexto
 
@@ -21,12 +22,26 @@ Comenzar por el frontend usando **datos mock**, sin Express, MongoDB, autenticac
 ## Consecuencias
 
 - (+) Iteración visual rápida; contratos informados por uso real.
-- (+) Sustituir `MockService` por `HttpService` no debe requerir cambios en pantallas.
+- (+) Sustituir la implementación mock (`createMockServices`) por una HTTP no debe requerir cambios en pantallas: solo cambia el objeto `services` que exporta `services/index.ts`.
 - (−) Riesgo de que el mock diverja de la API real → mitigado tipando el mock con `contracts`.
-- (−) Sin persistencia, los cambios no sobreviven a recargas en esta fase.
+- (−) ~~Sin persistencia, los cambios no sobreviven a recargas en esta fase.~~ Modificada por ADR-002: el mock guarda en `localStorage` lo que crea el usuario. Esos datos no se migran a la API.
 
 ## Reglas derivadas
 
-- Los componentes **no** importan datos mock directamente.
+- Los componentes **no** importan datos mock directamente. Solo `services/` importa desde `services/mock`.
 - Los servicios devuelven `Promise` (aunque el mock sea síncrono) para mantener la misma firma que el futuro HTTP.
+- El mock devuelve copias (`structuredClone`), como haría una respuesta de red: quien recibe los datos no puede modificar el estado del servicio.
+- Los errores de los servicios son `ServiceError` con un código identificable (`not_found`, `invalid`, `duplicate_entry`, `duplicate_game`, `duplicate_bookmark`, `bookmark_limit`). La API real debe responder con los mismos códigos, para que las vistas no cambien.
+- `SandboxService` (estado del almacenamiento y restaurar los datos de ejemplo) existe **solo en el mock**. La API real no lo ofrece, y su desaparición se decide en la spec que conecte el frontend con la API.
 - La transición a la fase 3 requiere nueva spec y aprobación.
+
+## Revisión (2026-11-27)
+
+La estrategia se ha mantenido durante las Fases 1 y 2 (features 001 a 008). Todas las vistas leen y escriben a través de la interfaz de servicios (`services/types.ts`), y las reglas de negocio (una entrada por juego, eliminar en cascada y restaurar, límite de marcapáginas, preferencia de idioma) las hace cumplir el servicio, no la interfaz. Esas reglas son la especificación de lo que deberá validar la API.
+
+Esta decisión se da por cerrada cuando:
+
+1. Esté aprobado un ADR del backend (estructura de `apps/api`, MongoDB y validación con Zod en `contracts`).
+2. La spec 009 (base del backend) esté implementada y se cumpla la consecuencia de arriba: el frontend funciona con la API cambiando solo `services/index.ts`.
+
+A partir de ahí, el mock sigue existiendo solo para los tests y el desarrollo sin backend, si la spec 009 así lo decide.
