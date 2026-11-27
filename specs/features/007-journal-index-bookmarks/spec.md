@@ -23,7 +23,7 @@ Añadir al libro del diario un **índice** justo después de la portada, con los
 | Dónde está el índice          | Después de la portada y antes de la primera entrada; **al abrir el libro se llega al índice**                                              | Petición del usuario                                                      |
 | Orden del índice              | El **orden del libro** (cronológico, de la entrada más antigua a la más reciente)                                                          | Respuesta del usuario; el índice coincide con el orden de las páginas    |
 | Qué juegos aparecen           | **Solo los que tienen entrada** en el libro                                                                                                | Respuesta del usuario; cada fila y cada marcapáginas llevan a una página |
-| Nueva entrada desde el índice | El índice ofrece "Nueva entrada" (el flujo de la 003). **Se revisará visualmente**; si sobra, se deja solo el lápiz flotante               | Respuesta del usuario                                                     |
+| Nueva entrada desde el índice | **No**: las entradas nuevas solo se empiezan con el lápiz flotante (decidido en la revisión visual)                                         | Respuesta del usuario                                                     |
 | Clic en el icono de la fila   | Pone el marcapáginas y abre un **tooltip** (estilo, color y "Quitar"); si ya estaba puesto, solo abre el tooltip                           | Respuesta del usuario                                                     |
 | Clic en la cinta del borde    | **Lleva a la entrada**, sin pasos intermedios                                                                                              | Respuesta del usuario                                                     |
 | Máximo                        | **8** marcapáginas (el usuario querría 10; se empieza con 8 para probar, así que el máximo es una constante fácil de cambiar)               | Respuesta del usuario                                                     |
@@ -57,7 +57,7 @@ Añadir al libro del diario un **índice** justo después de la portada, con los
 
 **RF-4 Índice de varias páginas.** Si las filas no caben en una página, el índice continúa en las siguientes (en doble página, izquierda y derecha; con una sola página, una detrás de otra) y se recorre con las flechas del libro. Cuántas filas caben por página lo fija el plan.
 
-**RF-5 Nueva entrada desde el índice.** El índice tiene la acción "Nueva entrada", que abre la página nueva del libro igual que el lápiz flotante (003). Su buscador permite elegir un juego o crear uno nuevo; no es un formulario nuevo. Esta acción se revisará visualmente y podría quitarse para dejar solo el lápiz.
+**RF-5 Nueva entrada.** El índice **no** tiene un botón "Nueva entrada": una entrada nueva se empieza, como hasta ahora, con el lápiz flotante (003), que también está con el índice a la vista. *(Se probó un botón en el índice y se quitó en la revisión visual.)*
 
 **RF-6 Poner un marcapáginas.** Pulsar el icono de una fila sin marcapáginas lo **pone** con estilo **cinta** y el **siguiente color de la paleta que no esté en uso** (si todos están en uso, el primero de la paleta), y abre su tooltip de personalización (RF-8). El icono indica su estado (`aria-pressed`) y tiene nombre accesible ("Marcapáginas de {juego}").
 
@@ -108,7 +108,7 @@ Los cambios se aplican al momento y se ven a la vez en la cinta del borde y en l
 2. El índice lista solo los juegos con entrada, en el orden del libro, cada uno con su nombre y el icono de marcapáginas a la derecha.
 3. Con más filas de las que caben en una página, el índice continúa en las siguientes sin desbordar.
 4. Pulsar el nombre de un juego del índice lleva a la primera página de su entrada.
-5. "Nueva entrada" en el índice abre la página nueva del libro.
+5. El índice no tiene botón "Nueva entrada"; el lápiz flotante sigue abriendo la página nueva con el índice a la vista.
 6. Pulsar el icono de una fila sin marcapáginas lo pone (cinta, siguiente color libre), lo muestra en el borde con el título del juego y abre el tooltip.
 7. En el tooltip se cambian estilo (3) y color (6), y el cambio se ve en la cinta del borde y en la de la entrada; Escape o pulsar fuera lo cierran y el foco vuelve al icono.
 8. "Quitar" en el tooltip quita el marcapáginas al momento, sin confirmación.
@@ -128,7 +128,7 @@ Los cambios se aplican al momento y se ven a la vez en la cinta del borde y en l
 
 ## 7. Casos límite
 
-- **Sin entradas** → el índice muestra un estado vacío con "Nueva entrada" y no hay marcapáginas.
+- **Sin entradas** → el índice muestra un estado vacío y no hay marcapáginas; la primera entrada se escribe con el lápiz.
 - **Muchas entradas** → el índice ocupa varias páginas (RF-4).
 - **Título muy largo** → se ajusta en la fila del índice y se trunca en la cinta (completo en su nombre accesible).
 - **8 marcapáginas** → RF-7.
@@ -165,10 +165,9 @@ Los cambios se aplican al momento y se ven a la vez en la cinta del borde y en l
 
 ## 10. Preguntas abiertas
 
-Ninguna. Quedan dos puntos para **iterar visualmente** con el usuario durante la implementación (no bloquean la spec):
+Ninguna. Queda un punto para **iterar visualmente** con el usuario durante la implementación (no bloquea la spec):
 
 - La maquetación móvil de las cintas (borde superior, RF-14).
-- Si "Nueva entrada" se queda en el índice o se deja solo el lápiz flotante (RF-5).
 
 ### Decisiones de la clarificación
 
@@ -188,4 +187,6 @@ Ninguna. Quedan dos puntos para **iterar visualmente** con el usuario durante la
 | Cinta al editar                | Se ve también en edición                                                       | Respuesta del usuario                                        |
 | Eliminar y deshacer            | El marcapáginas no vuelve                                                      | Respuesta del usuario                                        |
 | Volver al índice               | Pestaña fija "Índice" en el borde, fuera del máximo                            | Respuesta del usuario                                        |
-| "Nueva entrada" en el índice   | Se incluye y se revisa visualmente                                             | Respuesta del usuario                                        |
+| "Nueva entrada" en el índice   | Se quitó tras la revisión visual: solo el lápiz flotante                       | Respuesta del usuario                                        |
+| Títulos largos en las cintas   | Como mucho 12 caracteres y "…"; el título entero en el nombre accesible        | Revisión visual: el de Zelda se salía de la cinta            |
+| Cintas y borde del libro       | Las cintas quedan bajo el borde del libro y la de la página actual, encima     | Revisión visual: el borde se veía sobre la cinta             |

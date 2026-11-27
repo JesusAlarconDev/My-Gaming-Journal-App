@@ -208,7 +208,7 @@ Claves nuevas en `book.index.*` y `book.bookmarks.*`:
 
 ### 2.7 Maquetación y estilos (`features/journal/bookmarks.css`, nuevo; `styles.css`)
 
-- **Escritorio (`md` en adelante):** el contenedor del libro reserva a la derecha el sitio de las cintas (`md:pr-[var(--bookmark-out)]`, `--bookmark-out: 5.5rem`), así que nada sobresale de la página ni crea scroll horizontal. Las cintas se colocan en la ranura `--bookmark-slot: i` (pestaña "Índice" = 0), a `top: calc(4rem + i * 2.5rem)`, con `2.25rem` de alto. Nueve ranuras ocupan `26.5rem`, que cabe en la altura mínima del libro (`28rem`).
+- **Escritorio (`md` en adelante):** el contenedor del libro reserva a la derecha el sitio de las cintas (`md:pr-[var(--bookmark-out)]`, `--bookmark-out: 7rem`, ensanchado desde `5.5rem` tras la revisión visual), así que nada sobresale de la página ni crea scroll horizontal. Las cintas se colocan en la ranura `--bookmark-slot: i` (pestaña "Índice" = 0), a `top: calc(4rem + i * 2.5rem)`, con `2.25rem` de alto. Nueve ranuras ocupan `26.5rem`, que cabe en la altura mínima del libro (`28rem`). Las cintas empiezan `--bookmark-tuck` (`0.5rem`) por debajo del borde del libro: las inactivas quedan bajo él (el libro va en `.book-frame`, con `z-index: 1`) y la de la página actual, encima (`z-index: 2`), unida a su cola, que cubre el borde. El título visible se corta a 12 caracteres con "…" (`bookmarkLabel`, en `lib/bookmarks.ts`); el recorte por CSS queda de respaldo.
 - **Móvil (menos de `md`):** las cintas salen por el **borde superior**, de izquierda a derecha en el mismo orden. El contenedor reserva `pt-9`, y cada cinta es `flex-1 min-w-0` con el título truncado (con muchas, solo se ve el principio o el color). La cola dentro de la página es un trozo vertical corto en el relleno superior. **Esta maquetación es provisional y se itera con el usuario** (RF-14).
 - **Estilos** (`.bookmark--ribbon`, `--tab`, `--washi`), todos con fondo sólido bajo el texto:
   - **cinta de tela:** extremo en "V" (`clip-path`) y un brillo suave;
@@ -289,7 +289,7 @@ Los tests de vistas usan `renderRoutes` / `renderApp` y `useFastServices()` los 
 | Riesgo | Mitigación |
 | --- | --- |
 | Abrir en el índice rompe muchos tests del libro (asumen que al abrir se ve la primera entrada) | Se hace en un bloque propio, antes de los marcapáginas, actualizando los tests con un helper (`openToFirstEntry`); `startsOnEntry` no cambia |
-| El sitio reservado a la derecha (`5.5rem`) estrecha el libro entre `md` y `lg` y pasa a una sola página antes | Aceptable (la maquetación se decide por el ancho del contenedor); si molesta, se reduce `--bookmark-out` o el título visible en la iteración visual |
+| El sitio reservado a la derecha (`7rem`) estrecha el libro entre `md` y `lg` y pasa a una sola página antes | Aceptable (la maquetación se decide por el ancho del contenedor); si molesta, se reduce `--bookmark-out` o el título visible en la iteración visual |
 | 7 filas no caben con zoom o fuentes grandes | La lista del índice hace scroll dentro de su página; el reparto se puede ajustar con una constante |
 | Un ancestro con `transform` rompería el `position: fixed` del tooltip | Ninguno de los ancestros del índice lo tiene (las animaciones son capas aparte); el tooltip se cierra al cambiar de lugar o al animar; comprobado en el checklist |
 | Las flechas en los radios del tooltip pasan página | El manejador del libro ignora eventos de `input` y de `[data-book-keys="off"]`; test específico |
