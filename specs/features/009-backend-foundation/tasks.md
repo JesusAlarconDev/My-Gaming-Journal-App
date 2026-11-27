@@ -6,17 +6,17 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
 
 ## Bloque A — Reglas compartidas en `contracts` (RF-7b)
 
-- [ ] A1. Medir el tamaño actual del build de la web (`npm run build`, JS de `dist/assets`) y anotarlo como referencia para B8. _Verif.: tamaño anotado en este archivo._
-- [ ] A2. Crear `packages/contracts/src/text.ts` con `normalizeTitle`, `cleanTitle`, `TITLE_MAX` (120) y `TEXT_MAX` (2000), y exportarlo desde `index.ts`. Añadir `vitest` (dev) y el script `test` a `contracts`. _Verif.: `npm test -w @game-journal/contracts`._
-- [ ] A3. Mover `apps/web/src/lib/text.test.ts` a `contracts/src/text.test.ts` y añadir tests de `cleanTitle`. Borrar `apps/web/src/lib/text.ts`. _Verif.: los tests de `contracts` pasan._
-- [ ] A4. Cambiar las importaciones de la web (`collectionView`, `gameSearch`, `entryDraft`, `EditSecondPage`, `GameSearchCombobox`, `services/mock/index.ts`) a `@game-journal/contracts`. Quitar `TITLE_MAX`/`TEXT_MAX` de `entryDraft.ts`, sin reexportarlos. Usar `cleanTitle` en `createGame` del mock. _Verif.: `npm run typecheck`, `npm run lint` y los tests de la web pasan sin cambios en ellos._
+- [x] A1. Medir el tamaño actual del build de la web (`npm run build`, JS de `dist/assets`) y anotarlo como referencia para B8. _Verif.: tamaño anotado en este archivo._ Referencia: `index-*.js` 445,49 kB (gzip 138,17 kB).
+- [x] A2. Crear `packages/contracts/src/text.ts` con `normalizeTitle`, `cleanTitle`, `TITLE_MAX` (120) y `TEXT_MAX` (2000), y exportarlo desde `index.ts`. Añadir `vitest` (dev) y el script `test` a `contracts`. _Verif.: `npm test -w @game-journal/contracts`._
+- [x] A3. Mover `apps/web/src/lib/text.test.ts` a `contracts/src/text.test.ts` y añadir tests de `cleanTitle`. Borrar `apps/web/src/lib/text.ts`. _Verif.: los tests de `contracts` pasan._
+- [x] A4. Cambiar las importaciones de la web (`collectionView`, `gameSearch`, `entryDraft`, `EditSecondPage`, `GameSearchCombobox`, `services/mock/index.ts`) a `@game-journal/contracts`. Quitar `TITLE_MAX`/`TEXT_MAX` de `entryDraft.ts`, sin reexportarlos. Usar `cleanTitle` en `createGame` del mock. _Verif.: `npm run typecheck`, `npm run lint` y los tests de la web pasan sin cambios en ellos._
 
 ## Bloque B — Esquemas de Zod y errores en `contracts` (RF-7, RF-8)
 
-- [ ] B1. Añadir `zod` (^4.6.7) a `contracts` y `"sideEffects": false` a su `package.json`. _Verif.: `npm install` sin errores; `npm run typecheck`._
-- [ ] B2. `schemas/user.ts` (`userPreferencesSchema`, `userSchema`) y `user.ts` con los tipos inferidos (`import type` del esquema). _Verif.: tests de esquema (idioma válido, `fr` rechazado) y `expectTypeOf` de `User` y `UserPreferences`._
-- [ ] B3. `schemas/game.ts` (`gameSchema`, `gameTitleInputSchema` con `cleanTitle`, de 1 a `TITLE_MAX`) y `game.ts` con los tipos inferidos. _Verif.: tests: título vacío, solo espacios, 120 y 121 caracteres, espacios repetidos limpiados; `expectTypeOf<Game>`._
-- [ ] B4. `schemas/journal-entry.ts`:
+- [x] B1. Añadir `zod` (^4.6.7) a `contracts` y `"sideEffects": false` a su `package.json`. _Verif.: `npm install` sin errores; `npm run typecheck`._
+- [x] B2. `schemas/user.ts` (`userPreferencesSchema`, `userSchema`) y `user.ts` con los tipos inferidos (`import type` del esquema). _Verif.: tests de esquema (idioma válido, `fr` rechazado) y `expectTypeOf` de `User` y `UserPreferences`._
+- [x] B3. `schemas/game.ts` (`gameSchema`, `gameTitleInputSchema` con `cleanTitle`, de 1 a `TITLE_MAX`) y `game.ts` con los tipos inferidos. _Verif.: tests: título vacío, solo espacios, 120 y 121 caracteres, espacios repetidos limpiados; `expectTypeOf<Game>`._
+- [x] B4. `schemas/journal-entry.ts`:
   - `ratingSchema` (`z.literal([1..5])`) y `categoryRatingsSchema` (`z.partialRecord`);
   - `journalEntrySchema`;
   - `journalEntryFieldsSchema`: textos hasta `TEXT_MAX`, fechas `z.iso.datetime()`, `completedAt ≥ startedAt`, `playtimeMinutes` entero ≥ 0;
@@ -24,10 +24,10 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
   - y `journal-entry.ts` con los tipos inferidos.
 
   _Verif.: tests de cada regla de `validateEntryInput` (estado, rating 0/6/4.5/"5", categoría desconocida, orden de fechas, minutos −1/1.5) y textos de 2000 y 2001 caracteres; `expectTypeOf` de `JournalEntry`, `JournalEntryInput`, `Rating` y `CategoryRatings`._
-- [ ] B5. Regla `notAfterTomorrow(now)` en las fechas de `journalEntryFieldsSchema` (día UTC ≤ hoy UTC + 1), con la hora inyectable. _Verif.: tests con la hora fijada: hoy, mañana y mañana a las 23:59 Z se admiten; pasado mañana se rechaza._
-- [ ] B6. `schemas/bookmark.ts` (`bookmarkLookSchema`, `bookmarkInputSchema`, `bookmarkSchema`) y `bookmark.ts` con los tipos inferidos. _Verif.: tests de estilo y color desconocidos; `expectTypeOf<Bookmark>` y `<BookmarkLook>`._
-- [ ] B7. `errors.ts`: `API_ERROR_CODES` (los 6 del mock + `internal`), `ApiErrorCode` y `ApiErrorBody`. _Verif.: typecheck; test que comprueba que los códigos del mock (`ServiceErrorCode`) están en `API_ERROR_CODES`._
-- [ ] B8. Comprobar que la web compila, pasa sus tests y que su bundle no incluye Zod. _Verif.: `npm run typecheck`, tests de la web, `npm run build` y tamaño comparado con A1 (sin aumento apreciable; buscar `zod` en `dist/assets`)._
+- [x] B5. Regla `notAfterTomorrow(now)` en las fechas de `journalEntryFieldsSchema` (día UTC ≤ hoy UTC + 1), con la hora inyectable. _Verif.: tests con la hora fijada: hoy, mañana y mañana a las 23:59 Z se admiten; pasado mañana se rechaza._
+- [x] B6. `schemas/bookmark.ts` (`bookmarkLookSchema`, `bookmarkInputSchema`, `bookmarkSchema`) y `bookmark.ts` con los tipos inferidos. _Verif.: tests de estilo y color desconocidos; `expectTypeOf<Bookmark>` y `<BookmarkLook>`._
+- [x] B7. `errors.ts`: `API_ERROR_CODES` (los 6 del mock + `internal`), `ApiErrorCode` y `ApiErrorBody`. _Verif.: typecheck; test que comprueba que los códigos del mock (`ServiceErrorCode`) están en `API_ERROR_CODES`._
+- [x] B8. Comprobar que la web compila, pasa sus tests y que su bundle no incluye Zod. _Verif.: `npm run typecheck`, tests de la web, `npm run build` y tamaño comparado con A1 (sin aumento apreciable; buscar `zod` en `dist/assets`)._ Resultado: 445,51 kB (gzip 138,26 kB), +0,02 kB; sin Zod en el bundle.
 
 ## Bloque C — Esqueleto de la API (RF-1 a RF-6, RF-9 a RF-12)
 

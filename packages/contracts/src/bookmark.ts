@@ -1,3 +1,6 @@
+import type { z } from 'zod';
+import type { bookmarkInputSchema, bookmarkLookSchema, bookmarkSchema } from './schemas/bookmark';
+
 export const BOOKMARK_STYLES = ['ribbon', 'tab', 'washi'] as const;
 
 export type BookmarkStyle = (typeof BOOKMARK_STYLES)[number];
@@ -10,17 +13,13 @@ export type BookmarkColor = (typeof BOOKMARK_COLORS)[number];
 export const BOOKMARK_LIMIT = 8;
 
 /** What the player chooses for a bookmark. */
-export interface BookmarkLook {
-  style: BookmarkStyle;
-  color: BookmarkColor;
-}
+export type BookmarkLook = z.infer<typeof bookmarkLookSchema>;
+
+/** What the player sends to put a bookmark on an entry. */
+export type BookmarkInput = z.infer<typeof bookmarkInputSchema>;
 
 /**
  * A bookmark on a journal entry: one per entry at most, so the entry is its key. Its place among
  * the others is not stored: bookmarks always follow the order of the book. Dates are ISO 8601.
  */
-export interface Bookmark extends BookmarkLook {
-  entryId: string;
-  userId: string;
-  createdAt: string;
-}
+export type Bookmark = z.infer<typeof bookmarkSchema>;

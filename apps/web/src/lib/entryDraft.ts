@@ -1,5 +1,7 @@
 import {
   RATING_CATEGORIES,
+  TEXT_MAX,
+  TITLE_MAX,
   type CategoryRatings,
   type GameStatus,
   type JournalEntry,
@@ -8,8 +10,6 @@ import {
 } from '@game-journal/contracts';
 import type { TranslateParams, TranslationKey } from './i18n';
 
-export const TITLE_MAX = 120;
-export const TEXT_MAX = 2000;
 export const MINUTES_MAX = 59;
 
 /** The game of a draft: one that exists, or a title the player typed that becomes a new game on save. */

@@ -1,7 +1,6 @@
-import type { Locale } from '@game-journal/contracts';
+import { normalizeTitle, type Locale } from '@game-journal/contracts';
 import { DEFAULT_LOCALE, LOCALE_TAGS } from './i18n';
 import type { CollectionItem } from './library';
-import { normalizeTitle } from './text';
 
 export interface GameSearchResults {
   /** Games whose title matches, best first. Each carries its entry when the player already has one. */

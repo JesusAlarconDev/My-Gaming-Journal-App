@@ -1,9 +1,8 @@
 import { useEffect, useId, useRef } from 'react';
-import type { JournalEntry, Rating } from '@game-journal/contracts';
+import { TEXT_MAX, type JournalEntry, type Rating } from '@game-journal/contracts';
 import { captureSlots } from '@/lib/book';
 import { cx } from '@/lib/cx';
 import {
-  TEXT_MAX,
   type DraftError,
   type DraftErrors,
   type DraftGame,

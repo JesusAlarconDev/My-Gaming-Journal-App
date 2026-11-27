@@ -1,4 +1,5 @@
-import { normalizeTitle } from './text';
+import { describe, expect, it } from 'vitest';
+import { cleanTitle, normalizeTitle } from './text';
 
 describe('normalizeTitle', () => {
   it('lower-cases', () => {
@@ -21,5 +22,19 @@ describe('normalizeTitle', () => {
   it('makes titles that differ only in case, accents or spaces equal', () => {
     expect(normalizeTitle('Disco  Elysium')).toBe(normalizeTitle('disco elysium'));
     expect(normalizeTitle('Café')).toBe(normalizeTitle('cafe'));
+  });
+});
+
+describe('cleanTitle', () => {
+  it('trims and turns runs of whitespace into a single space', () => {
+    expect(cleanTitle('  Hollow \t  Knight \n')).toBe('Hollow Knight');
+  });
+
+  it('keeps case and accents', () => {
+    expect(cleanTitle('Pokémon  Rojo')).toBe('Pokémon Rojo');
+  });
+
+  it('returns an empty string for blank input', () => {
+    expect(cleanTitle('   ')).toBe('');
   });
 });

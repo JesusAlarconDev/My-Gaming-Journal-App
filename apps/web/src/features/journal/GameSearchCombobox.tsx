@@ -1,7 +1,7 @@
 import { useId, useMemo, useState, type KeyboardEvent, type Ref } from 'react';
-import type { JournalEntry } from '@game-journal/contracts';
+import { TITLE_MAX, type JournalEntry } from '@game-journal/contracts';
 import { cx } from '@/lib/cx';
-import { TITLE_MAX, type DraftGame } from '@/lib/entryDraft';
+import type { DraftGame } from '@/lib/entryDraft';
 import { DEFAULT_SEARCH_LIMIT, searchGames } from '@/lib/gameSearch';
 import { useActiveLocale, useT } from '@/lib/i18n';
 import type { CollectionItem } from '@/lib/library';

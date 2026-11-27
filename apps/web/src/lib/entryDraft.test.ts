@@ -1,7 +1,5 @@
-import type { JournalEntry } from '@game-journal/contracts';
+import { TEXT_MAX, TITLE_MAX, type JournalEntry } from '@game-journal/contracts';
 import {
-  TEXT_MAX,
-  TITLE_MAX,
   draftFromEntry,
   draftToInput,
   emptyDraft,

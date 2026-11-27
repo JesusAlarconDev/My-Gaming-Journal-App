@@ -2,7 +2,10 @@ import {
   BOOKMARK_COLORS,
   BOOKMARK_LIMIT,
   BOOKMARK_STYLES,
+  TITLE_MAX,
+  cleanTitle,
   isLocale,
+  normalizeTitle,
   type Bookmark,
   type BookmarkLook,
   type Game,
@@ -11,9 +14,7 @@ import {
   type User,
   type UserPreferences,
 } from '@game-journal/contracts';
-import { TITLE_MAX } from '@/lib/entryDraft';
 import { validateEntryInput } from '@/lib/entryInput';
-import { normalizeTitle } from '@/lib/text';
 import { ServiceError } from '../errors';
 import type { Services } from '../types';
 import { MOCK_USER } from './data/users';
@@ -82,7 +83,7 @@ export function createMockServices({ delayMs = 0, storage }: MockServicesOptions
       getGame: (id) => perform(() => store.games().find((game) => game.id === id), delayMs),
       createGame: (title) =>
         perform((): Game => {
-          const clean = title.trim().replace(/\s+/g, ' ');
+          const clean = cleanTitle(title);
           if (clean === '') throw new ServiceError('invalid', 'The title is empty');
           if (clean.length > TITLE_MAX) throw new ServiceError('invalid', 'The title is too long');
           const key = normalizeTitle(clean);

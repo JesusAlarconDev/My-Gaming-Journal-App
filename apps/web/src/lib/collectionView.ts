@@ -1,7 +1,11 @@
-import { GAME_STATUSES, type GameStatus, type Locale } from '@game-journal/contracts';
+import {
+  GAME_STATUSES,
+  normalizeTitle,
+  type GameStatus,
+  type Locale,
+} from '@game-journal/contracts';
 import { DEFAULT_LOCALE, LOCALE_TAGS } from './i18n';
 import type { CollectionItem } from './library';
-import { normalizeTitle } from './text';
 
 /** `none` is the games that have no entry yet. */
 export type StatusFilter = 'all' | 'none' | GameStatus;

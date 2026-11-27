@@ -1,15 +1,6 @@
-import type { Locale } from './locale';
+import type { z } from 'zod';
+import type { userPreferencesSchema, userSchema } from './schemas/user';
 
-export interface UserPreferences {
-  /** The language the player chose; absent while they have not chosen one (the app follows the browser). */
-  locale?: Locale;
-}
+export type UserPreferences = z.infer<typeof userPreferencesSchema>;
 
-export interface User {
-  id: string;
-  displayName: string;
-  avatarUrl?: string;
-  /** Always present, possibly empty. */
-  preferences: UserPreferences;
-  createdAt: string;
-}
+export type User = z.infer<typeof userSchema>;

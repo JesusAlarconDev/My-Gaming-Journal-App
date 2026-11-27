@@ -1,7 +1,7 @@
 import { useId } from 'react';
-import { RATING_CATEGORIES } from '@game-journal/contracts';
+import { RATING_CATEGORIES, TEXT_MAX } from '@game-journal/contracts';
 import { cx } from '@/lib/cx';
-import { TEXT_MAX, type DraftError, type DraftErrors, type EntryDraft } from '@/lib/entryDraft';
+import { type DraftError, type DraftErrors, type EntryDraft } from '@/lib/entryDraft';
 import { useT } from '@/lib/i18n';
 import { PlayedFields, type PlayedField } from './PlayedFields';
 import { RatingInput } from './RatingInput';
