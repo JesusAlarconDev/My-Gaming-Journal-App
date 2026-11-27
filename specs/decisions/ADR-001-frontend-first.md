@@ -41,7 +41,7 @@ La estrategia se ha mantenido durante las Fases 1 y 2 (features 001 a 008). Toda
 
 Esta decisión se da por cerrada cuando:
 
-1. Esté aprobado un ADR del backend (estructura de `apps/api`, MongoDB y validación con Zod en `contracts`).
-2. La spec 009 (base del backend) esté implementada y se cumpla la consecuencia de arriba: el frontend funciona con la API cambiando solo `services/index.ts`.
+1. Esté aprobado el ADR del backend (ADR-003: estructura de `apps/api`, MongoDB y validación con Zod en `contracts`).
+2. La spec 010 (conectar el frontend a la API) esté implementada y se cumpla la consecuencia de arriba: el frontend funciona con la API cambiando solo `services/index.ts`.
 
-A partir de ahí, el mock sigue existiendo solo para los tests y el desarrollo sin backend, si la spec 009 así lo decide.
+A partir de ahí, el mock sigue existiendo solo para los tests y el desarrollo sin backend, si la spec 010 así lo decide.

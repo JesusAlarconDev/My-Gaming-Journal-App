@@ -27,7 +27,7 @@ game-journal/
 │  │     ├─ services/       # interfaz + implementación mock (luego HTTP)
 │  │     └─ types/
 │  └─ api/                  # Express (se crea en fase 3)
-│     └─ src/{config,modules,middleware,shared}/
+│     └─ src/{config,middlewares,errors,models,services,controllers,routes}/  # por capas (ADR-003)
 ├─ packages/
 │  └─ contracts/            # tipos de dominio compartidos (se crea en 001)
 ├─ specs/                   # documentación SDD
@@ -48,6 +48,8 @@ game-journal/
 7. **Testing**: Vitest + Testing Library; ESLint + Prettier.
 8. **Escritura y persistencia en el mock** (feature 003, ADR-002): `JournalService` y `GameService` también crean y actualizan (`createEntry`, `updateEntry`, `createGame`), siempre como `Promise` y con la misma forma que tendrá la API. El mock guarda una instantánea (`entries` + juegos propios) en `localStorage`, y **solo `services/mock` lo toca**; si no está disponible, sigue en memoria. Un `SandboxService` existe **solo en el mock** (`getStatus`, `resetSampleData`) para avisar de que los cambios no se conservan y para restaurar los datos de ejemplo; la API real no lo tendrá. La feature 005 añade a los servicios **eliminar y deshacer**: `JournalService.deleteEntry` / `restoreEntry` y `GameService.deleteGame` / `restoreGame` (restaurar por `id`: el servicio guarda lo eliminado, en el mock en una papelera en memoria; con backend será un borrado lógico con un endpoint de restaurar). Eliminar un juego elimina también su entrada, como una sola operación del servicio. La instantánea guardada gana el campo opcional `removedGameIds` sin cambiar de versión (ADR-002). La feature 007 añade un `BookmarkService` para los marcapáginas del libro: `listBookmarks`, `addBookmark`, `updateBookmark` y `removeBookmark` (por `entryId`; errores `duplicate_bookmark` y `bookmark_limit`, con el máximo `BOOKMARK_LIMIT` en `contracts`). En el mock se guardan en el campo opcional `bookmarks` de la instantánea, también sin cambiar de versión; eliminar una entrada o su juego quita su marcapáginas en la misma escritura, y `resetSampleData` los borra. La feature 008 añade a `UserService` la preferencia de idioma del usuario (`User.preferences.locale`); el mock también la guarda, y `resetSampleData` la **conserva**.
 
+9. **API (feature 009, ADR-003)**: `apps/api` ofrece en `/api/v1` las mismas operaciones que la interfaz de servicios, con las mismas reglas y los mismos códigos de error, más `internal` (500). Responde siempre con `{ error: { code, message, details? } }` cuando algo falla. Mientras no haya autenticación, la API crea al arrancar un usuario por defecto, y la semilla de desarrollo (`npm run seed -w @game-journal/api`) carga los datos de ejemplo del mock. El frontend sigue usando el mock hasta la 010.
+
 ## 4. Flujo de datos (fases 1 y 2)
 
 ```
@@ -58,10 +60,11 @@ Fase 3: la implementación mock se reemplaza por una HTTP → API Express → Mo
 
 La Fase 3 se entrega en este orden (ver PRD §7), cada feature con su spec aprobada:
 
-1. **009 Base del backend:** `apps/api` (Express + TypeScript + Mongoose), MongoDB, validación con Zod en `contracts` y servicios HTTP en el frontend, con un usuario fijo. Requiere antes un ADR del backend.
-2. **010 Autenticación:** registro, inicio de sesión y `userId` real.
-3. **011 Proveedor externo de juegos:** a través de la API, para no exponer claves en el navegador. Aquí se refinan los campos de `Game` y el contenido de la Colección (ver `data-model.md`, "Pendiente de confirmar").
-4. **012 Subida de capturas:** subida y almacenamiento de las imágenes de cada entrada.
+1. **009 Base del backend:** `apps/api` (Express 5 + TypeScript + Mongoose), MongoDB Atlas, validación con Zod en `contracts`, endpoints con su validación y semilla de desarrollo, con un usuario fijo. Su arquitectura está en ADR-003.
+2. **010 Conectar el frontend:** servicios HTTP en el frontend, proxy de Vite, qué pasa con `SandboxService`, y arrancar la web y la API a la vez. Cierra el ADR-001.
+3. **011 Autenticación:** registro, inicio de sesión y `userId` real.
+4. **012 Proveedor externo de juegos:** a través de la API, para no exponer claves en el navegador. Aquí se refinan los campos de `Game` y el contenido de la Colección (ver `data-model.md`, "Pendiente de confirmar").
+5. **013 Subida de capturas:** subida y almacenamiento de las imágenes de cada entrada.
 
 ## 5. Dependencias iniciales (solo las necesarias para 001)
 
@@ -74,13 +77,14 @@ La Fase 3 se entrega en este orden (ver PRD §7), cada feature con su spec aprob
 | 1 | Tipografías (editorial + moderna + manuscrita) | **Delegado al agente:** Fraunces (editorial), DM Sans (UI), Caveat (manuscrita, solo acentos), vía `@fontsource` (sin CDN) | Plan 001 |
 | 2 | Idioma de la UI | **Decidido:** español e inglés. Textos centralizados; el selector llega en la feature 008, en el perfil, con el idioma del navegador como valor inicial (inglés si no es `es` ni `en`) | — |
 | 3 | Imágenes mock (portadas) | **Delegado al agente:** placeholders locales (SVG/gradiente), sin hotlinking | Plan 001 |
-| 4 | Proveedor de datos de juegos | Evaluar IGDB, RAWG, etc., consumidos desde la API | Feature 011 |
+| 4 | Proveedor de datos de juegos | Evaluar IGDB, RAWG, etc., consumidos desde la API | Feature 012 |
 | 5 | Librería de iconos | **Decidido:** `lucide-react` | — |
-| 6 | Validación en contracts | Zod: esquemas compartidos por la API y el frontend, de los que se obtienen los tipos | ADR del backend / feature 009 |
-| 7 | Caché de datos del servidor en el frontend | Evaluar TanStack Query frente a mantener `useAsync` | Feature 009 |
-| 8 | Qué pasa con `SandboxService` y el aviso de "los cambios no se conservan" | Desaparecen con la API; el mock queda para tests y desarrollo sin backend | Feature 009 |
-| 9 | Método de autenticación | Sesión con cookie, JWT u OAuth | Feature 010 |
-| 10 | Almacenamiento de imágenes | Disco local, almacenamiento en la nube (S3 o similar) o GridFS | Feature 012 |
+| 6 | Validación en contracts | **Decidido (ADR-003):** Zod; esquemas compartidos por la API y el frontend, de los que se obtienen los tipos | — |
+| 7 | Caché de datos del servidor en el frontend | Evaluar TanStack Query frente a mantener `useAsync` | Feature 010 |
+| 8 | Qué pasa con `SandboxService` y el aviso de "los cambios no se conservan" | Desaparecen con la API; el mock queda para tests y desarrollo sin backend | Feature 010 |
+| 9 | Método de autenticación | Sesión con cookie, JWT u OAuth | Feature 011 |
+| 10 | Almacenamiento de imágenes | Disco local, almacenamiento en la nube (S3 o similar) o GridFS | Feature 013 |
+| 11 | Build de producción de la API | Ejecutar con `tsx`, empaquetar con `tsup`/esbuild o compilar `contracts` (ADR-003 §1) | Al desplegar |
 
 ## 7. Riesgos
 
