@@ -89,4 +89,24 @@ describe('ChipGroup', () => {
     const row = screen.getAllByRole('radio')[0]!.closest('label')!.parentElement!;
     expect(row).toHaveClass('flex-wrap');
   });
+
+  it('marks the language of a label when it is given', () => {
+    render(
+      <ChipGroup
+        name="language"
+        legend="Idioma"
+        options={[
+          { value: 'es', label: 'Español', lang: 'es' },
+          { value: 'en', label: 'English', lang: 'en' },
+          { value: 'xx', label: 'Sin idioma' },
+        ]}
+        value="es"
+        onChange={() => {}}
+      />,
+    );
+    expect(screen.getByText('English')).toHaveAttribute('lang', 'en');
+    expect(screen.getByText('Español')).toHaveAttribute('lang', 'es');
+    expect(screen.getByRole('radio', { name: 'English' })).toBeInTheDocument();
+    expect(screen.getByText('Sin idioma').tagName).toBe('LABEL');
+  });
 });

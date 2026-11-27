@@ -93,6 +93,12 @@ describe('searchGames', () => {
     expect(searchGames(collection, '  Mi   juego  ').createTitle).toBe('Mi juego');
   });
 
+  it('gives the same results in English', () => {
+    expect(searchGames(collection, 'o', 8, 'en').results.map((item) => item.game.id)).toEqual(
+      searchGames(collection, 'o', 8, 'es').results.map((item) => item.game.id),
+    );
+  });
+
   it('works with an empty collection', () => {
     expect(searchGames([], 'algo')).toEqual({ results: [], canCreate: true, createTitle: 'algo' });
   });

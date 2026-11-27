@@ -2,11 +2,14 @@ import {
   BOOKMARK_COLORS,
   BOOKMARK_LIMIT,
   BOOKMARK_STYLES,
+  isLocale,
   type Bookmark,
   type BookmarkLook,
   type Game,
   type JournalEntry,
   type JournalEntryInput,
+  type User,
+  type UserPreferences,
 } from '@game-journal/contracts';
 import { TITLE_MAX } from '@/lib/entryDraft';
 import { validateEntryInput } from '@/lib/entryInput';
@@ -51,6 +54,16 @@ function assertValid(input: JournalEntryInput): void {
   if (problems.length > 0) throw new ServiceError('invalid', problems.join('; '));
 }
 
+/** Only the known preferences, so nothing else the caller sent ends up stored. */
+function validPreferences(changes: UserPreferences): UserPreferences {
+  const valid: UserPreferences = {};
+  if ('locale' in changes) {
+    if (!isLocale(changes.locale)) throw new ServiceError('invalid', 'Unknown language');
+    valid.locale = changes.locale;
+  }
+  return valid;
+}
+
 /** Only the look, so nothing else the caller sent ends up stored. */
 function validLook(look: BookmarkLook): BookmarkLook {
   if (!BOOKMARK_STYLES.includes(look.style) || !BOOKMARK_COLORS.includes(look.color)) {
@@ -61,6 +74,7 @@ function validLook(look: BookmarkLook): BookmarkLook {
 
 export function createMockServices({ delayMs = 0, storage }: MockServicesOptions = {}): Services {
   const store = createStore(storage === null ? undefined : (storage ?? browserStorage()));
+  const currentUser = (): User => ({ ...MOCK_USER, preferences: store.preferences() });
 
   return {
     games: {
@@ -210,7 +224,12 @@ export function createMockServices({ delayMs = 0, storage }: MockServicesOptions
         }, delayMs),
     },
     users: {
-      getCurrentUser: () => perform(() => MOCK_USER, delayMs),
+      getCurrentUser: () => perform(currentUser, delayMs),
+      updatePreferences: (changes) =>
+        perform(() => {
+          store.setPreferences({ ...store.preferences(), ...validPreferences(changes) });
+          return currentUser();
+        }, delayMs),
     },
     sandbox: {
       getStatus: () => perform(() => ({ persistent: store.persistent() }), delayMs),

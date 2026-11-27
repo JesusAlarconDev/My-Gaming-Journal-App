@@ -5,6 +5,7 @@ import type {
   JournalEntry,
   JournalEntryInput,
   User,
+  UserPreferences,
 } from '@game-journal/contracts';
 
 export interface GameService {
@@ -70,6 +71,11 @@ export interface BookmarkService {
 
 export interface UserService {
   getCurrentUser(): Promise<User>;
+  /**
+   * Merges `changes` into the player's preferences and returns the updated user. Rejects with
+   * `invalid` when a value is not allowed (a language that does not exist).
+   */
+  updatePreferences(changes: UserPreferences): Promise<User>;
 }
 
 /** Only the mock has this: the real API will not offer to restore sample data. */

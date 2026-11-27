@@ -4,6 +4,8 @@ import { cx } from '@/lib/cx';
 export interface ChipOption<T extends string> {
   value: T;
   label: string;
+  /** The language of the label when it is not the page's (e.g. "English" on a Spanish page). */
+  lang?: string;
 }
 
 interface ChipGroupProps<T extends string> {
@@ -54,7 +56,7 @@ export function ChipGroup<T extends string>({
                 className="sr-only"
               />
               {checked && <Check aria-hidden="true" size={16} strokeWidth={3} />}
-              {option.label}
+              {option.lang ? <span lang={option.lang}>{option.label}</span> : option.label}
             </label>
           );
         })}

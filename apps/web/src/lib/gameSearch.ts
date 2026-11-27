@@ -1,3 +1,5 @@
+import type { Locale } from '@game-journal/contracts';
+import { DEFAULT_LOCALE, LOCALE_TAGS } from './i18n';
 import type { CollectionItem } from './library';
 import { normalizeTitle } from './text';
 
@@ -21,6 +23,7 @@ export function searchGames(
   collection: readonly CollectionItem[],
   query: string,
   limit: number = DEFAULT_SEARCH_LIMIT,
+  locale: Locale = DEFAULT_LOCALE,
 ): GameSearchResults {
   const needle = normalizeTitle(query);
   const createTitle = query.trim().replace(/\s+/g, ' ');
@@ -32,7 +35,7 @@ export function searchGames(
     .sort((a, b) => {
       const rankA = a.title.startsWith(needle) ? 0 : 1;
       const rankB = b.title.startsWith(needle) ? 0 : 1;
-      return rankA - rankB || a.title.localeCompare(b.title, 'es');
+      return rankA - rankB || a.title.localeCompare(b.title, LOCALE_TAGS[locale]);
     });
 
   return {

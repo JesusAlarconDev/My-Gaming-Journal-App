@@ -7,17 +7,25 @@ import {
   createMemoryRouter,
   type RouteObject,
 } from 'react-router-dom';
+import type { Locale } from '@game-journal/contracts';
+import { LocaleProvider } from '@/app/LocaleProvider';
 
 /**
- * Renders views inside a data router, which `useBlocker` and the navigation state need. The
- * router is returned so a test can read where the app is (`router.state.location`).
+ * Renders views inside a data router, which `useBlocker` and the navigation state need, in a
+ * language (Spanish unless `locale` says otherwise). The router is returned so a test can read
+ * where the app is (`router.state.location`).
  */
 export function renderRoutes(
   routes: RouteObject[],
   initialEntries: Parameters<typeof createMemoryRouter>[1],
+  locale: Locale = 'es',
 ) {
   const router = createMemoryRouter(routes, initialEntries);
-  const result = render(<RouterProvider router={router} />);
+  const result = render(
+    <LocaleProvider initialLocale={locale}>
+      <RouterProvider router={router} />
+    </LocaleProvider>,
+  );
   return { router, ...result };
 }
 

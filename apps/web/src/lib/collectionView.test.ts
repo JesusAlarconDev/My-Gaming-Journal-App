@@ -52,6 +52,7 @@ describe('availableGenres', () => {
       item('C', { genres: ['Plataformas'] }),
     ];
     expect(availableGenres(collection)).toEqual(['Acción', 'Aventura', 'Plataformas', 'RPG']);
+    expect(availableGenres(collection, 'en')).toEqual(['Acción', 'Aventura', 'Plataformas', 'RPG']);
   });
 
   it('treats the same genre with other capitals or accents as one, keeping the first spelling', () => {
@@ -383,6 +384,28 @@ describe('applyCollectionQuery: order', () => {
       expect(result.indexOf('Abzu')).toBeLessThan(result.indexOf('átomo'));
       expect(result.indexOf('átomo')).toBeLessThan(result.indexOf('Éter'));
       expect(result.indexOf('Éter')).toBeLessThan(result.indexOf('Zelda'));
+    });
+
+    it('sorts the same way in English', () => {
+      const spanish = titles(applyCollectionQuery(collection, query({ sort: 'title-asc' }), 'es'));
+      const english = titles(applyCollectionQuery(collection, query({ sort: 'title-asc' }), 'en'));
+      expect(english.indexOf('2 Dark')).toBeLessThan(english.indexOf('10 Second Ninja'));
+      expect(english.indexOf('átomo')).toBeLessThan(english.indexOf('Éter'));
+      expect(english).toHaveLength(spanish.length);
+    });
+
+    it('follows the alphabet of the language: ñ after n in Spanish', () => {
+      const words = [item('Ñu'), item('Nube'), item('Oso')];
+      expect(titles(applyCollectionQuery(words, query({ sort: 'title-asc' }), 'es'))).toEqual([
+        'Nube',
+        'Ñu',
+        'Oso',
+      ]);
+      expect(titles(applyCollectionQuery(words, query({ sort: 'title-asc' }), 'en'))).toEqual(
+        [...words.map(({ game }) => game.title)].sort((a, b) =>
+          a.localeCompare(b, 'en-US', { sensitivity: 'base', numeric: true }),
+        ),
+      );
     });
 
     it('goes from Z to A the other way round', () => {

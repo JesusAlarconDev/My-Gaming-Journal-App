@@ -275,6 +275,12 @@ export const es = {
     description: 'Quién eres como jugador',
     memberSince: 'Contigo desde el {date}',
     statsTitle: 'Tus números',
+    language: {
+      title: 'Idioma',
+      legend: 'Idioma de la app',
+      changed: 'Ahora la app está en español.',
+      error: 'No se pudo guardar el idioma. Inténtalo de nuevo más tarde.',
+    },
   },
   sampleData: {
     title: 'Datos de ejemplo',

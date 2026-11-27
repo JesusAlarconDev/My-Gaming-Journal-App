@@ -2,8 +2,8 @@ import { useId, useMemo, useState, type KeyboardEvent, type Ref } from 'react';
 import type { JournalEntry } from '@game-journal/contracts';
 import { cx } from '@/lib/cx';
 import { TITLE_MAX, type DraftGame } from '@/lib/entryDraft';
-import { searchGames } from '@/lib/gameSearch';
-import { useT } from '@/lib/i18n';
+import { DEFAULT_SEARCH_LIMIT, searchGames } from '@/lib/gameSearch';
+import { useActiveLocale, useT } from '@/lib/i18n';
 import type { CollectionItem } from '@/lib/library';
 import { FieldError } from './FieldError';
 
@@ -42,7 +42,11 @@ export function GameSearchCombobox({
   const [activeIndex, setActiveIndex] = useState(-1);
   const [dismissed, setDismissed] = useState(false);
 
-  const search = useMemo(() => searchGames(collection, query), [collection, query]);
+  const locale = useActiveLocale();
+  const search = useMemo(
+    () => searchGames(collection, query, DEFAULT_SEARCH_LIMIT, locale),
+    [collection, query, locale],
+  );
   const options: Option[] = useMemo(
     () => [
       ...search.results.map((item): Option => ({ kind: 'game', item })),

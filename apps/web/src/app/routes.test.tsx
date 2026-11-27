@@ -1,10 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { renderRoutes } from '@/test/renderRoutes';
 import { routes } from './routes';
 
 async function renderAt(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(<RouterProvider router={router} />);
+  const { router } = renderRoutes(routes, { initialEntries: [path] });
   // Wait for the header greeting (async user load) so no state updates land after the test.
   await screen.findByText('Hola, Alex');
   return router;

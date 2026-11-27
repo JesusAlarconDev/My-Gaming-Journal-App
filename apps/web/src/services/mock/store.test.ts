@@ -2,7 +2,7 @@ import type { Bookmark, Game, JournalEntry } from '@game-journal/contracts';
 import { createFakeStorage } from '@/test/fakeStorage';
 import { MOCK_ENTRIES } from './data/entries';
 import { MOCK_GAMES } from './data/games';
-import { STORAGE_KEY, createStore } from './store';
+import { PREFERENCES_KEY, STORAGE_KEY, createStore } from './store';
 
 const NEW_ENTRY: JournalEntry = {
   id: 'entry-new',
@@ -392,6 +392,66 @@ describe('createStore', () => {
       store.reset();
       expect(store.bookmarks()).toEqual([]);
       expect(createStore(storage).bookmarks()).toEqual([]);
+    });
+  });
+
+  describe('preferences', () => {
+    it('starts without preferences and saves them under their own key', () => {
+      const storage = createFakeStorage();
+      const store = createStore(storage);
+      expect(store.preferences()).toEqual({});
+      store.setPreferences({ locale: 'en' });
+      expect(store.preferences()).toEqual({ locale: 'en' });
+      expect(JSON.parse(storage.data.get(PREFERENCES_KEY)!)).toEqual({ locale: 'en' });
+      expect(storage.data.has(STORAGE_KEY)).toBe(false);
+    });
+
+    it('lets a second store read them back', () => {
+      const storage = createFakeStorage();
+      createStore(storage).setPreferences({ locale: 'en' });
+      expect(createStore(storage).preferences()).toEqual({ locale: 'en' });
+    });
+
+    it.each(['{"locale":"fr"}', '{"locale":3}', '["en"]', 'not json', 'null'])(
+      'ignores unusable stored preferences: %s',
+      (raw) => {
+        const storage = createFakeStorage();
+        storage.data.set(PREFERENCES_KEY, raw);
+        expect(createStore(storage).preferences()).toEqual({});
+      },
+    );
+
+    it('keeps them in memory when the storage fails', () => {
+      const store = createStore(createFakeStorage({ failWrites: true }));
+      store.setPreferences({ locale: 'en' });
+      expect(store.preferences()).toEqual({ locale: 'en' });
+      expect(store.persistent()).toBe(false);
+    });
+
+    it('keeps them on reset, in memory and in storage', () => {
+      const storage = createFakeStorage();
+      const store = createStore(storage);
+      store.addEntry(NEW_ENTRY);
+      store.setPreferences({ locale: 'en' });
+      store.reset();
+      expect(store.entries()).toEqual(MOCK_ENTRIES);
+      expect(store.preferences()).toEqual({ locale: 'en' });
+      expect(storage.data.has(STORAGE_KEY)).toBe(false);
+      expect(createStore(storage).preferences()).toEqual({ locale: 'en' });
+    });
+
+    it('does not change the snapshot', () => {
+      const storage = createFakeStorage();
+      const store = createStore(storage);
+      store.setPreferences({ locale: 'en' });
+      store.addEntry(NEW_ENTRY);
+      expect(Object.keys(JSON.parse(storage.data.get(STORAGE_KEY)!)).sort()).toEqual([
+        'bookmarks',
+        'customGames',
+        'entries',
+        'removedGameIds',
+        'version',
+      ]);
     });
   });
 

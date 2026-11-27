@@ -1,4 +1,5 @@
-import { GAME_STATUSES, type GameStatus } from '@game-journal/contracts';
+import { GAME_STATUSES, type GameStatus, type Locale } from '@game-journal/contracts';
+import { DEFAULT_LOCALE, LOCALE_TAGS } from './i18n';
 import type { CollectionItem } from './library';
 import { normalizeTitle } from './text';
 
@@ -30,11 +31,23 @@ export const COLLECTION_SORTS: readonly CollectionSort[] = [
   'recent',
 ];
 
-// Accents and capitals do not matter and "Mundo 2" comes before "Mundo 10".
-const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+const collators = new Map<Locale, Intl.Collator>();
+
+/** Accents and capitals do not matter and "Mundo 2" comes before "Mundo 10". */
+function collatorFor(locale: Locale): Intl.Collator {
+  let collator = collators.get(locale);
+  if (!collator) {
+    collator = new Intl.Collator(LOCALE_TAGS[locale], { sensitivity: 'base', numeric: true });
+    collators.set(locale, collator);
+  }
+  return collator;
+}
 
 /** The genres of the collection, once each, in alphabetical order. */
-export function availableGenres(collection: readonly CollectionItem[]): string[] {
+export function availableGenres(
+  collection: readonly CollectionItem[],
+  locale: Locale = DEFAULT_LOCALE,
+): string[] {
   const byKey = new Map<string, string>();
   for (const { game } of collection) {
     for (const genre of game.genres) {
@@ -42,7 +55,7 @@ export function availableGenres(collection: readonly CollectionItem[]): string[]
       if (key !== '' && !byKey.has(key)) byKey.set(key, genre);
     }
   }
-  return [...byKey.values()].sort(collator.compare);
+  return [...byKey.values()].sort(collatorFor(locale).compare);
 }
 
 /** True when nothing narrows or reorders the collection (a search of only spaces counts as nothing). */
@@ -107,8 +120,12 @@ function matches(item: CollectionItem, query: CollectionQuery): boolean {
   return true;
 }
 
-const byTitle = (a: CollectionItem, b: CollectionItem) =>
-  collator.compare(a.game.title, b.game.title) || a.game.id.localeCompare(b.game.id);
+type Compare = (a: CollectionItem, b: CollectionItem) => number;
+
+const byTitle =
+  (collator: Intl.Collator): Compare =>
+  (a, b) =>
+    collator.compare(a.game.title, b.game.title) || a.game.id.localeCompare(b.game.id);
 
 /** Compares two values where a missing one always goes last. */
 function missingLast<T>(a: T | undefined, b: T | undefined, compare: (a: T, b: T) => number) {
@@ -118,22 +135,32 @@ function missingLast<T>(a: T | undefined, b: T | undefined, compare: (a: T, b: T
   return compare(a, b);
 }
 
-const sorters: Record<CollectionSort, ((a: CollectionItem, b: CollectionItem) => number) | null> = {
-  default: null,
-  'title-asc': byTitle,
-  'title-desc': (a, b) => byTitle(b, a),
-  rating: (a, b) => missingLast(a.entry?.rating, b.entry?.rating, (x, y) => y - x) || byTitle(a, b),
-  recent: (a, b) =>
-    missingLast(a.entry?.loggedAt, b.entry?.loggedAt, (x, y) => y.localeCompare(x)) ||
-    byTitle(a, b),
-};
+function sorterFor(sort: CollectionSort, locale: Locale): Compare | null {
+  const title = byTitle(collatorFor(locale));
+  switch (sort) {
+    case 'default':
+      return null;
+    case 'title-asc':
+      return title;
+    case 'title-desc':
+      return (a, b) => title(b, a);
+    case 'rating':
+      return (a, b) =>
+        missingLast(a.entry?.rating, b.entry?.rating, (x, y) => y - x) || title(a, b);
+    case 'recent':
+      return (a, b) =>
+        missingLast(a.entry?.loggedAt, b.entry?.loggedAt, (x, y) => y.localeCompare(x)) ||
+        title(a, b);
+  }
+}
 
 /** The games that fit the query, in the order it asks for. The collection itself is left untouched. */
 export function applyCollectionQuery(
   collection: readonly CollectionItem[],
   query: CollectionQuery,
+  locale: Locale = DEFAULT_LOCALE,
 ): CollectionItem[] {
   const result = collection.filter((item) => matches(item, query));
-  const sorter = sorters[query.sort];
+  const sorter = sorterFor(query.sort, locale);
   return sorter ? result.sort(sorter) : result;
 }

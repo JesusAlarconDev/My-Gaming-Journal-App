@@ -12,6 +12,7 @@ import { useLibrary } from '@/hooks/useLibrary';
 import { useSampleData } from '@/hooks/useSampleData';
 import { formatDate } from '@/lib/format';
 import { useT } from '@/lib/i18n';
+import { LanguageSection } from './LanguageSection';
 
 type ResetResult = 'done' | 'error' | null;
 
@@ -76,6 +77,7 @@ export function ProfilePage() {
             <StatsGrid stats={library.data.stats} includeAverageRating />
           )}
         </section>
+        <LanguageSection />
         <section aria-labelledby="profile-sample-title">
           <h2 id="profile-sample-title" className="mb-2 font-display text-2xl">
             {t('sampleData.title')}

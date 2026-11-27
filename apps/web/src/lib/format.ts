@@ -1,17 +1,34 @@
-import { t } from './i18n';
+import type { Locale } from '@game-journal/contracts';
+import { getLocale, LOCALE_TAGS, t } from './i18n';
 
-const dateFormat = new Intl.DateTimeFormat('es-ES', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
+const dateFormats = new Map<Locale, Intl.DateTimeFormat>();
+const numberFormats = new Map<Locale, Intl.NumberFormat>();
 
-const numberFormat = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+function cached<T>(cache: Map<Locale, T>, create: (tag: string) => T): T {
+  const locale = getLocale();
+  let format = cache.get(locale);
+  if (!format) {
+    format = create(LOCALE_TAGS[locale]);
+    cache.set(locale, format);
+  }
+  return format;
+}
 
-/** Formats an ISO date as "28 oct 2026" (UTC, so the result doesn't depend on the viewer's timezone). */
+/**
+ * Formats an ISO date in the active language, e.g. "28 oct 2026" (UTC, so the result doesn't
+ * depend on the viewer's timezone).
+ */
 export function formatDate(iso: string): string {
-  return dateFormat.format(new Date(iso));
+  return cached(
+    dateFormats,
+    (tag) =>
+      new Intl.DateTimeFormat(tag, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }),
+  ).format(new Date(iso));
 }
 
 /** Formats minutes as "5 min", "3 h" or "2 h 30 min". */
@@ -24,5 +41,8 @@ export function formatPlaytime(totalMinutes: number): string {
 }
 
 export function formatDecimal(value: number): string {
-  return numberFormat.format(value);
+  return cached(
+    numberFormats,
+    (tag) => new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }),
+  ).format(value);
 }

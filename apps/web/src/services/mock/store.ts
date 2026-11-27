@@ -2,9 +2,11 @@ import {
   BOOKMARK_COLORS,
   BOOKMARK_STYLES,
   GAME_STATUSES,
+  isLocale,
   type Bookmark,
   type Game,
   type JournalEntry,
+  type UserPreferences,
 } from '@game-journal/contracts';
 import { MOCK_ENTRIES } from './data/entries';
 import { MOCK_GAMES } from './data/games';
@@ -18,6 +20,11 @@ export interface StorageLike {
 
 export const STORAGE_KEY = 'game-journal:v1';
 const PROBE_KEY = `${STORAGE_KEY}:probe`;
+/**
+ * The player's preferences live under their own key, outside the snapshot, so restoring the sample
+ * data (which removes the snapshot) keeps them.
+ */
+export const PREFERENCES_KEY = `${STORAGE_KEY}:preferences`;
 const STORAGE_VERSION = 1;
 
 interface Snapshot {
@@ -111,6 +118,18 @@ function parseSnapshot(raw: string | null): Snapshot | undefined {
   return undefined;
 }
 
+/** Reads stored preferences; anything unreadable, or a language that does not exist, is left out. */
+function parsePreferences(raw: string | null): UserPreferences {
+  if (raw === null) return {};
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (isRecord(value) && isLocale(value.locale)) return { locale: value.locale };
+  } catch {
+    // Corrupt JSON: as if nothing had been chosen.
+  }
+  return {};
+}
+
 export interface MockStore {
   /** Live data: callers must copy it before handing it out (`respond` does). */
   entries(): JournalEntry[];
@@ -141,7 +160,10 @@ export interface MockStore {
   restoreEntry(id: string): void;
   /** Puts back a game, and its entry, that `trashedGame` returns. The caller has already checked it. */
   restoreGame(id: string): void;
-  /** Back to the sample data; the stored copy is removed. */
+  /** The player's preferences. Live data, like `entries`. */
+  preferences(): UserPreferences;
+  setPreferences(preferences: UserPreferences): void;
+  /** Back to the sample data; the stored copy is removed. The preferences are kept. */
   reset(): void;
   /** False when changes cannot be kept after the page closes (no storage, full, blocked…). */
   persistent(): boolean;
@@ -159,6 +181,7 @@ export function createStore(storage: StorageLike | undefined): MockStore {
   let customGames: Game[] = [];
   let removedGameIds: string[] = [];
   let bookmarkList: Bookmark[] = [];
+  let preferences: UserPreferences = {};
   let persistent = storage !== undefined;
   // Never saved: closing the page makes a removal final.
   const trashedEntries = new Map<string, JournalEntry>();
@@ -195,6 +218,7 @@ export function createStore(storage: StorageLike | undefined): MockStore {
         removedGameIds = stored.removedGameIds ?? [];
         bookmarkList = stored.bookmarks ?? [];
       }
+      preferences = parsePreferences(storage.getItem(PREFERENCES_KEY));
     } catch {
       persistent = false;
     }
@@ -290,7 +314,19 @@ export function createStore(storage: StorageLike | undefined): MockStore {
       if (trashed.entry) entries = [...entries, trashed.entry];
       save();
     },
+    preferences: () => preferences,
+    setPreferences(next) {
+      preferences = next;
+      if (!storage) return;
+      try {
+        storage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
+        persistent = true;
+      } catch {
+        persistent = false;
+      }
+    },
     reset() {
+      // The preferences are not sample data: they stay, in memory and in storage.
       loadSamples();
       if (!storage) return;
       try {

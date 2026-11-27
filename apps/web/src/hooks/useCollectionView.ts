@@ -11,6 +11,7 @@ import {
   parseCollectionQuery,
   type CollectionQuery,
 } from '@/lib/collectionView';
+import { useActiveLocale } from '@/lib/i18n';
 import type { CollectionItem } from '@/lib/library';
 
 /**
@@ -24,7 +25,8 @@ import type { CollectionItem } from '@/lib/library';
  */
 export function useCollectionView(collection: readonly CollectionItem[]) {
   const [params, setParams] = useSearchParams();
-  const genres = useMemo(() => availableGenres(collection), [collection]);
+  const locale = useActiveLocale();
+  const genres = useMemo(() => availableGenres(collection, locale), [collection, locale]);
   const fromAddress = useMemo(() => parseCollectionQuery(params, genres), [params, genres]);
 
   const [text, setText] = useState(fromAddress.q);
@@ -54,7 +56,10 @@ export function useCollectionView(collection: readonly CollectionItem[]) {
     );
   };
 
-  const results = useMemo(() => applyCollectionQuery(collection, query), [collection, query]);
+  const results = useMemo(
+    () => applyCollectionQuery(collection, query, locale),
+    [collection, query, locale],
+  );
 
   return {
     query,

@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { setActiveLocale } from '@/lib/i18n';
 
 /**
  * The mock services keep what the player writes in `localStorage`. Clear it after every test so a
@@ -8,6 +9,9 @@ import '@testing-library/jest-dom/vitest';
  */
 afterEach(() => {
   window.localStorage.clear();
+  // A test that switched the language leaves the next one in Spanish, as every test starts.
+  setActiveLocale('es');
+  document.documentElement.lang = 'es';
 });
 
 /**
