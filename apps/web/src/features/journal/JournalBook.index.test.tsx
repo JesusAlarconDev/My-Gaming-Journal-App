@@ -83,15 +83,15 @@ describe('JournalBook index', () => {
     expect(screen.getByRole('region', { name: 'Primera página de Celeste' })).toBeInTheDocument();
   });
 
-  it('starts a new entry from its own button', () => {
+  it('leaves new entries to the pencil: the index has no button for them', () => {
     render(<JournalBook items={items} layout="spread" />);
     fireEvent.click(cover());
-    fireEvent.click(
-      within(screen.getByRole('group', { name: 'Índice' })).getByRole('button', {
+    expect(
+      within(screen.getByRole('group', { name: 'Índice' })).queryByRole('button', {
         name: 'Nueva entrada',
       }),
-    );
-    expect(screen.getByRole('heading', { level: 2, name: 'Tu próxima aventura' })).toBeVisible();
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Nueva entrada' })).toHaveLength(1);
   });
 
   it('asks before leaving an entry with unsaved changes for the index', () => {

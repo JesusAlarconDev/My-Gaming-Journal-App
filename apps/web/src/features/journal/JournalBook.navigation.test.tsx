@@ -290,7 +290,7 @@ describe('JournalBook with no entries', () => {
     expect(screen.getByText('Aún no hay entradas. Empieza la primera.')).toBeInTheDocument();
     expect(previousEntry()).toHaveAttribute('aria-disabled', 'true');
     expect(nextEntry()).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Juegos del diario' })).not.toBeInTheDocument();
   });
 
   it('keeps the arrow keys harmless', () => {

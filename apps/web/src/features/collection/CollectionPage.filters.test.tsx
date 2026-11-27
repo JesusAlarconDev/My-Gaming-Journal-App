@@ -285,11 +285,7 @@ describe('Collection: after writing in the journal', () => {
     useFastServices();
     const { router } = renderApp(pages, '/journal');
     fireEvent.click(await screen.findByRole('button', { name: /Abrir el diario/ }));
-    fireEvent.click(
-      within(screen.getByRole('group', { name: 'Índice' })).getByRole('button', {
-        name: 'Nueva entrada',
-      }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Nueva entrada' }));
     fireEvent.change(screen.getByRole('combobox', { name: 'Juego' }), {
       target: { value: 'portal' },
     });

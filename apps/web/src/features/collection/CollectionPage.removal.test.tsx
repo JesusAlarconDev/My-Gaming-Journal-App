@@ -467,11 +467,7 @@ describe('Collection and the rest of the app', () => {
 
     await router.navigate('/journal');
     fireEvent.click(await screen.findByRole('button', { name: /Abrir el diario/ }));
-    fireEvent.click(
-      within(screen.getByRole('group', { name: 'Índice' })).getByRole('button', {
-        name: 'Nueva entrada',
-      }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Nueva entrada' }));
     fireEvent.change(screen.getByRole('combobox', { name: 'Juego' }), {
       target: { value: 'Elden Ring' },
     });

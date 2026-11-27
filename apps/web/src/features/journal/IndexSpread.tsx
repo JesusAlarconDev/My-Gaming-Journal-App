@@ -1,6 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { BookHeart, PenLine } from 'lucide-react';
-import { buttonStyles } from '@/components/ui/Button';
+import { BookHeart } from 'lucide-react';
 import type { BookLayout } from '@/lib/book';
 import { INDEX_ROWS_PER_PAGE, indexPageCount, indexRows, shownIndexPages } from '@/lib/bookPlace';
 import { cx } from '@/lib/cx';
@@ -15,7 +14,6 @@ interface IndexSpreadProps {
   layout: BookLayout;
   /** Goes to the entry at this place of the book. */
   onOpen: (entryIndex: number) => void;
-  onNewEntry: () => void;
   /** What goes at the right end of a row (the bookmark toggle). */
   renderRowEnd?: (item: JournalItem, entryIndex: number) => ReactNode;
   /** What goes under the title of the first page (the bookmark count). */
@@ -37,7 +35,6 @@ function IndexPage({
   side,
   underButtons,
   onOpen,
-  onNewEntry,
   renderRowEnd,
   firstPageExtra,
 }: IndexPageProps) {
@@ -106,20 +103,14 @@ function IndexPage({
           })}
         </ol>
       )}
-
-      {page === 0 && (
-        <button type="button" onClick={onNewEntry} className={buttonStyles('secondary', 'mt-6')}>
-          <PenLine aria-hidden="true" size={18} />
-          {t('book.index.newEntry')}
-        </button>
-      )}
     </section>
   );
 }
 
 /**
- * The index of the book, before the first entry: the games of the journal in the book's order,
- * a way to their entries and to a new one. In a spread it shows two pages of the index at a time.
+ * The index of the book, before the first entry: the games of the journal in the book's order and a
+ * way to their entries (a new one is written with the pencil). In a spread it shows two pages of
+ * the index at a time.
  */
 export function IndexSpread({ page, layout, ...props }: IndexSpreadProps) {
   const isSpread = layout === 'spread';

@@ -1,6 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import type { JournalEntry } from '@game-journal/contracts';
+import {
+  BOOKMARK_LIMIT,
+  type Bookmark,
+  type BookmarkLook,
+  type JournalEntry,
+} from '@game-journal/contracts';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { UndoNotice } from '@/components/ui/UndoNotice';
 import { useBookEditing } from '@/hooks/useBookEditing';
@@ -21,12 +26,17 @@ import {
   previousPlace,
   type BookPlace,
 } from '@/lib/bookPlace';
+import { bookmarkTabs, canAddBookmark } from '@/lib/bookmarks';
+import { cx } from '@/lib/cx';
 import { todayLocal, validateDraft, type DraftErrors } from '@/lib/entryDraft';
 import { useT } from '@/lib/i18n';
 import type { CollectionItem, JournalItem } from '@/lib/library';
 import { BookCover } from './BookCover';
 import { BookControls } from './BookControls';
 import { BookIconButton } from './BookIconButton';
+import { BookmarkRail } from './BookmarkRail';
+import { BookmarkTail } from './BookmarkTail';
+import { BookmarkToggle } from './BookmarkToggle';
 import { BookSpread } from './BookSpread';
 import { CoverOpenOverlay } from './CoverOpenOverlay';
 import { EditActions } from './EditActions';
@@ -59,6 +69,15 @@ interface JournalBookProps {
   openEntryFor?: string;
   /** Tells the page whether something unsaved is being written, so it can protect it. Must be stable. */
   onDirtyChange?: (dirty: boolean) => void;
+  /**
+   * The player's bookmarks. Without them (or without the three actions) the book draws no bookmark
+   * at all, only the "Índice" tab.
+   */
+  bookmarks?: Bookmark[];
+  /** Puts a bookmark on an entry. Rejects when it could not be saved; the book says so. */
+  onAddBookmark?: (entryId: string) => Promise<void>;
+  onUpdateBookmark?: (entryId: string, look: BookmarkLook) => Promise<void>;
+  onRemoveBookmark?: (entryId: string) => Promise<void>;
   /** Forces the layout instead of measuring the container; meant for tests. */
   layout?: BookLayout;
   /** Forces the narrow-book mode; meant for tests. */
@@ -98,6 +117,10 @@ export function JournalBook({
   startNewEntryFor,
   openEntryFor,
   onDirtyChange,
+  bookmarks,
+  onAddBookmark,
+  onUpdateBookmark,
+  onRemoveBookmark,
   layout: forcedLayout,
   compactCaptures: forcedCompact,
   today = todayLocal,
@@ -195,6 +218,18 @@ export function JournalBook({
   const onNewPage = isNew && position?.entryIndex === items.length;
   const item = onNewPage || !position ? undefined : items[position.entryIndex];
   const moving = turn !== null || opening || closing;
+
+  // Bookmarks: drawn only when the page hands them over with the ways to change them.
+  const bookmarksOn =
+    bookmarks !== undefined && !!onAddBookmark && !!onUpdateBookmark && !!onRemoveBookmark;
+  const bookmarkList = useMemo(
+    () => (bookmarksOn ? (bookmarks ?? []) : []),
+    [bookmarksOn, bookmarks],
+  );
+  const tabs = useMemo(() => bookmarkTabs(items, bookmarkList), [items, bookmarkList]);
+  const atLimit = !canAddBookmark(bookmarkList);
+  const limitId = useId();
+  const shownTab = item ? tabs.findIndex((tab) => tab.item.entry.id === item.entry.id) : -1;
 
   useEffect(() => {
     onDirtyChange?.(editing.dirty);
@@ -297,13 +332,42 @@ export function JournalBook({
    * pressed goes away, so the focus goes to the heading of the entry.
    */
   const openEntryAt = (entryIndex: number, focusHeading = false) => {
-    if (position?.entryIndex === entryIndex && position.side === 'first') return;
+    if (position?.entryIndex === entryIndex) return; // Already on it: nothing to turn.
     const forward = !position || entryIndex > position.entryIndex;
     goTo(
       entryPlace({ entryIndex, side: 'first' }),
       forward ? 'next' : 'previous',
       focusHeading ? () => setHeadingFocus((count) => count + 1) : undefined,
     );
+  };
+
+  /** The "Índice" tab: back to the first page of the index. */
+  const jumpToIndex = () => {
+    if (onIndex && current.page === 0) return;
+    goTo(INDEX_START, 'previous');
+  };
+
+  /** A bookmark on the closed cover: the book opens straight on its entry, as from the Collection. */
+  const openOnEntry = (entryIndex: number) => {
+    const shown = items[entryIndex];
+    if (!shown) return;
+    const target = { entryIndex, side: 'first' } as const;
+    setPlace(entryPlace(target));
+    setAnnouncement(announcementLabel(target, layout, items.length, shown.game.title));
+    setOpening(false);
+    setOpen(true);
+    setHeadingFocus((count) => count + 1);
+  };
+
+  const failBookmark = () => notices.fail(t('book.bookmarks.error'));
+  const addBookmark = (entryId: string) => {
+    onAddBookmark?.(entryId).catch(failBookmark);
+  };
+  const updateBookmark = (entryId: string, look: BookmarkLook) => {
+    onUpdateBookmark?.(entryId, look).catch(failBookmark);
+  };
+  const removeBookmark = (entryId: string) => {
+    onRemoveBookmark?.(entryId).catch(failBookmark);
   };
 
   const goToEntry = (entry: JournalEntry) => {
@@ -402,6 +466,8 @@ export function JournalBook({
       if (mode !== 'reading') return;
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.shiftKey) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest('input, textarea, select, [data-book-keys="off"]')) return;
       if (event.key === 'ArrowRight') {
         event.preventDefault();
         goNext();
@@ -423,126 +489,184 @@ export function JournalBook({
         ? announcementLabel(position, layout, items.length, item.game.title)
         : t('book.label');
 
+  const indexRowEnd = bookmarksOn
+    ? (row: JournalItem) => {
+        const entryId = row.entry.id;
+        return (
+          <BookmarkToggle
+            title={row.game.title}
+            bookmark={bookmarkList.find((bookmark) => bookmark.entryId === entryId)}
+            atLimit={atLimit}
+            limitId={limitId}
+            onAdd={() => addBookmark(entryId)}
+            onUpdate={(look) => updateBookmark(entryId, look)}
+            onRemove={() => removeBookmark(entryId)}
+          />
+        );
+      }
+    : undefined;
+  const bookmarkCount = bookmarksOn ? (
+    <div className="mt-1 text-sm text-cocoa-soft">
+      <p>{t('book.bookmarks.count', { n: bookmarkList.length, max: BOOKMARK_LIMIT })}</p>
+      {atLimit && <p>{t('book.bookmarks.limit', { max: BOOKMARK_LIMIT })}</p>}
+    </div>
+  ) : undefined;
+  const showRail = open || tabs.length > 0;
+
   return (
-    // Capped so the pages stay a comfortable reading size on very wide screens.
-    <div ref={containerRef} className="mx-auto w-full max-w-5xl">
-      {open ? (
-        <div ref={bookRef}>
-          <div className="relative">
-            <div
-              ref={entryRef}
-              tabIndex={-1}
-              role="group"
-              className={opening ? 'book-revealing' : closing ? 'book-hiding' : undefined}
-              aria-label={groupLabel}
-            >
-              {writing && position ? (
-                <EditSpread
-                  draft={editing.draft}
-                  errors={editing.errors}
-                  collection={collection}
-                  position={position}
-                  layout={layout}
-                  today={today()}
-                  gameLocked={mode === 'editing'}
-                  onChange={editing.setField}
-                  onGoToEntry={goToEntry}
-                />
-              ) : item && position ? (
-                <BookSpread
-                  item={item}
-                  position={position}
-                  layout={layout}
-                  compactCaptures={compactCaptures}
-                />
-              ) : (
-                <IndexSpread
-                  items={items}
-                  page={current.at === 'index' ? current.page : 0}
-                  layout={layout}
-                  onOpen={(entryIndex) => openEntryAt(entryIndex, true)}
-                  onNewEntry={startNewEntry}
+    // Capped so the pages stay a comfortable reading size on very wide screens. The outer box keeps
+    // the room for the bookmark tabs; the inner one has no padding, so it measures the book itself.
+    <div className={cx('mx-auto w-full max-w-5xl', showRail && 'book-bookmarked')}>
+      <div ref={containerRef}>
+        {open ? (
+          <div ref={bookRef}>
+            <div className="book-frame">
+              <div
+                ref={entryRef}
+                tabIndex={-1}
+                role="group"
+                className={opening ? 'book-revealing' : closing ? 'book-hiding' : undefined}
+                aria-label={groupLabel}
+              >
+                {writing && position ? (
+                  <EditSpread
+                    draft={editing.draft}
+                    errors={editing.errors}
+                    collection={collection}
+                    position={position}
+                    layout={layout}
+                    today={today()}
+                    gameLocked={mode === 'editing'}
+                    onChange={editing.setField}
+                    onGoToEntry={goToEntry}
+                  />
+                ) : item && position ? (
+                  <BookSpread
+                    item={item}
+                    position={position}
+                    layout={layout}
+                    compactCaptures={compactCaptures}
+                  />
+                ) : (
+                  <IndexSpread
+                    items={items}
+                    page={current.at === 'index' ? current.page : 0}
+                    layout={layout}
+                    onOpen={(entryIndex) => openEntryAt(entryIndex, true)}
+                    renderRowEnd={indexRowEnd}
+                    firstPageExtra={bookmarkCount}
+                  />
+                )}
+              </div>
+              {/* Hidden while the cover moves, like the tabs, so no strip of it shows over the cover. */}
+              {item && !onNewPage && shownTab >= 0 && !opening && !closing && (
+                <BookmarkTail
+                  bookmark={tabs[shownTab]!.bookmark}
+                  slot={shownTab + 1}
+                  count={tabs.length + 1}
                 />
               )}
+              {turn && <PageTurnOverlay direction={turn} layout={layout} onDone={endTurn} />}
+              {(opening || closing) && (
+                <CoverOpenOverlay
+                  layout={layout}
+                  direction={closing ? 'close' : 'open'}
+                  onDone={closing ? endClosing : endOpening}
+                />
+              )}
+              {!opening && !closing && (
+                <>
+                  <BookIconButton
+                    label={t('book.close')}
+                    onClick={closeBook}
+                    className="absolute top-3 right-3 z-10"
+                  >
+                    <X aria-hidden="true" size={22} strokeWidth={2.5} />
+                  </BookIconButton>
+                  {mode === 'reading' && item && (
+                    <>
+                      <EditPencil onClick={startEditing} className="absolute top-3 right-17 z-10" />
+                      <RemoveEntryButton
+                        onClick={askRemove}
+                        className="absolute top-3 right-31 z-10"
+                      />
+                    </>
+                  )}
+                </>
+              )}
             </div>
-            {turn && <PageTurnOverlay direction={turn} layout={layout} onDone={endTurn} />}
-            {(opening || closing) && (
-              <CoverOpenOverlay
-                layout={layout}
-                direction={closing ? 'close' : 'open'}
-                onDone={closing ? endClosing : endOpening}
+            {!opening && !closing && (
+              <BookmarkRail
+                tabs={tabs}
+                currentEntryIndex={item && !onNewPage ? position?.entryIndex : undefined}
+                indexTab={{ onIndex, onGo: jumpToIndex }}
+                onGo={(entryIndex) => openEntryAt(entryIndex)}
               />
             )}
-            {!opening && !closing && (
-              <>
-                <BookIconButton
-                  label={t('book.close')}
-                  onClick={closeBook}
-                  className="absolute top-3 right-3 z-10"
-                >
-                  <X aria-hidden="true" size={22} strokeWidth={2.5} />
-                </BookIconButton>
-                {mode === 'reading' && item && (
-                  <>
-                    <EditPencil onClick={startEditing} className="absolute top-3 right-17 z-10" />
-                    <RemoveEntryButton
-                      onClick={askRemove}
-                      className="absolute top-3 right-31 z-10"
-                    />
-                  </>
-                )}
-              </>
-            )}
-          </div>
-          <BookControls
-            place={current}
-            layout={layout}
-            rows={rows}
-            total={total}
-            isNew={onNewPage}
-            onPrevious={goPrevious}
-            onNext={goNext}
-          />
-          {mode !== 'reading' && (
-            <EditActions
-              saving={editing.saving}
-              saveFailed={editing.saveFailed}
-              onSave={save}
-              onDiscard={discard}
+            <BookControls
+              place={current}
+              layout={layout}
+              rows={rows}
+              total={total}
+              isNew={onNewPage}
+              onPrevious={goPrevious}
+              onNext={goNext}
             />
-          )}
-          <p aria-live="polite" className="sr-only">
-            {announcement}
+            {mode !== 'reading' && (
+              <EditActions
+                saving={editing.saving}
+                saveFailed={editing.saveFailed}
+                onSave={save}
+                onDiscard={discard}
+              />
+            )}
+            <p aria-live="polite" className="sr-only">
+              {announcement}
+            </p>
+            <NewEntryPencil onClick={startNewEntry} inactive={mode === 'new'} />
+          </div>
+        ) : (
+          <>
+            <div
+              className={cx(
+                'bookmark-cover-host',
+                layout === 'spread' && 'bookmark-cover-host--spread',
+              )}
+            >
+              <BookCover ref={coverRef} onOpen={openBook} layout={layout} />
+              <BookmarkRail tabs={tabs} onGo={openOnEntry} onCover />
+            </div>
+            <NewEntryPencil onClick={startNewFromCover} />
+          </>
+        )}
+        {bookmarksOn && (
+          // What a toggle that cannot add one more points to; read with it, never on its own.
+          <p id={limitId} hidden>
+            {t('book.bookmarks.limit', { max: BOOKMARK_LIMIT })}
           </p>
-          <NewEntryPencil onClick={startNewEntry} inactive={mode === 'new'} />
-        </div>
-      ) : (
-        <>
-          <BookCover ref={coverRef} onOpen={openBook} layout={layout} />
-          <NewEntryPencil onClick={startNewFromCover} />
-        </>
-      )}
-      <ConfirmDialog
-        open={editing.confirming}
-        title={t('book.confirm.title')}
-        description={t('book.confirm.description')}
-        confirmLabel={t('book.confirm.discard')}
-        cancelLabel={t('book.confirm.stay')}
-        onConfirm={editing.confirmLeave}
-        onCancel={editing.stay}
-      />
-      <ConfirmDialog
-        open={removing !== null}
-        destructive
-        busy={removal.busy}
-        title={t('book.remove.confirmTitle', { title: removing?.game.title ?? '' })}
-        description={t('book.remove.confirmDescription', { title: removing?.game.title ?? '' })}
-        confirmLabel={t('book.remove.confirm')}
-        cancelLabel={t('book.remove.cancel')}
-        onConfirm={confirmRemove}
-        onCancel={cancelRemove}
-      />
-      <UndoNotice notice={notices.notice} onDismiss={notices.dismiss} />
+        )}
+        <ConfirmDialog
+          open={editing.confirming}
+          title={t('book.confirm.title')}
+          description={t('book.confirm.description')}
+          confirmLabel={t('book.confirm.discard')}
+          cancelLabel={t('book.confirm.stay')}
+          onConfirm={editing.confirmLeave}
+          onCancel={editing.stay}
+        />
+        <ConfirmDialog
+          open={removing !== null}
+          destructive
+          busy={removal.busy}
+          title={t('book.remove.confirmTitle', { title: removing?.game.title ?? '' })}
+          description={t('book.remove.confirmDescription', { title: removing?.game.title ?? '' })}
+          confirmLabel={t('book.remove.confirm')}
+          cancelLabel={t('book.remove.cancel')}
+          onConfirm={confirmRemove}
+          onCancel={cancelRemove}
+        />
+        <UndoNotice notice={notices.notice} onDismiss={notices.dismiss} />
+      </div>
     </div>
   );
 }

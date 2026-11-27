@@ -7,7 +7,12 @@
 @layer components {
   :root {
     /* How far the tabs stick out to the right, and the room the book leaves for them. */
-    --bookmark-out: 5.5rem;
+    --bookmark-out: 7rem;
+    /*
+     * How far the tabs reach under the edge of the book. The tab of the page on show comes up over
+     * the edge instead, joined to the rest of its ribbon on the page.
+     */
+    --bookmark-tuck: 0.5rem;
     --bookmark-size: 2.25rem;
     --bookmark-gap: 0.25rem;
     /* From md the tabs start below the corner buttons of the page (close, edit, remove). */
@@ -31,17 +36,28 @@
     width: 50%;
   }
 
+  /* Above the tabs, so they look tucked under it. */
   .bookmark-cover-host .book-cover {
+    z-index: 1;
     width: 100%;
   }
 
+  /*
+   * The open book, above the tabs that are not current, which look tucked under its edge. The tab
+   * of the page on show goes above it (see `.bookmark[aria-current]`).
+   */
+  .book-frame {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* No z-index of its own: each tab is stacked against the book (under it, or over it if current). */
   .bookmark-rail {
     position: absolute;
-    z-index: 5;
     top: 0;
     right: 0.75rem;
     left: 0.75rem;
-    height: var(--bookmark-size);
+    height: calc(var(--bookmark-size) + var(--bookmark-tuck));
   }
 
   .bookmark-rail--cover {
@@ -60,15 +76,22 @@
     list-style: none;
   }
 
+  /* Each row takes the whole rail, so every tab has the same room whatever its title. */
+  .bookmark-rail__list > li {
+    width: 100%;
+  }
+
   .bookmark {
     --bookmark-color: var(--color-sage-deep);
     display: flex;
     align-items: center;
     justify-content: center;
+    position: relative;
+    z-index: 0;
     gap: 0.25rem;
     width: 100%;
     min-width: 0;
-    height: calc(var(--bookmark-size) - 0.5rem);
+    height: calc(var(--bookmark-size) - 0.5rem + var(--bookmark-tuck));
     border: 0;
     padding: 0 0.5rem;
     background-color: var(--bookmark-color);
@@ -80,10 +103,14 @@
     cursor: pointer;
   }
 
-  /* The bookmark of the page on show sticks out further than the rest. */
+  /* The bookmark of the page on show sticks out further than the rest, and over the book's edge. */
   .bookmark[aria-current],
   .bookmark:hover {
-    height: var(--bookmark-size);
+    height: calc(var(--bookmark-size) + var(--bookmark-tuck));
+  }
+
+  .bookmark[aria-current] {
+    z-index: 2;
   }
 
   /* The global ring would be cut by the shapes: draw it inside the tab. */
@@ -160,40 +187,27 @@
 
   /*
    * The rest of the ribbon on the page it marks. Decorative (aria-hidden, no pointer events). It
-   * stays inside the padding of the page, so it never covers text. On phones it lines up with its
-   * tab in the grid above the book.
+   * covers the edge of the book and stays inside the padding of the page, so it never covers text.
+   * On phones it lines up with its tab in the grid above the book. Plain, in exactly the tab's
+   * colour and with no shadow of its own, so tab and tail read as one ribbon.
    */
   .bookmark-tail {
     pointer-events: none;
     position: absolute;
     z-index: 1;
-    top: 0.375rem;
+    top: 0;
     left: calc(
       0.75rem + (100% - 1.5rem + var(--bookmark-gap)) * var(--bookmark-slot) / var(--bookmark-count)
     );
     width: calc(
       (100% - 1.5rem + var(--bookmark-gap)) / var(--bookmark-count) - var(--bookmark-gap)
     );
-    height: 0.5rem;
+    height: 0.875rem;
     background-color: var(--bookmark-color);
-    box-shadow: 0 1px 2px rgb(59 35 22 / 0.25);
-  }
-
-  .bookmark-tail--ribbon {
-    background-image: linear-gradient(rgb(255 255 255 / 0.12), rgb(0 0 0 / 0.12));
   }
 
   .bookmark-tail--tab {
     border-radius: 0 0 0.25rem 0.25rem;
-  }
-
-  .bookmark-tail--washi {
-    opacity: 0.9;
-    background-image: repeating-linear-gradient(
-      45deg,
-      rgb(255 253 248 / 0.28) 0 4px,
-      transparent 4px 8px
-    );
   }
 
   @media (width >= 48rem) {
@@ -206,20 +220,20 @@
       top: 0;
       right: 0;
       left: auto;
-      width: var(--bookmark-out);
+      width: calc(var(--bookmark-out) + var(--bookmark-tuck));
       height: auto;
       padding-top: var(--bookmark-top);
     }
 
     .bookmark-rail--cover {
       bottom: auto;
-      left: 100%;
+      left: calc(100% - var(--bookmark-tuck));
     }
 
     .bookmark-rail__list {
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
+      align-items: stretch;
     }
 
     .bookmark {
@@ -229,9 +243,11 @@
       padding: 0 0.75rem 0 0.5rem;
     }
 
+    /* Sideways the current tab only sticks out further: same height as the rest and as its tail. */
     .bookmark[aria-current],
     .bookmark:hover {
       width: 100%;
+      height: var(--bookmark-size);
     }
 
     /* Shapes, with the outer end on the right. */
@@ -263,9 +279,9 @@
       top: calc(
         var(--bookmark-top) + var(--bookmark-slot) * (var(--bookmark-size) + var(--bookmark-gap))
       );
-      right: 0.375rem;
+      right: 0;
       left: auto;
-      width: 1.25rem;
+      width: 1.625rem;
       height: var(--bookmark-size);
     }
 

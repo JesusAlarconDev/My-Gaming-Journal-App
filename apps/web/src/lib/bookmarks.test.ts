@@ -1,5 +1,12 @@
 import { BOOKMARK_COLORS, BOOKMARK_LIMIT, type Bookmark } from '@game-journal/contracts';
-import { DEFAULT_BOOKMARK_STYLE, bookmarkTabs, canAddBookmark, nextFreeColor } from './bookmarks';
+import {
+  BOOKMARK_TITLE_MAX,
+  DEFAULT_BOOKMARK_STYLE,
+  bookmarkLabel,
+  bookmarkTabs,
+  canAddBookmark,
+  nextFreeColor,
+} from './bookmarks';
 import type { JournalItem } from './library';
 
 const item = (n: number): JournalItem => ({
@@ -54,6 +61,29 @@ describe('nextFreeColor', () => {
   it('goes back to the first colour when all are in use', () => {
     const all = BOOKMARK_COLORS.map((color, n) => bookmark(`e${n}`, color));
     expect(nextFreeColor(all)).toBe(BOOKMARK_COLORS[0]);
+  });
+});
+
+describe('bookmarkLabel', () => {
+  it(`keeps a title of up to ${BOOKMARK_TITLE_MAX} characters whole`, () => {
+    expect(bookmarkLabel('Celeste')).toBe('Celeste');
+    expect(bookmarkLabel('Ori and Will')).toBe('Ori and Will');
+  });
+
+  it('cuts a longer title with an ellipsis, without a space before it', () => {
+    expect(bookmarkLabel('The Legend of Zelda: Breath of the Wild')).toBe('The Legend o…');
+    expect(bookmarkLabel('Hollow Knight')).toBe('Hollow Knigh…');
+    expect(bookmarkLabel('Ori and the Will')).toBe('Ori and the…');
+  });
+
+  it('counts characters, not code units', () => {
+    const twelve = '🎮'.repeat(BOOKMARK_TITLE_MAX);
+    expect(bookmarkLabel(twelve)).toBe(twelve);
+    expect(bookmarkLabel(`${twelve}🎮`)).toBe(`${twelve}…`);
+  });
+
+  it('ignores spaces around the title', () => {
+    expect(bookmarkLabel('  Hades  ')).toBe('Hades');
   });
 });
 

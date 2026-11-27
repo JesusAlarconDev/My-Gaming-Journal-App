@@ -38,6 +38,19 @@ export function nextFreeColor(bookmarks: readonly Bookmark[]): BookmarkColor {
   return BOOKMARK_COLORS.find((color) => !used.has(color)) ?? BOOKMARK_COLORS[0];
 }
 
+/** The most characters of a title a bookmark tab shows; a longer one is cut with "…". */
+export const BOOKMARK_TITLE_MAX = 12;
+
+/**
+ * The title printed on a bookmark tab: whole if it fits in `BOOKMARK_TITLE_MAX` characters, or cut
+ * there (without a trailing space) followed by "…". Counts characters, not UTF-16 units.
+ */
+export function bookmarkLabel(title: string): string {
+  const characters = Array.from(title.trim());
+  if (characters.length <= BOOKMARK_TITLE_MAX) return characters.join('');
+  return `${characters.slice(0, BOOKMARK_TITLE_MAX).join('').trimEnd()}…`;
+}
+
 export function canAddBookmark(bookmarks: readonly Bookmark[]): boolean {
   return bookmarks.length < BOOKMARK_LIMIT;
 }

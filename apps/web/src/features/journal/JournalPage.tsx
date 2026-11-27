@@ -5,6 +5,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { useBookmarks } from '@/hooks/useBookmarks';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useLibrary } from '@/hooks/useLibrary';
 import { useSampleData } from '@/hooks/useSampleData';
@@ -17,6 +18,7 @@ import { JournalBook } from './JournalBook';
 export function JournalPage() {
   const t = useT();
   const library = useLibrary();
+  const bookmarks = useBookmarks();
   const sampleData = useSampleData();
   const navigate = useNavigate();
   const location = useLocation();
@@ -40,13 +42,17 @@ export function JournalPage() {
 
   const { reload } = library;
   const { refresh } = sampleData;
+  const reloadBookmarks = bookmarks.reload;
   // After saving, removing or restoring an entry.
   const onChanged = useCallback(async () => {
     // Reloading keeps the book on screen: the state stays `success` while it is fetched again.
     await reload();
+    // Removing an entry takes its bookmark with it. The book works without bookmarks, so a failure
+    // here is not the page's.
+    await reloadBookmarks().catch(() => {});
     // A full storage only shows up when writing, so ask again now.
     await refresh();
-  }, [reload, refresh]);
+  }, [reload, refresh, reloadBookmarks]);
 
   return (
     <>
@@ -72,6 +78,13 @@ export function JournalPage() {
           startNewEntryFor={target?.kind === 'new' ? target.gameId : undefined}
           openEntryFor={target?.kind === 'open' ? target.gameId : undefined}
           onDirtyChange={setDirty}
+          // Without its bookmarks (still loading, or they failed) the book simply has none.
+          {...(bookmarks.status === 'success' && {
+            bookmarks: bookmarks.bookmarks,
+            onAddBookmark: bookmarks.add,
+            onUpdateBookmark: bookmarks.update,
+            onRemoveBookmark: bookmarks.remove,
+          })}
         />
       )}
       <ConfirmDialog

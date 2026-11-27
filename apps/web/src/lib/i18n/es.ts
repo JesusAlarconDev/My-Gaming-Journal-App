@@ -86,8 +86,6 @@ export const es = {
     },
     unrated: 'Sin calificar',
     suggestions: 'Juegos que podrían gustarte',
-    emptyTitle: 'Tu diario está vacío',
-    emptyDescription: 'Cuando registres un juego, aparecerá aquí.',
     new: {
       title: 'Tu próxima aventura',
       entry: 'Nueva entrada',
@@ -118,7 +116,6 @@ export const es = {
       page: 'página {page} de {total}',
       position: 'Índice · {n} de {total}',
       empty: 'Aún no hay entradas. Empieza la primera.',
-      newEntry: 'Nueva entrada',
     },
     bookmarks: {
       count: 'Marcapáginas: {n} de {max}',
