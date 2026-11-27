@@ -34,9 +34,11 @@ Restricción: **una única `JournalEntry` por par (`userId`, `gameId`)**, editab
 | releaseYear? | number | Solo el año; la fecha completa llegará con el proveedor |
 | developer? | string | Añadido en la feature 006 (ficha del juego) |
 | description? | string | Añadido en la feature 006. Texto en el idioma de los datos, sin traducir |
-| externalId? / source? | string | Reservado para proveedor externo (feature 011) |
+| externalId? / source? | string | Reservado para proveedor externo (feature 012) |
 
 Los campos exactos de `Game` se refinarán al elegir proveedor.
+
+Cambios de la feature 009 (API con MongoDB; ADR-003): cada `Game` pertenece a un usuario. La base de datos guarda su `userId`, pero el tipo `Game` de `contracts` no cambia: el frontend no lo ve. Los campos de persistencia (`normalizedTitle`, `deletedAt` y la marca de "eliminado con su juego") son internos de la API y no aparecen en las respuestas. Los juegos y entradas eliminados se guardan con `deletedAt` y se borran definitivamente a los 7 días. Los marcapáginas se borran del todo.
 
 ## JournalEntry
 
@@ -80,7 +82,7 @@ Lo que el usuario escribe al crear o editar una entrada; el servicio añade `id`
 | startedAt? / completedAt? | ISO date | Día a medianoche UTC; sin fechas futuras; `completedAt ≥ startedAt` |
 | playtimeMinutes? | number | Entero ≥ 0, en minutos totales |
 
-El servicio valida estas reglas y rechaza con un error identificable un valor que las incumpla o una segunda entrada para el mismo juego.
+El servicio valida estas reglas y rechaza con un error identificable un valor que las incumpla o una segunda entrada para el mismo juego. Desde la feature 009, estas reglas son esquemas de Zod en `contracts`, junto con `normalizeTitle`, `TITLE_MAX` (120) y `TEXT_MAX` (2000). La API aplica además dos reglas que antes solo comprobaba el formulario: `review`, `likedText` y `dislikedText` tienen como mucho 2000 caracteres, y `startedAt`/`completedAt` no pueden ser días futuros (con un día de margen por las zonas horarias).
 
 Cambio de la feature 008: `User` gana `preferences` con el idioma de la interfaz (`locale?`). Se lee y se guarda a través de `UserService`; restaurar los datos de ejemplo la conserva.
 
