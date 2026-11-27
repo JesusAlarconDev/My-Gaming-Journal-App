@@ -40,14 +40,14 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
 
 ## Bloque D — Persistencia e infraestructura de tests (RF-17 a RF-21, RF-26)
 
-- [ ] D1. Infraestructura de tests: `vitest.config.ts` (`node`, `globalSetup` con `MongoMemoryReplSet` de 1 nodo, `provide` de la URI), `test/db.ts` (base por archivo, vaciar colecciones antes de cada test, desconectar) y `test/factories.ts`. _Verif.: un test que conecta, escribe y lee un documento; los tests no leen `MONGODB_URI` del entorno (CA-19)._
-- [ ] D2. `config/database.ts`: `connectDatabase(uri)` con `syncIndexes()` en todos los modelos y `disconnectDatabase()`. _Verif.: lo usan los tests de D3._
-- [ ] D3. Modelos `User`, `Game`, `JournalEntry` y `Bookmark` con los campos e índices del plan §3.3 (`deletedAt: null` por defecto, únicos parciales con `$type: 'null'`, TTL de 604800 s en juegos y entradas). _Verif.: tests:_
+- [x] D1. Infraestructura de tests: `vitest.config.ts` (`node`, `globalSetup` con `MongoMemoryReplSet` de 1 nodo, `provide` de la URI), `test/db.ts` (base por archivo, vaciar colecciones antes de cada test, desconectar) y `test/factories.ts`. _Verif.: un test que conecta, escribe y lee un documento; los tests no leen `MONGODB_URI` del entorno (CA-19)._
+- [x] D2. `config/database.ts`: `connectDatabase(uri)` con `syncIndexes()` en todos los modelos y `disconnectDatabase()`. _Verif.: lo usan los tests de D3._
+- [x] D3. Modelos `User`, `Game`, `JournalEntry` y `Bookmark` con los campos e índices del plan §3.3 (`deletedAt: null` por defecto, únicos parciales con `$type: 'null'`, TTL de 604800 s en juegos y entradas). _Verif.: tests:_
   - _`listIndexes()` incluye el TTL de 604800 s (CA-15);_
   - _insertar dos activos duplicados falla;_
   - _uno eliminado y uno activo con la misma clave sí se pueden insertar. Esto valida el filtro `$type: 'null'`; si no funciona, se cambia a un booleano y se anota aquí._
-- [ ] D4. Conversores `toUser`, `toGame`, `toEntry` y `toBookmark`, que devuelven los tipos de `contracts`. _Verif.: tests: `id` en texto, fechas ISO, sin `_id`, `__v`, `userId` del juego, `normalizedTitle`, `deletedAt`, `deletedWithGame` ni propiedades `undefined`; el resultado pasa el esquema de `contracts` (CA-8)._
-- [ ] D5. `errors/mongoErrors.ts`: `isDuplicateKeyError(err)`. _Verif.: test con un insert duplicado real._
+- [x] D4. Conversores `toUser`, `toGame`, `toEntry` y `toBookmark`, que devuelven los tipos de `contracts`. _Verif.: tests: `id` en texto, fechas ISO, sin `_id`, `__v`, `userId` del juego, `normalizedTitle`, `deletedAt`, `deletedWithGame` ni propiedades `undefined`; el resultado pasa el esquema de `contracts` (CA-8)._
+- [x] D5. `errors/mongoErrors.ts`: `isDuplicateKeyError(err)`. _Verif.: test con un insert duplicado real._
 
 ## Bloque E — Usuario (RF-13, RF-23, RF-25)
 

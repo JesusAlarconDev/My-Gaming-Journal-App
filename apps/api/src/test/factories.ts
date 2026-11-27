@@ -1,0 +1,61 @@
+import { normalizeTitle } from '@game-journal/contracts';
+import { Types } from 'mongoose';
+import { BookmarkModel, type BookmarkDoc } from '../models/Bookmark.model';
+import { GameModel, type GameDoc } from '../models/Game.model';
+import { JournalEntryModel, type JournalEntryDoc } from '../models/JournalEntry.model';
+import { UserModel, type UserDoc } from '../models/User.model';
+
+/** Documents written straight to the database, to set up a test without going through the API. */
+
+export async function insertUser(fields: Partial<UserDoc> = {}): Promise<UserDoc> {
+  const doc = await UserModel.create({ displayName: 'Alex', ...fields });
+  return doc.toObject();
+}
+
+export async function insertGame(
+  userId: Types.ObjectId,
+  fields: Partial<GameDoc> = {},
+): Promise<GameDoc> {
+  const title = fields.title ?? 'Hades';
+  const doc = await GameModel.create({
+    userId,
+    title,
+    normalizedTitle: normalizeTitle(title),
+    ...fields,
+  });
+  return doc.toObject();
+}
+
+export async function insertEntry(
+  userId: Types.ObjectId,
+  gameId: Types.ObjectId,
+  fields: Partial<JournalEntryDoc> = {},
+): Promise<JournalEntryDoc> {
+  const doc = await JournalEntryModel.create({
+    userId,
+    gameId,
+    status: 'playing',
+    loggedAt: new Date('2026-10-28T21:00:00.000Z'),
+    ...fields,
+  });
+  return doc.toObject();
+}
+
+export async function insertBookmark(
+  userId: Types.ObjectId,
+  entryId: Types.ObjectId,
+  fields: Partial<BookmarkDoc> = {},
+): Promise<BookmarkDoc> {
+  const doc = await BookmarkModel.create({
+    userId,
+    entryId,
+    style: 'ribbon',
+    color: 'sage',
+    ...fields,
+  });
+  return doc.toObject();
+}
+
+export function newId(): Types.ObjectId {
+  return new Types.ObjectId();
+}
