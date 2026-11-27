@@ -21,4 +21,18 @@ export default tseslint.config(
     files: ['*.config.{js,ts}', 'apps/web/*.config.ts'],
     languageOptions: { globals: { ...globals.node } },
   },
+  {
+    files: ['apps/api/**/*.ts', 'packages/contracts/**/*.ts'],
+    languageOptions: { globals: { ...globals.node } },
+  },
+  {
+    // Business rules know nothing about HTTP (ADR-003): services never import Express.
+    files: ['apps/api/src/services/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: [{ name: 'express', message: 'Services must not depend on Express.' }] },
+      ],
+    },
+  },
 );
