@@ -51,6 +51,22 @@ export function bookmarkLabel(title: string): string {
   return `${characters.slice(0, BOOKMARK_TITLE_MAX).join('').trimEnd()}…`;
 }
 
+/** On phones the rail shows at most this many tabs, counting "Índice". From `md`, all of them. */
+export const PHONE_RAIL_TABS = 6;
+
+/**
+ * The bookmark tabs that fit in the rail: all of them on a wide screen; on a phone, the first ones
+ * in the book's order, so that with the "Índice" tab (`withIndexTab`) there are `PHONE_RAIL_TABS`
+ * tabs at most. The others are still bookmarks, reached from the index.
+ */
+export function railTabs(
+  tabs: readonly BookmarkTab[],
+  { phone, withIndexTab }: { phone: boolean; withIndexTab: boolean },
+): BookmarkTab[] {
+  if (!phone) return [...tabs];
+  return tabs.slice(0, Math.max(0, PHONE_RAIL_TABS - (withIndexTab ? 1 : 0)));
+}
+
 export function canAddBookmark(bookmarks: readonly Bookmark[]): boolean {
   return bookmarks.length < BOOKMARK_LIMIT;
 }

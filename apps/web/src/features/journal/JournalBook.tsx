@@ -11,6 +11,7 @@ import { UndoNotice } from '@/components/ui/UndoNotice';
 import { useBookEditing } from '@/hooks/useBookEditing';
 import { useBookLayout } from '@/hooks/useBookLayout';
 import { useJournalActions } from '@/hooks/useJournalActions';
+import { WIDE_SCREEN_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { useRemoval } from '@/hooks/useRemoval';
 import { useUndoNotice } from '@/hooks/useUndoNotice';
@@ -26,7 +27,7 @@ import {
   previousPlace,
   type BookPlace,
 } from '@/lib/bookPlace';
-import { bookmarkTabs, canAddBookmark } from '@/lib/bookmarks';
+import { bookmarkTabs, canAddBookmark, railTabs } from '@/lib/bookmarks';
 import { cx } from '@/lib/cx';
 import { todayLocal, validateDraft, type DraftErrors } from '@/lib/entryDraft';
 import { useT } from '@/lib/i18n';
@@ -227,9 +228,14 @@ export function JournalBook({
     [bookmarksOn, bookmarks],
   );
   const tabs = useMemo(() => bookmarkTabs(items, bookmarkList), [items, bookmarkList]);
+  // On phones only the first tabs fit above the book; the rest are reached from the index.
+  const phone = !useMediaQuery(WIDE_SCREEN_QUERY);
+  const openTabs = railTabs(tabs, { phone, withIndexTab: true });
+  const coverTabs = railTabs(tabs, { phone, withIndexTab: false });
   const atLimit = !canAddBookmark(bookmarkList);
   const limitId = useId();
-  const shownTab = item ? tabs.findIndex((tab) => tab.item.entry.id === item.entry.id) : -1;
+  // The entry on show has the rest of its ribbon on the page only if its tab is in the rail.
+  const shownTab = item ? openTabs.findIndex((tab) => tab.item.entry.id === item.entry.id) : -1;
 
   useEffect(() => {
     onDirtyChange?.(editing.dirty);
@@ -561,9 +567,9 @@ export function JournalBook({
               {/* Hidden while the cover moves, like the tabs, so no strip of it shows over the cover. */}
               {item && !onNewPage && shownTab >= 0 && !opening && !closing && (
                 <BookmarkTail
-                  bookmark={tabs[shownTab]!.bookmark}
+                  bookmark={openTabs[shownTab]!.bookmark}
                   slot={shownTab + 1}
-                  count={tabs.length + 1}
+                  count={openTabs.length + 1}
                 />
               )}
               {turn && <PageTurnOverlay direction={turn} layout={layout} onDone={endTurn} />}
@@ -597,7 +603,7 @@ export function JournalBook({
             </div>
             {!opening && !closing && (
               <BookmarkRail
-                tabs={tabs}
+                tabs={openTabs}
                 currentEntryIndex={item && !onNewPage ? position?.entryIndex : undefined}
                 indexTab={{ onIndex, onGo: jumpToIndex }}
                 onGo={(entryIndex) => openEntryAt(entryIndex)}
@@ -634,7 +640,7 @@ export function JournalBook({
               )}
             >
               <BookCover ref={coverRef} onOpen={openBook} layout={layout} />
-              <BookmarkRail tabs={tabs} onGo={openOnEntry} onCover />
+              <BookmarkRail tabs={coverTabs} onGo={openOnEntry} onCover />
             </div>
             <NewEntryPencil onClick={startNewFromCover} />
           </>

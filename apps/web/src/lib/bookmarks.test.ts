@@ -2,10 +2,12 @@ import { BOOKMARK_COLORS, BOOKMARK_LIMIT, type Bookmark } from '@game-journal/co
 import {
   BOOKMARK_TITLE_MAX,
   DEFAULT_BOOKMARK_STYLE,
+  PHONE_RAIL_TABS,
   bookmarkLabel,
   bookmarkTabs,
   canAddBookmark,
   nextFreeColor,
+  railTabs,
 } from './bookmarks';
 import type { JournalItem } from './library';
 
@@ -61,6 +63,34 @@ describe('nextFreeColor', () => {
   it('goes back to the first colour when all are in use', () => {
     const all = BOOKMARK_COLORS.map((color, n) => bookmark(`e${n}`, color));
     expect(nextFreeColor(all)).toBe(BOOKMARK_COLORS[0]);
+  });
+});
+
+describe('railTabs', () => {
+  const many = Array.from({ length: 8 }, (_, n) => item(n + 1));
+  const tabs = bookmarkTabs(
+    many,
+    many.map(({ entry }) => bookmark(entry.id)),
+  );
+  const titles = (list: ReturnType<typeof railTabs>) => list.map((tab) => tab.item.game.title);
+
+  it('keeps every tab on a wide screen', () => {
+    expect(railTabs(tabs, { phone: false, withIndexTab: true })).toHaveLength(8);
+  });
+
+  it(`keeps ${PHONE_RAIL_TABS} tabs on a phone, counting "Índice", the first ones of the book`, () => {
+    expect(titles(railTabs(tabs, { phone: true, withIndexTab: true }))).toEqual([
+      'Juego 1',
+      'Juego 2',
+      'Juego 3',
+      'Juego 4',
+      'Juego 5',
+    ]);
+    expect(railTabs(tabs, { phone: true, withIndexTab: false })).toHaveLength(PHONE_RAIL_TABS);
+  });
+
+  it('keeps fewer as they are', () => {
+    expect(railTabs(tabs.slice(0, 2), { phone: true, withIndexTab: true })).toHaveLength(2);
   });
 });
 

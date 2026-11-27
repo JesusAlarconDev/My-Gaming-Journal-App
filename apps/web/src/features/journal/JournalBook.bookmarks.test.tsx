@@ -71,6 +71,19 @@ function Harness({
   );
 }
 
+/**
+ * A wide screen (from `md`), still with reduced motion. Tests otherwise run as a phone: the test
+ * setup only matches `prefers-reduced-motion`.
+ */
+function wideScreen() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('prefers-reduced-motion') || query.includes('min-width'),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+
 const cover = () => screen.getByRole('button', { name: /Abrir el diario/ });
 const heading = () => screen.getByRole('heading', { level: 2 });
 const toggle = (title: string) => screen.getByRole('button', { name: `Marcapáginas de ${title}` });
@@ -190,6 +203,46 @@ describe('JournalBook bookmarks', () => {
       expect(toggle('Juego 1')).toHaveAttribute('aria-disabled', 'false');
       fireEvent.click(toggle('Juego 1'));
       expect(screen.getByRole('dialog', { name: 'Marcapáginas de Juego 1' })).toBeInTheDocument();
+    });
+  });
+
+  describe(`with ${BOOKMARK_LIMIT} bookmarks, on each screen`, () => {
+    const many = Array.from({ length: BOOKMARK_LIMIT }, (_, n) => item(n + 1, `Juego ${n + 1}`));
+    const full = many.map(({ entry }) => bookmark(entry.id));
+    const bookmarkTabsShown = () => railNames().filter((name) => name !== 'Índice');
+
+    it('shows all of them on a wide screen', () => {
+      wideScreen();
+      render(<Harness items={many} initial={full} />);
+      expect(railNames()).toHaveLength(BOOKMARK_LIMIT); // On the cover, no "Índice" tab.
+      fireEvent.click(cover());
+      expect(bookmarkTabsShown()).toHaveLength(BOOKMARK_LIMIT);
+    });
+
+    it('shows 6 tabs on a phone, "Índice" and the first 5 of the book', () => {
+      render(<Harness items={many} initial={full} />);
+      fireEvent.click(cover());
+      expect(railNames()).toEqual([
+        'Índice',
+        'Ir a Juego 1',
+        'Ir a Juego 2',
+        'Ir a Juego 3',
+        'Ir a Juego 4',
+        'Ir a Juego 5',
+      ]);
+    });
+
+    it('shows the first 6 on the closed cover of a phone, which has no "Índice" tab', () => {
+      render(<Harness items={many} initial={full} />);
+      expect(railNames()).toEqual([1, 2, 3, 4, 5, 6].map((n) => `Ir a Juego ${n}`));
+    });
+
+    it('keeps the others as bookmarks, without a ribbon on their page, on a phone', () => {
+      render(<Harness items={many} initial={full} openEntryFor="g7" />);
+      expect(heading()).toHaveTextContent('Juego 7');
+      expect(tail()).not.toBeInTheDocument();
+      fireEvent.click(indexTab());
+      expect(toggle('Juego 7')).toHaveAttribute('aria-pressed', 'true');
     });
   });
 
