@@ -32,7 +32,7 @@ Añadir al libro del diario un **índice** justo después de la portada, con los
 | Orden de los marcapáginas     | En el **orden del índice**, no en el orden en que se pusieron                                                                              | Petición del usuario                                                      |
 | Libro cerrado                 | Los marcapáginas **se ven en la portada cerrada**, y pulsarlos abre el libro directamente en esa entrada                                    | Respuesta del usuario                                                     |
 | Quitar                        | **Inmediato**, sin confirmación ni "Deshacer"                                                                                              | Respuesta del usuario                                                     |
-| Móvil                         | Las cintas salen por el **borde superior**. **Hay que iterar** hasta ver qué funciona mejor en móvil                                        | Respuesta del usuario                                                     |
+| Móvil                         | Las cintas salen por el **borde superior**, con **6 pestañas como mucho** contando "Índice" (los 5 primeros marcapáginas del libro)          | Respuesta del usuario (revisión visual)                                   |
 | Al editar                     | La cinta de dentro de la entrada **también se ve en modo edición**                                                                         | Respuesta del usuario                                                     |
 | Eliminar y deshacer           | Eliminar la entrada (o el juego) quita su marcapáginas; **deshacer no lo devuelve**                                                        | Respuesta del usuario                                                     |
 | Volver al índice              | Una **pestaña fija "Índice"** en el borde, encima de los marcapáginas, con aspecto distinto; no cuenta para el máximo                      | Respuesta del usuario                                                     |
@@ -80,7 +80,7 @@ Los cambios se aplican al momento y se ven a la vez en la cinta del borde y en l
 
 **RF-13 La cinta dentro de la entrada.** En la entrada de un juego marcado se ve sobre la página **el resto de la cinta**, continuación visual de lo que sobresale, con el mismo estilo y color. Es **decorativa** (`aria-hidden`, sin eventos de puntero), **no tapa** texto ni controles (tampoco el lápiz ni la papelera de la esquina) y se ve **en lectura y en edición**. No aparece en la página nueva ni en el índice. Su sitio exacto en cada maquetación lo fija el plan.
 
-**RF-14 Móvil.** Por debajo de `md`, las cintas y la pestaña "Índice" salen por el **borde superior** del libro, de izquierda a derecha en el orden del índice. Esta maquetación es **provisional**: se iterará con el usuario hasta dar con la que funcione mejor (las comprobaciones visuales son suyas).
+**RF-14 Móvil.** Por debajo de `md`, las cintas y la pestaña "Índice" salen por el **borde superior** del libro, de izquierda a derecha en el orden del índice, con el principio del título. Caben **6 pestañas como mucho**, contando "Índice": con el libro abierto, "Índice" y los **5 primeros** marcapáginas del libro; en la portada cerrada (sin "Índice"), los 6 primeros. Los demás siguen siendo marcapáginas (pulsados en el índice, y con su cinta en escritorio), pero en el teléfono no tienen cinta ni se ve su cola en la página. El máximo de marcapáginas sigue siendo 8 en cualquier pantalla (RF-7).
 
 **RF-15 Persistencia.** Los marcapáginas se leen y se escriben solo a través de un servicio (nuevo `BookmarkService` en `services/types.ts`), con `Promise` y copias como el resto. En el mock se guardan en la instantánea de `localStorage` en un campo **opcional** nuevo, **sin subir la versión** (como `removedGameIds`, ADR-002). Si el campo existe pero no es válido, la instantánea se trata como ilegible. "Restaurar datos de ejemplo" borra los marcapáginas. Sin almacenamiento disponible, viven en memoria.
 
@@ -133,7 +133,8 @@ Los cambios se aplican al momento y se ven a la vez en la cinta del borde y en l
 - **Título muy largo** → se ajusta en la fila del índice y se trunca en la cinta (completo en su nombre accesible).
 - **8 marcapáginas** → RF-7.
 - **Los 6 colores en uso** (con 7 u 8 marcapáginas) → el nuevo toma el primero de la paleta; se repiten colores, y por eso el título va siempre en la cinta.
-- **Altura del libro** → los 8 marcapáginas y la pestaña "Índice" tienen que caber en el borde en escritorio; en móvil, en el borde superior (RF-14, se itera).
+- **Altura del libro** → los 8 marcapáginas y la pestaña "Índice" tienen que caber en el borde en escritorio; en móvil, 6 pestañas en el borde superior (RF-14).
+- **Más de 5 marcapáginas en el teléfono** → el 6.º en adelante no tiene cinta con el libro abierto, aunque sea la entrada que se ve; se llega a él desde el índice (RF-14).
 - **Saltar a la entrada que ya se está viendo** → no hace nada (ni anima).
 - **Pulsar la pestaña "Índice" estando en el índice** → no hace nada.
 - **Marcapáginas de una entrada que ya no existe** (borrada en otra pestaña, datos antiguos) → se ignora al cargar y no cuenta para el máximo.
@@ -165,9 +166,7 @@ Los cambios se aplican al momento y se ven a la vez en la cinta del borde y en l
 
 ## 10. Preguntas abiertas
 
-Ninguna. Queda un punto para **iterar visualmente** con el usuario durante la implementación (no bloquea la spec):
-
-- La maquetación móvil de las cintas (borde superior, RF-14).
+Ninguna.
 
 ### Decisiones de la clarificación
 
@@ -183,7 +182,8 @@ Ninguna. Queda un punto para **iterar visualmente** con el usuario durante la im
 | Dónde se abre el libro         | En el índice                                                                   | Respuesta del usuario                                        |
 | Libro cerrado                  | Los marcapáginas se ven y abren el libro en su entrada                         | Respuesta del usuario                                        |
 | Quitar                         | Inmediato                                                                      | Respuesta del usuario                                        |
-| Móvil                          | Cintas por el borde superior, a iterar                                         | Respuesta del usuario                                        |
+| Móvil                          | Cintas por el borde superior, con el principio del título                      | Respuesta del usuario: "con el inicio de las letras se entiende" |
+| Cuántas cintas en el teléfono  | 6 pestañas contando "Índice": los 5 primeros del libro, siempre los mismos     | Respuesta del usuario; en escritorio, las 8                  |
 | Cinta al editar                | Se ve también en edición                                                       | Respuesta del usuario                                        |
 | Eliminar y deshacer            | El marcapáginas no vuelve                                                      | Respuesta del usuario                                        |
 | Volver al índice               | Pestaña fija "Índice" en el borde, fuera del máximo                            | Respuesta del usuario                                        |
