@@ -19,7 +19,7 @@ Restricción: **una única `JournalEntry` por par (`userId`, `gameId`)**, editab
 | id | string | |
 | displayName | string | |
 | avatarUrl? | string | |
-| preferences | objeto | Preferencias básicas (por definir en spec de Profile) |
+| preferences | `UserPreferences` | Preferencias del usuario (feature 008): `locale?: Locale` (`es` \| `en`). Ausente = no ha elegido idioma y la app sigue al navegador |
 | createdAt | ISO date | |
 
 ## Game
@@ -80,6 +80,8 @@ Lo que el usuario escribe al crear o editar una entrada; el servicio añade `id`
 
 El servicio valida estas reglas y rechaza con un error identificable un valor que las incumpla o una segunda entrada para el mismo juego.
 
+Cambio de la feature 008: `User` gana `preferences` con el idioma de la interfaz (`locale?`). Se lee y se guarda a través de `UserService`; restaurar los datos de ejemplo la conserva.
+
 ## Bookmark (feature 007)
 
 Marcapáginas que el usuario pone en una entrada desde el índice del libro. Vive en `packages/contracts` (`bookmark.ts`).
@@ -101,3 +103,6 @@ Preferencias calculadas del usuario (géneros, aspectos valorados, etc.) derivad
 ## Pendiente de confirmar
 
 - Qué significa "My Collection" respecto al Journal (¿juegos con entrada? ¿incluye juegos sin jugar?). La 004 cerró la **navegación** entre ambos (desde una tarjeta se escribe o se abre la entrada) sin cambiar el modelo, pero el contenido de la Colección (todo el catálogo, con o sin entrada) sigue siendo provisional hasta elegir el proveedor externo de juegos.
+- **Idioma de los datos de los juegos** (pendiente de implementar; surge en la 008). La interfaz está en español e inglés, pero los datos de los juegos no se traducen: los géneros, las descripciones y las reseñas de ejemplo se ven en español con la interfaz en inglés. Se decide e implementa en la feature del proveedor externo de juegos, porque cambia `Game`. Propuesta:
+  - **Géneros y plataformas** (lista cerrada): guardar un identificador estable (`genres: ['rpg', 'simulation']`) en lugar del nombre, y traducirlo en la interfaz con `t('genre.<id>')` en `es.ts` y `en.ts`, como los estados. Un identificador sin traducción se muestra con el nombre que trae el proveedor. Hay que migrar los datos mock y los juegos guardados en `localStorage`, y el filtro de género de la Colección pasa a trabajar con identificadores.
+  - **Descripción y demás texto libre**: viene en el idioma del proveedor. Si el proveedor acepta un idioma (p. ej. la tienda de Steam), se pide en el idioma activo; si no (IGDB y RAWG dan casi siempre solo inglés), se muestra tal cual. La traducción automática queda fuera, como feature aparte si se quiere.

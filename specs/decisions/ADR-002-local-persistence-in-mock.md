@@ -49,3 +49,10 @@ La feature 007 añade marcapáginas al libro, que también se guardan, sin cambi
 - Los marcapáginas de entradas que ya no existen se ignoran al leer. Eliminar una entrada o su juego quita su marcapáginas, y la papelera en memoria **no** lo conserva: deshacer devuelve la entrada sin marcapáginas.
 - "Restaurar datos de ejemplo" borra también los marcapáginas.
 - El servicio hace cumplir el máximo de marcapáginas y que haya como mucho uno por entrada.
+
+## Actualización (feature 008)
+
+La feature 008 añade la preferencia de idioma del usuario (`User.preferences.locale`), que también se guarda, sin cambiar la decisión:
+
+- Se guarda a través de `UserService`; `localStorage` solo se sigue usando dentro de `services/mock`. Va en **su propia clave**, `game-journal:v1:preferences`, no en la instantánea, que no cambia. Sin la clave, el usuario no ha elegido idioma; un valor ilegible o desconocido se ignora (se trata como "sin elección").
+- "Restaurar datos de ejemplo" **conserva** la preferencia: no es un dato de ejemplo.

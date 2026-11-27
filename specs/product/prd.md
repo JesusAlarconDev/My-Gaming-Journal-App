@@ -13,7 +13,7 @@
 | Estrategia | Frontend-first con datos mock (ver ADR-001) |
 | Entradas | Una entrada por videojuego, editable |
 | Autenticación | Posterior (fase 3) |
-| Idioma de la UI | Español e inglés. Se arranca con textos centralizados (i18n-ready); el selector de idioma llega en una feature posterior |
+| Idioma de la UI | Español e inglés, con textos centralizados. El selector llega en la feature 008, en el perfil; sin elección, se sigue el idioma del navegador (inglés si no es español ni inglés) |
 | Iconos | `lucide-react` |
 | Navegación móvil | Barra inferior |
 | Estados de juego | Playing, Completed, Backlog, Abandoned, On Hold |
@@ -166,7 +166,7 @@ Colores de referencia:
 - Muted Orange / Soft Orange.
 - Muted Blue (acento secundario, confirmado).
 
-Idioma: la interfaz estará disponible en español e inglés. Los textos se centralizan desde el inicio para que el selector de idioma pueda añadirse después sin reescribir componentes.
+Idioma: la interfaz está disponible en español e inglés. Los textos se centralizan desde el inicio; la feature 008 añade el selector en el perfil, guardado como preferencia del usuario. Los datos de ejemplo y el contenido que escribe el usuario no se traducen.
 
 La experiencia debe priorizar legibilidad, accesibilidad y facilidad de navegación. Las animaciones no deben entorpecer el uso.
 
