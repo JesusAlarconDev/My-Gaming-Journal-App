@@ -62,7 +62,7 @@ function IndexPage({
         {t('book.index.title')}
         {pageCount > 1 && (
           <span className="ml-2 font-sans text-sm text-cocoa-soft">
-            · {t('book.index.page', { page: page + 1, total: pageCount })}
+            {t('book.index.page', { page: page + 1, total: pageCount })}
           </span>
         )}
       </h2>

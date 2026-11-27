@@ -15,6 +15,8 @@
     --bookmark-tuck: 0.5rem;
     --bookmark-size: 2.25rem;
     --bookmark-gap: 0.25rem;
+    /* On phones the tabs share the top edge, but none gets wider than this. */
+    --bookmark-max: 6rem;
     /* From md the tabs start below the corner buttons of the page (close, edit, remove). */
     --bookmark-top: 4rem;
   }
@@ -67,7 +69,8 @@
 
   .bookmark-rail__list {
     display: grid;
-    grid-template-columns: repeat(var(--bookmark-count, 1), minmax(0, 1fr));
+    /* Equal columns up to `--bookmark-max`, from the left; narrower when they do not all fit. */
+    grid-template-columns: repeat(var(--bookmark-count, 1), minmax(0, var(--bookmark-max)));
     align-items: end;
     gap: var(--bookmark-gap);
     height: 100%;
@@ -195,14 +198,18 @@
     pointer-events: none;
     position: absolute;
     z-index: 1;
+    /* The width of a column of the rail above (same formula as its grid), to line up with its tab. */
+    --bookmark-column: min(
+      var(--bookmark-max),
+      calc(
+        (100% - 1.5rem - (var(--bookmark-count) - 1) * var(--bookmark-gap)) / var(--bookmark-count)
+      )
+    );
     top: 0;
-    left: calc(
-      0.75rem + (100% - 1.5rem + var(--bookmark-gap)) * var(--bookmark-slot) / var(--bookmark-count)
-    );
-    width: calc(
-      (100% - 1.5rem + var(--bookmark-gap)) / var(--bookmark-count) - var(--bookmark-gap)
-    );
-    height: 0.875rem;
+    left: calc(0.75rem + var(--bookmark-slot) * (var(--bookmark-column) + var(--bookmark-gap)));
+    width: var(--bookmark-column);
+    /* Covers the edge and stops short of the corner buttons, which start 0.75rem down. */
+    height: 0.65rem;
     background-color: var(--bookmark-color);
   }
 

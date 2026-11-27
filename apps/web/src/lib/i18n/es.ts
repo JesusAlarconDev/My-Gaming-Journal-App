@@ -113,7 +113,7 @@ export const es = {
     index: {
       title: 'Índice',
       listLabel: 'Juegos del diario',
-      page: 'página {page} de {total}',
+      page: '– página {page} de {total}',
       position: 'Índice · {n} de {total}',
       empty: 'Aún no hay entradas. Empieza la primera.',
     },

@@ -33,7 +33,7 @@ describe('IndexSpread', () => {
   it('shows 7 games on a page and the rest on the next ones', () => {
     render(<IndexSpread items={items(9)} page={1} layout="single" onOpen={noop} />);
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Índice· página 2 de 2');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Índice– página 2 de 2');
   });
 
   it('shows two pages of the index in a spread, each with its title', () => {

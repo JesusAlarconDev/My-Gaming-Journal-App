@@ -1,6 +1,6 @@
 # 007 — Índice del diario y marcapáginas · Tasks
 
-- **Estado:** Aprobadas
+- **Estado:** Implementadas
 
 Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. Las tareas con verificación _manual_ o _revisión visual_ las confirma el usuario. No empezar sin aprobación de spec, plan y tareas.
 
@@ -77,7 +77,7 @@ Cada bloque deja `typecheck`, `lint` y `test` en verde antes de pasar al siguien
 - [x] I3. Búsquedas de control: ningún componente importa `services/mock` ni toca `localStorage`; `BOOKMARK_LIMIT` es la única fuente del máximo; sin textos de interfaz fuera de `lib/i18n/es.ts`; sin dependencias nuevas (`package.json`, `package-lock.json`); retirar las claves de i18n y los componentes que ya no se usen (`BlankSpread`). _Verif.: `grep` y revisión del diff._
 - [x] I4. Checklist de accesibilidad: teclado completo (portada → cinta; índice → interruptor → tooltip → radios → "Quitar"; cintas y pestaña "Índice"); el lector anuncia el índice, el estado de los interruptores, el aviso del límite, la cinta actual y los cambios de página; el color nunca es el único indicador; foco visible; `prefers-reduced-motion`; zoom al 200 % (la lista del índice hace scroll). _Verif.: manual (usuario)._
 - [x] I5. Revisión responsive a 360 / 768 / 1280 px: sin scroll horizontal; entre `md` y `lg`, el sitio reservado a la derecha no rompe el libro; las cintas de arriba en móvil. _Verif.: manual (usuario)._
-- [ ] I6. Documentación: revisar que `data-model.md`, `architecture.md` y ADR-002 coincidan con lo implementado; actualizar `prd.md` (5.1: índice y marcapáginas en el diario); proponer al usuario los cambios de `CLAUDE.md` (feature 007 implementada; el libro abre en el índice; `BookPlace`; `BookmarkService` y el campo de la instantánea; `useBookmarks` optimista; tooltip con `position: fixed` y `data-book-keys`; `bookmarks.css`); marcar spec, plan y tareas con su estado final (con `/sdd-verify`). _Verif.: revisión de los documentos y aprobación del usuario para `CLAUDE.md`._
+- [x] I6. Documentación: revisar que `data-model.md`, `architecture.md` y ADR-002 coincidan con lo implementado; actualizar `prd.md` (5.1: índice y marcapáginas en el diario); proponer al usuario los cambios de `CLAUDE.md` (feature 007 implementada; el libro abre en el índice; `BookPlace`; `BookmarkService` y el campo de la instantánea; `useBookmarks` optimista; tooltip con `position: fixed` y `data-book-keys`; `bookmarks.css`); marcar spec, plan y tareas con su estado final (con `/sdd-verify`). _Verif.: revisión de los documentos y aprobación del usuario para `CLAUDE.md`._
 
 ## Cobertura de los criterios de aceptación
 

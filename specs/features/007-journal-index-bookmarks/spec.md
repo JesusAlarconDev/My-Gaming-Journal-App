@@ -1,6 +1,6 @@
 # 007 — Índice del diario y marcapáginas · Spec
 
-- **Estado:** Aprobada
+- **Estado:** Implementada
 - **Fase:** 2 — Core Journal Experience
 
 ## 1. Objetivo
@@ -124,7 +124,7 @@ Los cambios se aplican al momento y se ven a la vez en la cinta del borde y en l
 18. Llegar al diario desde la Colección o la ficha sigue abriendo la entrada o la página nueva, no el índice.
 19. Todo se usa con teclado; los controles nuevos tienen nombre accesible; los colores nuevos pasan AA (`styles.test.ts`).
 20. `build`, `lint`, `typecheck`, `test` y `prettier --check` pasan; la lógica nueva de `lib/` y el servicio tienen tests.
-21. Comprobación visual (usuario): índice, tooltip y marcapáginas cómodos en ≥ 1280 px y en 360 px (cintas arriba). La maquetación móvil y "Nueva entrada" en el índice se revisan e iteran con el usuario.
+21. Comprobación visual (usuario): índice, tooltip y marcapáginas cómodos en ≥ 1280 px, entre 720 y 768 px y en 360 px (cintas arriba, de 6rem como mucho y sin tocar los botones de la esquina).
 
 ## 7. Casos límite
 

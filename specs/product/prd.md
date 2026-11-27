@@ -77,6 +77,8 @@ Cada entrada debe contener:
 - Aspectos que gustaron o no gustaron.
 - Capturas e imágenes.
 
+La feature 007 añade al libro del diario un **índice**: al abrir la portada se llega a él, con los juegos que tienen entrada en el orden del libro, y desde cada uno se va a su entrada. Desde el índice se ponen **marcapáginas** (8 como mucho), con estilo y color a elegir: sobresalen del libro con el título del juego, llevan a su entrada (también con el libro cerrado) y la entrada marcada muestra el resto de la cinta. En el teléfono se ven 6 pestañas como mucho, contando la del índice. Las entradas nuevas se siguen empezando con el lápiz.
+
 ### 5.2. Game Collection
 
 Colección de videojuegos del usuario.

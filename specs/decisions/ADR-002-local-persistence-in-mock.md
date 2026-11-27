@@ -45,7 +45,7 @@ La feature 005 permite eliminar entradas y juegos, y deshacerlo durante unos seg
 
 La feature 007 añade marcapáginas al libro, que también se guardan, sin cambiar la decisión:
 
-- La instantánea gana otro campo **opcional** con los marcapáginas (entrada, estilo y color). **No sube la versión del formato**: una instantánea sin el campo equivale a "ningún marcapáginas". Si el campo existe pero no es válido, la instantánea se trata como ilegible.
+- La instantánea gana otro campo **opcional**, `bookmarks`, con los marcapáginas (entrada, usuario, estilo, color y fecha). **No sube la versión del formato**: una instantánea sin el campo equivale a "ningún marcapáginas". Si el campo existe pero no es válido, la instantánea se trata como ilegible.
 - Los marcapáginas de entradas que ya no existen se ignoran al leer. Eliminar una entrada o su juego quita su marcapáginas, y la papelera en memoria **no** lo conserva: deshacer devuelve la entrada sin marcapáginas.
 - "Restaurar datos de ejemplo" borra también los marcapáginas.
 - El servicio hace cumplir el máximo de marcapáginas y que haya como mucho uno por entrada.
