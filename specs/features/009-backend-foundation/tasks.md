@@ -1,6 +1,6 @@
 # 009 — Backend Foundation · Tasks
 
-- **Estado:** Aprobadas
+- **Estado:** Implementadas
 
 Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin aprobación de spec y plan.
 
@@ -85,13 +85,13 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
 - [x] J1. `scripts/sampleData.ts`: `seedSampleData(userId)` en una transacción (borra los datos del usuario, también los eliminados; inserta `MOCK_GAMES` y `MOCK_ENTRIES` con los ids traducidos), importando los datos de la web con un comentario de excepción temporal. _Verif.: tests: carga el mismo número de juegos y entradas que el mock; cada entrada apunta a su juego; ejecutar dos veces deja lo mismo; conserva las preferencias (CA-17)._
 - [x] J2. `scripts/seed.ts` (CLI): se niega con `NODE_ENV=production`; si no, `ensureDefaultUser()` + `seedSampleData()` e informa de lo cargado. _Verif.: test del rechazo en producción (lógica en una función exportable); el resto, manual en K3._
 - [x] J3. `server.ts`: `loadEnv` → `connectDatabase` (si falla: mensaje sin la URI y salida con código 1) → `ensureDefaultUser` → `listen`. Scripts `dev` y `seed` con `--env-file-if-exists=.env`. _Verif.: manual: sin `.env`, el mensaje nombra `MONGODB_URI` (CA-2); con una URI a un host inexistente, el mensaje no muestra la URI._
-- [x] J4. `apps/api/.env.example` con todas las variables comentadas y la guía de Atlas en 4 pasos; comprobar que `.env` está ignorado. _Verif.: revisión; `git check-ignore apps/api/.env` (CA-18)._
+- [x] J4. `apps/api/.env.example` con todas las variables comentadas y la guía de la base de desarrollo (MongoDB local en Docker; Atlas como alternativa); comprobar que `.env` está ignorado. _Verif.: revisión; `git check-ignore apps/api/.env` (CA-18)._
 
 ## Bloque K — Verificación
 
-- [ ] K1. `npm run typecheck`, `npm run lint`, `npm test` (web + contracts + api), `npm run build` y `npx prettier --check .` pasan desde la raíz (CA-4). _Verif.: comandos._
-- [ ] K2. Revisión de la estructura de `apps/api` frente al ADR-003 y de que ningún servicio importa Express (CA-3). _Verif.: revisión + lint (C2)._
-- [ ] K3. **Manual con Atlas (usuario):**
+- [x] K1. `npm run typecheck`, `npm run lint`, `npm test` (web + contracts + api), `npm run build` y `npx prettier --check .` pasan desde la raíz (CA-4). _Verif.: comandos._
+- [x] K2. Revisión de la estructura de `apps/api` frente al ADR-003 y de que ningún servicio importa Express (CA-3). _Verif.: revisión + lint (C2)._
+- [x] K3. **Manual con el MongoDB local (usuario):**
   1. Copiar `.env.example` a `.env` y rellenar `MONGODB_URI`.
   2. `npm run seed -w @game-journal/api`.
   3. `npm run dev:api`.
@@ -99,7 +99,7 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
   5. Crear, eliminar y restaurar una entrada.
   6. Reiniciar y comprobar con `GET /users/me` que el usuario es el mismo.
 
-  _Verif.: manual (usuario) (CA-1, CA-17, CA-20)._
-- [ ] K4. Recorrer los 22 criterios de aceptación de la spec y anotar con qué tarea o test se cumple cada uno. _Verif.: tabla en el informe de verificación._
-- [ ] K5. Accesibilidad y responsive: no aplican (sin cambios de interfaz). Comprobar que la web se comporta igual: la app arranca con el mock y la Colección busca títulos con acentos como antes. _Verif.: tests de la web + revisión manual rápida (usuario)._
-- [ ] K6. Documentos: `CLAUDE.md` (comandos `dev:api` y `seed`, arquitectura de la API, reglas en `contracts`, problemas conocidos), `README.md` (configurar `.env` y arrancar la API), `architecture.md` §5, y estado `Implementada` / `Implementado` / `Implementadas` de spec, plan y tareas. _Verif.: revisión._
+  _Verif.: manual (usuario) (CA-1, CA-17, CA-20)._ Resultado (2026-11-28): el usuario ejecutó la colección de Postman con las 52 peticiones y las 122 comprobaciones pasaron, contra el MongoDB local.
+- [x] K4. Recorrer los 22 criterios de aceptación de la spec y anotar con qué tarea o test se cumple cada uno. _Verif.: tabla en el informe de verificación._
+- [x] K5. Accesibilidad y responsive: no aplican (sin cambios de interfaz). Comprobar que la web se comporta igual: la app arranca con el mock y la Colección busca títulos con acentos como antes. _Verif.: tests de la web + revisión manual rápida (usuario)._
+- [x] K6. Documentos: `CLAUDE.md` (comandos `dev:api` y `seed`, arquitectura de la API, reglas en `contracts`, problemas conocidos), `README.md` (configurar `.env` y arrancar la API), `architecture.md` §5, y estado `Implementada` / `Implementado` / `Implementadas` de spec, plan y tareas. _Verif.: revisión._

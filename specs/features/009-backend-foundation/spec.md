@@ -1,11 +1,11 @@
 # 009 — Backend Foundation · Spec
 
-- **Estado:** Aprobada
+- **Estado:** Implementada
 - **Fase:** 3 — Backend Integration
 
 ## 1. Objetivo
 
-Crear la API de Game Journal (`apps/api`) siguiendo el ADR-003: Express 5, TypeScript y Mongoose sobre MongoDB Atlas, organizada por capas. Ofrece los endpoints que el frontend ya usa a través de su capa de servicios (usuario, juegos, entradas y marcapáginas), con validación, el formato de error único y las mismas reglas de negocio que hoy cumple el servicio mock. El frontend **no** se conecta todavía: eso es la feature 010.
+Crear la API de Game Journal (`apps/api`) siguiendo el ADR-003: Express 5, TypeScript y Mongoose sobre MongoDB (en desarrollo, local en Docker), organizada por capas. Ofrece los endpoints que el frontend ya usa a través de su capa de servicios (usuario, juegos, entradas y marcapáginas), con validación, el formato de error único y las mismas reglas de negocio que hoy cumple el servicio mock. El frontend **no** se conecta todavía: eso es la feature 010.
 
 ## 2. Contexto
 
@@ -20,7 +20,7 @@ La arquitectura (estructura por capas, Zod, formato de error, borrado lógico, t
 - Como jugador, quiero poder deshacer una eliminación igual que ahora.
 - Como desarrollador, quiero endpoints que respondan siempre con el mismo formato de error y los mismos códigos que el mock, para conectar el frontend en la 010 sin cambiar cómo las vistas tratan los errores.
 - Como desarrollador, quiero cargar datos de ejemplo en mi base de desarrollo con un comando, y que producción empiece vacía.
-- Como desarrollador, quiero configurar mi conexión a Atlas solo rellenando un `.env` a partir de `.env.example`.
+- Como desarrollador, quiero tener una base de datos de desarrollo con pocos comandos y configurar la conexión solo rellenando un `.env` a partir de `.env.example`.
 
 ## 4. Requisitos funcionales
 
@@ -32,7 +32,11 @@ La arquitectura (estructura por capas, Zod, formato de error, borrado lógico, t
 
 **RF-3 Configuración validada.** `config/env.ts` lee y valida con Zod `NODE_ENV`, `PORT` (3000 por defecto), `MONGODB_URI` y `CORS_ORIGIN`. Si falta una variable obligatoria o tiene un valor no válido, la API no arranca y dice qué variable falla, sin mostrar su valor.
 
-**RF-4 `.env.example` y guía de Atlas.** `apps/api/.env.example` documenta cada variable con un valor de ejemplo o vacío, y los pasos para Atlas: crear el cluster M0, crear el usuario de la base de datos, permitir la IP en *Network Access* y copiar la cadena de conexión en `MONGODB_URI`. El `.env` real está en `.gitignore`.
+**RF-4 `.env.example` y base de desarrollo.** `apps/api/.env.example` documenta cada variable con un valor de ejemplo. Para `MONGODB_URI`:
+- **Opción recomendada:** la URI del MongoDB local (`mongodb://localhost:27017/game-journal?replicaSet=rs0&directConnection=true`), que el usuario copia en su `.env`, y los comandos de Docker para crearlo como replica set de un nodo (crear el contenedor, iniciar el replica set y comprobar que es `PRIMARY`).
+- **Alternativa:** los pasos para Atlas (crear el cluster M0, el usuario de la base de datos, permitir la IP en *Network Access* y copiar la cadena de conexión).
+
+El `.env` real está en `.gitignore`.
 
 **RF-5 Conexión a MongoDB.** `server.ts` conecta con `MONGODB_URI` antes de escuchar en `PORT`. Si la conexión falla, la API termina con un mensaje claro y sin mostrar la cadena de conexión. `app.ts` crea la app sin conectar ni escuchar, para los tests.
 
@@ -205,7 +209,7 @@ Los servicios se prueban también sin HTTP.
 
 ## 6. Criterios de aceptación
 
-1. Con un `.env` válido, `npm run dev:api` arranca la API conectada a Atlas, y `GET /api/v1/health` responde 200.
+1. Con un `.env` válido, `npm run dev:api` arranca la API conectada al MongoDB de desarrollo (local en Docker), y `GET /api/v1/health` responde 200.
 2. Sin `MONGODB_URI` (o con un valor no válido), la API no arranca y el mensaje nombra la variable sin mostrar su valor.
 3. `apps/api` tiene la estructura por capas del ADR-003, y ningún servicio importa Express.
 4. `npm run typecheck`, `npm run lint`, `npm test` y `npx prettier --check .` pasan desde la raíz, con la API incluida. El frontend compila y sus tests pasan sin cambios.
@@ -222,8 +226,8 @@ Los servicios se prueban también sin HTTP.
 15. Existe el índice TTL de 7 días sobre `deletedAt`.
 16. Un recurso de otro usuario responde 404 `not_found`.
 17. `npm run seed -w @game-journal/api` carga los datos de ejemplo del mock en la base de desarrollo. Ejecutarla dos veces deja los mismos datos, y conserva las preferencias. Se niega con `NODE_ENV=production`.
-18. `.env.example` documenta todas las variables y los pasos de Atlas, y `.env` está en `.gitignore`.
-19. Los tests no se conectan a Atlas.
+18. `.env.example` documenta todas las variables, la URI y los comandos del MongoDB local y, como alternativa, los pasos de Atlas; `.env` está en `.gitignore`.
+19. Los tests no se conectan a ninguna base externa (ni la local de Docker ni Atlas): usan su MongoDB en memoria.
 20. Con una base vacía, la API crea el usuario por defecto al arrancar y `GET /users/me` lo devuelve. Al volver a arrancar no crea otro.
 21. `GET /games` devuelve los juegos en orden alfabético, sin distinguir mayúsculas ni acentos.
 22. Una reseña o texto de más de 2000 caracteres responde 400 `invalid`. Un `startedAt` o `completedAt` posterior a mañana (UTC) también. Mañana se admite.
@@ -250,12 +254,12 @@ Los servicios se prueban también sin HTTP.
 - Actualizar una entrada vaciando la reseña → la reseña desaparece de la entrada.
 - `PATCH /users/me/preferences` con `{}` → 200 sin cambios. Con `locale: "fr"` → 400.
 - Petición con un campo desconocido → se ignora (RF-11).
-- Atlas no responde al arrancar → la API termina con un mensaje claro. Si se cae después → las peticiones responden 500 `internal`.
+- La base de datos no responde al arrancar (contenedor parado, URI mal escrita) → la API termina con un mensaje claro. Si se cae después → las peticiones responden 500 `internal`.
 
 ## 8. Dependencias
 
 - **ADR-003** (aprobado).
-- Cuenta y cluster de MongoDB Atlas (M0), configurados por el usuario.
+- Docker Desktop, para el MongoDB local de desarrollo (o, como alternativa, un cluster de MongoDB Atlas M0), configurado por el usuario.
 - Node 22.14 (admite `--env-file`).
 - `mongodb-memory-server` descarga un binario de MongoDB la primera vez que corren los tests: necesita conexión a internet en ese momento.
 - Dependencias nuevas, a justificar en el plan:
@@ -289,6 +293,7 @@ Los servicios se prueban también sin HTTP.
 | Reglas compartidas | `normalizeTitle`, `TITLE_MAX` y `TEXT_MAX` pasan a `contracts` (RF-7b) | Respuesta del usuario: una sola fuente para la API y la web |
 | Orden de `GET /games` | Alfabético por título normalizado (RF-14) | Respuesta del usuario |
 | Paginación | En otra spec | Respuesta del usuario |
+| Base de datos de desarrollo | MongoDB local en Docker (`mongo:8`), replica set de un nodo; Atlas queda como alternativa (RF-4) | Decisión del usuario del 2026-11-28, tras problemas al conectar con Atlas. El replica set es necesario para las transacciones; no cambia el código, solo `MONGODB_URI` |
 | Scripts | `npm run dev:api` aparte; `npm run dev` sigue arrancando solo la web (RF-2) | Arrancar las dos a la vez es de la 010 |
 | Campos desconocidos | Se ignoran (RF-11) | Igual que el mock con las preferencias y los marcapáginas |
 | Cuerpo demasiado grande | 413 con el código `invalid` (RF-10) | 413 es el estado HTTP estándar; no hace falta un código nuevo |

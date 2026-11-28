@@ -1,6 +1,6 @@
 # 009 — Backend Foundation · Plan
 
-- **Estado:** Aprobado
+- **Estado:** Implementado
 
 ## 1. Enfoque
 
@@ -11,7 +11,7 @@ Construir de abajo arriba, con cada paso verificable por separado:
 3. **Persistencia.** Conexión, modelos con índices y la infraestructura de tests con `MongoMemoryReplSet`.
 4. **Recursos, uno a uno.** Usuario (con el usuario por defecto), juegos, entradas y marcapáginas, cada uno con su servicio, controlador, rutas y tests.
 5. **Operaciones entre recursos.** Eliminar en cascada y restaurar, con transacciones.
-6. **Semilla y `server.ts`.** Después, `.env.example` y la comprobación manual contra Atlas.
+6. **Semilla y `server.ts`.** Después, `.env.example` y la comprobación manual contra el MongoDB de desarrollo (local en Docker).
 
 El mock del frontend (`apps/web/src/services/mock/index.ts`) es la referencia de comportamiento: cada regla y cada código de error se traslada a la API con un test.
 
@@ -211,7 +211,7 @@ Los servicios reciben `userId` como primer argumento y nunca ven `req` ni `res`.
   - `test` → `npm run test --workspaces --if-present`, que incluye web, contracts y api;
   - `typecheck` ya recorre los workspaces.
 - **`eslint.config.js`:** un bloque `files: ['apps/api/**/*.ts', 'packages/contracts/**/*.ts']` con `globals.node`.
-- **`.env.example`:** cada variable con un comentario y la guía de Atlas en 4 pasos (RF-4). `.gitignore` ya ignora `.env` y `.env.*` y deja pasar `.env.example`.
+- **`.env.example`:** cada variable con un comentario, la URI y los comandos de Docker del MongoDB local y, como alternativa, la guía de Atlas en 4 pasos (RF-4). `.gitignore` ya ignora `.env` y `.env.*` y deja pasar `.env.example`.
 
 ## 4. Decisiones técnicas del plan
 
@@ -224,7 +224,7 @@ Los servicios reciben `userId` como primer argumento y nunca ven `req` ni `res`.
 | Duplicados capturados en el servicio (`isDuplicateKeyError`) | El servicio sabe qué `duplicate_*` corresponde | Traducir en `errorHandler` por nombre de índice (acopla el manejador a los índices) |
 | Id mal formado → `not_found` en un middleware | Es la regla de RF-10, igual en todas las rutas | Dejar que Mongoose lance `CastError` (queda como red de seguridad en `errorHandler`) |
 | `currentUser` con el id guardado en memoria | Una sola consulta por proceso; la 011 lo sustituye entero | Consultar el usuario en cada petición |
-| `syncIndexes()` al conectar | Garantiza el TTL y los parciales en Atlas y en los tests | `autoIndex` (asíncrono, no se puede esperar) |
+| `syncIndexes()` al conectar | Garantiza el TTL y los parciales en la base de desarrollo y en los tests | `autoIndex` (asíncrono, no se puede esperar) |
 | `--env-file-if-exists` de Node | Sin `dotenv` (constitución §6) y con nuestro mensaje si falta `.env` | `dotenv`; `--env-file` (falla si no existe el archivo) |
 | Rutas relativas en la API | `tsx` y Vitest funcionan sin configurar alias | Alias `@/` (necesita configuración en `tsx`, `tsc` y Vitest) |
 | Un `MongoMemoryReplSet` para todos los tests, una base por archivo | Arranca una vez; los archivos no se pisan | Un servidor por archivo (lento); un `MongoMemoryServer` sin replica set (sin transacciones) |
@@ -262,7 +262,7 @@ No se añade `dotenv` (lo hace Node), ni `concurrently` (es de la 010), ni ningu
 
 | CA | Cómo se comprueba |
 |---|---|
-| 1 | Manual: `npm run dev:api` con el `.env` de Atlas del usuario y `GET /api/v1/health` |
+| 1 | Manual: `npm run dev:api` con el `.env` del usuario (MongoDB local) y `GET /api/v1/health` |
 | 2 | Test de `loadEnv` (falta, valor inválido, el mensaje no contiene el valor) + manual sin `.env` |
 | 3 | Revisión de la estructura + test de ESLint (`no-restricted-imports`: `services/` no puede importar `express`) |
 | 4 | Comandos de la raíz; build de la web con el tamaño del bundle comparado antes y después |
@@ -277,14 +277,14 @@ No se añade `dotenv` (lo hace Node), ni `concurrently` (es de la 010), ni ningu
 | 13 y 14 | Tests de restaurar: mismos ids y `loggedAt`, sin marcapáginas, conflictos y `not_found` |
 | 15 | Test que lee `listIndexes()` y encuentra el TTL de 604800 s |
 | 16 | Test con documentos de otro `userId` insertados directamente → 404 |
-| 17 | Tests de `seedSampleData` (cargas, idempotencia, conserva las preferencias) y del CLI con `NODE_ENV=production` + manual contra Atlas |
+| 17 | Tests de `seedSampleData` (cargas, idempotencia, conserva las preferencias) y del CLI con `NODE_ENV=production` + manual contra el MongoDB local |
 | 18 | Revisión de `.env.example` y `.gitignore` |
 | 19 | Los tests solo usan la URI de `globalSetup`; `loadEnv` no se llama en los tests de rutas |
-| 20 | Test de `ensureDefaultUser` (crea uno; la segunda vez no) + manual al reiniciar contra Atlas |
+| 20 | Test de `ensureDefaultUser` (crea uno; la segunda vez no) + manual al reiniciar contra el MongoDB local |
 | 21 | Test de orden con "Ápex", "abzû", "Zelda" |
 | 22 | Tests de esquema con 2000 y 2001 caracteres, y con mañana y pasado mañana (con la hora inyectada) |
 
-**Checklist manual (lo hace el usuario con su Atlas):**
+**Checklist manual (lo hace el usuario con su MongoDB local):**
 1. Copiar `.env.example` a `.env` y rellenar `MONGODB_URI`.
 2. `npm run seed -w @game-journal/api`.
 3. `npm run dev:api`.
@@ -304,4 +304,4 @@ No se añade `dotenv` (lo hace Node), ni `concurrently` (es de la 010), ni ningu
 | La regla de fechas depende de la hora actual | `notAfterTomorrow(now)` recibe la hora; los tests la fijan |
 | Dos marcapáginas simultáneos superan el límite | Se acepta con un solo usuario; documentado. Se revisará con la autenticación |
 | La semilla importa desde la web (cruza apps) | Una sola importación, en `scripts/`, comentada como temporal; se replantea en la 012 |
-| Atlas: IP no permitida o URI mal copiada | Guía en `.env.example` y mensaje de error claro sin mostrar la URI |
+| Base de desarrollo inalcanzable: contenedor parado, URI mal copiada (o, con Atlas, IP no permitida) | Guía en `.env.example` y mensaje de error claro sin mostrar la URI |

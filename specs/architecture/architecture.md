@@ -60,7 +60,7 @@ Fase 3: la implementación mock se reemplaza por una HTTP → API Express → Mo
 
 La Fase 3 se entrega en este orden (ver PRD §7), cada feature con su spec aprobada:
 
-1. **009 Base del backend:** `apps/api` (Express 5 + TypeScript + Mongoose), MongoDB Atlas, validación con Zod en `contracts`, endpoints con su validación y semilla de desarrollo, con un usuario fijo. Su arquitectura está en ADR-003.
+1. **009 Base del backend:** `apps/api` (Express 5 + TypeScript + Mongoose), MongoDB (en desarrollo, local en Docker como replica set; Atlas como alternativa), validación con Zod en `contracts`, endpoints con su validación y semilla de desarrollo, con un usuario fijo. Su arquitectura está en ADR-003.
 2. **010 Conectar el frontend:** servicios HTTP en el frontend, proxy de Vite, qué pasa con `SandboxService`, y arrancar la web y la API a la vez. Cierra el ADR-001.
 3. **011 Autenticación:** registro, inicio de sesión y `userId` real.
 4. **012 Proveedor externo de juegos:** a través de la API, para no exponer claves en el navegador. Aquí se refinan los campos de `Game` y el contenido de la Colección (ver `data-model.md`, "Pendiente de confirmar").
@@ -69,6 +69,8 @@ La Fase 3 se entrega en este orden (ver PRD §7), cada feature con su spec aprob
 ## 5. Dependencias iniciales (solo las necesarias para 001)
 
 `react`, `react-dom`, `react-router-dom`, `tailwindcss`, `vite`, `typescript`, `vitest`, `@testing-library/react`, `eslint`, `prettier`. Nada de backend, auth ni librerías de UI/animación hasta que se justifiquen.
+
+Dependencias de la API (feature 009, justificadas en su plan): `express` 5, `mongoose`, `helmet`, `cors` y `zod` (también en `contracts`); en desarrollo, `tsx`, `supertest` y `mongodb-memory-server`. Las variables de entorno las carga Node (`--env-file-if-exists`), sin `dotenv`.
 
 ## 6. Decisiones pendientes
 

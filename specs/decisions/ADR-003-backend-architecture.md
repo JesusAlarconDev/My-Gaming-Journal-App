@@ -2,6 +2,7 @@
 
 - **Estado:** Aprobada
 - **Fecha:** 2026-11-27
+- **Revisada:** 2026-11-28: en desarrollo, MongoDB local en Docker en lugar de Atlas (§1, §7 y §9)
 - **Sustituye a:** la estructura de `apps/api` descrita en `architecture.md` §2 (`src/{config,modules,middleware,shared}`)
 
 ## Contexto
@@ -18,7 +19,7 @@ Requisitos que el backend hereda del mock y de los ADR anteriores:
 
 ### 1. Stack y ejecución
 
-- **Node.js 22, Express 5, TypeScript estricto y Mongoose** sobre **MongoDB Atlas**. Express 5 pasa al manejador de errores los errores de las funciones `async` sin envolverlas.
+- **Node.js 22, Express 5, TypeScript estricto y Mongoose** sobre **MongoDB**. En desarrollo, un MongoDB local en Docker, arrancado como replica set de un nodo (imagen `mongo:8`). MongoDB Atlas sigue siendo válido: solo cambia `MONGODB_URI`. La base de producción se decidirá al desplegar. Express 5 pasa al manejador de errores los errores de las funciones `async` sin envolverlas.
 - **ESM** (`"type": "module"`), como el resto del monorepo. Workspace `apps/api`, paquete `@game-journal/api`.
 - **Desarrollo con `tsx`** (ejecuta TypeScript sin compilar, en modo `watch`). Los tipos se comprueban con `tsc --noEmit` y los tests corren con Vitest.
 - Las variables de entorno se cargan con `--env-file` de Node, sin `dotenv`.
@@ -109,7 +110,7 @@ Un id mal formado responde `not_found` y no `invalid`, para mantener la regla de
 
 ### 7. Transacciones
 
-Eliminar un juego (juego + entrada + marcapáginas) y eliminar una entrada (entrada + marcapáginas) se hacen en **una transacción de MongoDB**. Las transacciones necesitan un replica set: Atlas lo tiene, también en el nivel gratuito (M0), y los tests usan `MongoMemoryReplSet`.
+Eliminar un juego (juego + entrada + marcapáginas) y eliminar una entrada (entrada + marcapáginas) se hacen en **una transacción de MongoDB**. Las transacciones necesitan un replica set: el MongoDB local se arranca como replica set de un nodo (`--replSet rs0`), Atlas lo tiene incluso en el nivel gratuito (M0), y los tests usan `MongoMemoryReplSet`. Un MongoDB *standalone* no sirve.
 
 ### 8. Usuario y datos de ejemplo
 
@@ -118,7 +119,7 @@ Eliminar un juego (juego + entrada + marcapáginas) y eliminar una entrada (entr
 
 ### 9. Configuración y seguridad básica
 
-- **Variables:** `NODE_ENV`, `PORT` (3000 por defecto), `MONGODB_URI` y `CORS_ORIGIN` (`http://localhost:5173` en desarrollo). `.env.example` las documenta con valores vacíos o de ejemplo, junto con los pasos de Atlas: crear el cluster M0, el usuario de la base de datos y permitir la IP en *Network Access*. El `.env` real no se sube a Git.
+- **Variables:** `NODE_ENV`, `PORT` (3000 por defecto), `MONGODB_URI` y `CORS_ORIGIN` (`http://localhost:5173` en desarrollo). `.env.example` las documenta con valores de ejemplo: la URI del MongoDB local (`mongodb://localhost:27017/game-journal?replicaSet=rs0&directConnection=true`), los comandos de Docker para crearlo y, como alternativa, los pasos de Atlas (cluster M0, usuario de la base de datos e IP en *Network Access*). El `.env` real no se sube a Git.
 - **Seguridad:**
   - `helmet` (cabeceras seguras; quita `X-Powered-By`)
   - `cors` limitado a `CORS_ORIGIN`
