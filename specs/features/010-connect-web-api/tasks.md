@@ -38,9 +38,9 @@ Con `services/index.ts` todavía en el mock: nada cambia de comportamiento.
 
 ## Bloque E — Conectar la web a la API (RF-7, RF-10)
 
-- [ ] E1. `services/index.ts` exporta `createHttpServices()` y deja de importar `./mock`; actualizar su comentario. _Verif.: `npm test -w @game-journal/web` en verde (siguen con el mock gracias a A4) (CA 10); `grep` de imports de `services/http` y `services/mock` fuera de `services/` y `test/` vacío (CA 9)._
-- [ ] E2. `vite.config.ts`: `server.proxy` y `preview.proxy` con `'/api': 'http://localhost:3000'`. _Verif.: manual en H3 (`npm run dev` + `dev:api`, `GET /api/v1/health` desde `localhost:5173`)._
-- [ ] E3. Build de producción sin el mock. _Verif.: `npm run build`; tamaño comparado con A1 (debe bajar); `dist/assets` sin datos del mock (p. ej. sin el título de un juego de ejemplo)._
+- [x] E1. `services/index.ts` exporta `createHttpServices()` y deja de importar `./mock`; actualizar su comentario. _Verif.: `npm test -w @game-journal/web` en verde (siguen con el mock gracias a A4) (CA 10); `grep` de imports de `services/http` y `services/mock` fuera de `services/` y `test/` vacío (CA 9)._
+- [ ] E2. `vite.config.ts`: `server.proxy` y `preview.proxy` con `'/api': 'http://localhost:3000'`. _Verif.: manual en H3 (`npm run dev` + `dev:api`, `GET /api/v1/health` desde `localhost:5173`)._ Comprobado por Claude (2026-11-28): `/api/v1/health`, `/users/me` y `/games` responden por el proxy con los datos de la base; con la API parada, el proxy responde 502 sin cuerpo (→ `network`, cubierto en `http.test.ts`). Queda la comprobación en el navegador (H3).
+- [x] E3. Build de producción sin el mock. _Verif.: `npm run build`; tamaño comparado con A1 (debe bajar); `dist/assets` sin datos del mock (p. ej. sin el título de un juego de ejemplo)._ Resultado: 430,20 kB (gzip 133,71 kB), −15,3 kB respecto a A1; sin datos del mock ni Zod.
 
 ## Bloque F — API sin CORS (RF-12)
 
