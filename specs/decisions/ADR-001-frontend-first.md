@@ -1,8 +1,9 @@
 # ADR-001 — Estrategia Frontend-first con datos mock
 
-- **Estado:** Aprobada (modificada por ADR-002)
+- **Estado:** Cerrada (cumplida con la spec 010; modificada por ADR-002)
 - **Fecha:** 2026-11-02
 - **Revisada:** 2026-11-27
+- **Cerrada:** 2026-11-28
 
 ## Contexto
 
@@ -49,3 +50,7 @@ A partir de ahí, el mock sigue existiendo solo para los tests y el desarrollo s
 ## Actualización (spec 010, aprobada el 2026-11-28)
 
 La spec 010 fija el destino del mock: la app usa **siempre** los servicios HTTP (`services/index.ts`), sin variable para elegir el mock, y `services/mock` queda **solo para los tests**. `SandboxService` sale de la interfaz `Services` y de la app (sin aviso de almacenamiento ni "Restaurar datos de ejemplo"); los datos de ejemplo se cargan con la semilla de la API. Las únicas vistas que cambian son las que dejan de usar el sandbox y `ErrorState`, que distingue "Error de servidor" de "No se puede conectar con el servidor" (códigos `internal` y `network`). Este ADR queda **cerrado** cuando la 010 esté implementada.
+
+## Cierre (2026-11-28)
+
+La spec 010 está implementada y se cumplen las dos condiciones de la revisión. El frontend funciona con la API cambiando el objeto `services` de `services/index.ts`; además se retiraron las piezas del sandbox y `ErrorState` distingue los fallos de red. Ninguna pantalla cambió por hablar con la API en lugar del mock. Un test de contrato (`apps/api/src/contract/`) ejecuta los servicios HTTP de la web contra la API real. Las reglas derivadas siguen valiendo para el mock que usan los tests, salvo la de `SandboxService`, que ya no existe.

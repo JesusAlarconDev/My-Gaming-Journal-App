@@ -1,6 +1,6 @@
 # 010 — Connect Web to API · Plan
 
-- **Estado:** Aprobado
+- **Estado:** Implementado
 
 ## 1. Enfoque
 

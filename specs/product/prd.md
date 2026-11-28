@@ -10,7 +10,7 @@
 |---|---|
 | Stack | MERN: React + TypeScript + Vite, Tailwind, Node + Express + TypeScript, MongoDB + Mongoose |
 | Arquitectura | Monorepo, Modular Monolith |
-| Estrategia | Frontend-first con datos mock (ver ADR-001) |
+| Estrategia | Frontend-first con datos mock (ver ADR-001, cerrada en la 010: la web ya usa la API) |
 | Entradas | Una entrada por videojuego, editable |
 | Autenticación | Posterior (fase 3) |
 | Idioma de la UI | Español e inglés, con textos centralizados. El selector está implementado en la feature 008, en el perfil; sin elección, se sigue el idioma del navegador (inglés si no es español ni inglés) |
@@ -115,7 +115,7 @@ Información general de cada videojuego:
 - Fecha de lanzamiento.
 - Desarrollador.
 
-Los datos podrán obtenerse de un proveedor externo de información de videojuegos. La elección e integración del proveedor se tratará en una feature dedicada; hasta entonces se usan datos mock.
+Los datos podrán obtenerse de un proveedor externo de información de videojuegos. La elección e integración del proveedor se tratará en una feature dedicada; hasta entonces se usan los datos de ejemplo del mock, que en desarrollo carga en la base la semilla de la API.
 
 La feature 006 creó la ficha del juego (`/collection/:gameId`) con estos datos mock. Muestra el año de lanzamiento, no la fecha completa, y "No especificado" en lo que falte. Desde ella se va a la entrada del juego en el diario (o se escribe) y se puede eliminar el juego. Se abre desde la Colección y desde el título de una entrada en el diario.
 
@@ -194,9 +194,9 @@ Incluido (Fases 1 y 2, ya implementado con datos mock):
 - Estados de videojuegos.
 - Diseño responsive.
 
-Incluido (Fase 3, pendiente):
+Incluido (Fase 3):
 
-- Persistencia en MongoDB a través de la API.
+- Persistencia en MongoDB a través de la API (hecho: 009 y 010).
 - Autenticación.
 - Integración con un proveedor externo de videojuegos.
 - Subida y almacenamiento de capturas e imágenes de cada entrada (objetivo 3).
@@ -219,7 +219,7 @@ El MVP se entrega por fases. Cada feature tiene su spec en `specs/features/NNN-n
 | 0 — Foundation | Documentación de base: PRD, constitución, arquitectura, modelo de datos y ADR | — | Completada |
 | 1 — Frontend Foundation | Monorepo, Design System, navegación y vistas con datos mock | 001 App Shell & Design System | Completada |
 | 2 — Core Journal Experience | Diario y Colección completos con datos mock y persistencia local (ADR-002) | 002 Journal Book, 003 Create/Edit Entries, 004 Collection Navigation, 005 Delete Entries/Games, 006 Game Details, 007 Journal Index & Bookmarks, 008 Language Selector | Completada |
-| 3 — Backend Integration | API Express, persistencia en MongoDB, autenticación, proveedor de juegos y capturas | 009 base del backend (`apps/api` con MongoDB, con un usuario fijo; ADR-003), 010 conectar el frontend a la API, 011 autenticación, 012 proveedor externo de juegos, 013 subida de capturas | En curso (009 implementada) |
+| 3 — Backend Integration | API Express, persistencia en MongoDB, autenticación, proveedor de juegos y capturas | 009 base del backend (`apps/api` con MongoDB, con un usuario fijo; ADR-003), 010 conectar el frontend a la API, 011 autenticación, 012 proveedor externo de juegos, 013 subida de capturas | En curso (009 y 010 implementadas) |
 | 4 — Personalized Discovery | My Taste y recomendaciones | Por definir | Después del MVP |
 
 Condiciones para pasar de fase:

@@ -1,6 +1,6 @@
 # 010 — Connect Web to API · Spec
 
-- **Estado:** Aprobada
+- **Estado:** Implementada
 - **Fase:** 3 — Backend Integration
 
 ## 1. Objetivo

@@ -1,6 +1,6 @@
 # Modelo de datos — Game Journal
 
-Modelo **conceptual**. En la fase 1 se expresa como tipos TypeScript en `packages/contracts`. No hay base de datos todavía (MongoDB llega en la fase 3); mientras tanto el servicio mock guarda en `localStorage` lo que el usuario crea y edita (ver ADR-002).
+Modelo **conceptual**. Se expresa como tipos TypeScript en `packages/contracts` (desde la 009, inferidos de esquemas de Zod). Desde la 009 la API lo guarda en MongoDB y, desde la 010, la web lo lee y lo escribe a través de ella. En las fases 1 y 2 lo guardaba el servicio mock en `localStorage` (ADR-002); ese mock sigue existiendo solo para los tests, y lo que guardó en el navegador no se migra.
 
 ## Relaciones
 

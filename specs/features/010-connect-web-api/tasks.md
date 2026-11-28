@@ -1,6 +1,6 @@
 # 010 — Connect Web to API · Tasks
 
-- **Estado:** Aprobadas
+- **Estado:** Implementadas
 
 Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin aprobación de spec y plan.
 
@@ -71,5 +71,5 @@ Con `services/index.ts` todavía en el mock: nada cambia de comportamiento.
   _Verif.: manual (usuario)._
 - [x] H4. **Manual con la API parada (usuario):** con `npm run dev` y sin `dev:api`, las vistas muestran "No se puede conectar con el servidor…" y la app no se queda en blanco; la app sale en el idioma del navegador. Con la API arrancada y el contenedor de MongoDB parado, las vistas muestran "Error de servidor…". _Verif.: manual (usuario) (CA 6, CA 8)._
 - [x] H5. Accesibilidad y responsive: los mensajes de error siguen en `role="alert"` y con el mismo aspecto; el Diario y el Perfil sin las piezas retiradas se ven bien en móvil y escritorio. _Verif.: tests (B3) + revisión visual (usuario)._ Ajuste tras la revisión del usuario (2026-11-28): `ErrorState` ocupaba todo el ancho; ahora mide lo que su texto (`w-fit`, como mucho `max-w-xl`). Comprobado por el usuario.
-- [ ] H6. Recorrer los 14 criterios de aceptación de la spec y anotar con qué tarea o test se cumple cada uno. _Verif.: tabla en el informe de verificación._
-- [ ] H7. Documentos: `architecture.md` §4 (flujo con la API) y §5 (sin `cors`); ADR-001 "Cerrada"; `prd.md` §7 (010 implementada); `CLAUDE.md` (la web usa la API; el mock solo en tests con `vi.mock` en `setup.ts` y reinicio automático; sin `SandboxService`, `useSampleData` ni `CORS_ORIGIN`; comandos de arranque; test de contrato y la regla de rutas relativas de `services/http/`); estado `Implementada` / `Implementado` / `Implementadas` de spec, plan y tareas. _Verif.: revisión._
+- [x] H6. Recorrer los 14 criterios de aceptación de la spec y anotar con qué tarea o test se cumple cada uno. _Verif.: tabla en el informe de verificación._
+- [x] H7. Documentos: `architecture.md` §4 (flujo con la API) y §5 (sin `cors`); ADR-001 "Cerrada"; `prd.md` §7 (010 implementada); `CLAUDE.md` (la web usa la API; el mock solo en tests con `vi.mock` en `setup.ts` y reinicio automático; sin `SandboxService`, `useSampleData` ni `CORS_ORIGIN`; comandos de arranque; test de contrato y la regla de rutas relativas de `services/http/`); estado `Implementada` / `Implementado` / `Implementadas` de spec, plan y tareas. _Verif.: revisión._

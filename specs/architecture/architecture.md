@@ -24,7 +24,7 @@ game-journal/
 │  │     ├─ features/       # dashboard/, journal/, collection/, profile/
 │  │     ├─ hooks/
 │  │     ├─ lib/            # utilidades puras
-│  │     ├─ services/       # interfaz + implementación mock (luego HTTP)
+│  │     ├─ services/       # interfaz + implementación HTTP (la app) y mock (solo tests)
 │  │     └─ types/
 │  └─ api/                  # Express (se crea en fase 3)
 │     └─ src/{config,middlewares,errors,models,services,controllers,routes}/  # por capas (ADR-003)
@@ -43,20 +43,22 @@ game-journal/
 2. **`packages/contracts` desde el inicio**: los tipos de dominio (`Game`, `JournalEntry`, `User`…) viven aquí, de modo que el backend los reutilice sin reescribir pantallas. En la fase 1 contiene solo tipos TypeScript; la validación (p. ej. Zod) se añade en la fase 3 cuando exista un borde de red que validar.
 3. **Capa de servicios con interfaz**: `services/` expone interfaces (`GameService`, `JournalService`…) y una implementación mock. Los componentes/hooks solo conocen la interfaz; sustituir mock por HTTP no toca las pantallas (ADR-001).
 4. **React Router** para rutas (`/`, `/journal`, `/collection`, `/collection/:gameId` —ficha del juego, feature 006—, `/profile`).
-5. **Estado**: estado local + hooks sobre servicios. Sin Redux/Zustand hasta que haya una necesidad demostrada. Para cache de servidor en fase 3 se evaluará TanStack Query.
+5. **Estado**: estado local + hooks sobre servicios. Sin Redux/Zustand hasta que haya una necesidad demostrada. Con la API (010) se mantiene `useAsync` para cargar datos; TanStack Query solo si aparece una necesidad real (§6 #7).
 6. **Tailwind con design tokens** (colores, tipografías, sombras) definidos en la configuración; los componentes del Design System consumen tokens, no valores sueltos.
 7. **Testing**: Vitest + Testing Library; ESLint + Prettier.
 8. **Escritura y persistencia en el mock** (feature 003, ADR-002): `JournalService` y `GameService` también crean y actualizan (`createEntry`, `updateEntry`, `createGame`), siempre como `Promise` y con la misma forma que tendrá la API. El mock guarda una instantánea (`entries` + juegos propios) en `localStorage`, y **solo `services/mock` lo toca**; si no está disponible, sigue en memoria. Un `SandboxService` existe **solo en el mock** (`getStatus`, `resetSampleData`) para avisar de que los cambios no se conservan y para restaurar los datos de ejemplo; la API real no lo tendrá. La feature 005 añade a los servicios **eliminar y deshacer**: `JournalService.deleteEntry` / `restoreEntry` y `GameService.deleteGame` / `restoreGame` (restaurar por `id`: el servicio guarda lo eliminado, en el mock en una papelera en memoria; con backend será un borrado lógico con un endpoint de restaurar). Eliminar un juego elimina también su entrada, como una sola operación del servicio. La instantánea guardada gana el campo opcional `removedGameIds` sin cambiar de versión (ADR-002). La feature 007 añade un `BookmarkService` para los marcapáginas del libro: `listBookmarks`, `addBookmark`, `updateBookmark` y `removeBookmark` (por `entryId`; errores `duplicate_bookmark` y `bookmark_limit`, con el máximo `BOOKMARK_LIMIT` en `contracts`). En el mock se guardan en el campo opcional `bookmarks` de la instantánea, también sin cambiar de versión; eliminar una entrada o su juego quita su marcapáginas en la misma escritura, y `resetSampleData` los borra. La feature 008 añade a `UserService` la preferencia de idioma del usuario (`User.preferences.locale`); el mock también la guarda, y `resetSampleData` la **conserva**.
 
-9. **API (feature 009, ADR-003)**: `apps/api` ofrece en `/api/v1` las mismas operaciones que la interfaz de servicios, con las mismas reglas y los mismos códigos de error, más `internal` (500). Responde siempre con `{ error: { code, message, details? } }` cuando algo falla. Mientras no haya autenticación, la API crea al arrancar un usuario por defecto, y la semilla de desarrollo (`npm run seed -w @game-journal/api`) carga los datos de ejemplo del mock. El frontend sigue usando el mock hasta la 010, que lo conecta por el proxy de Vite (`/api` → `http://localhost:3000`) y quita CORS de la API: con un solo origen no hace falta, y sin él el navegador bloquea otros orígenes. Si en el despliegue la web y la API quedan en dominios distintos, se vuelve a añadir.
+9. **API (feature 009, ADR-003)**: `apps/api` ofrece en `/api/v1` las mismas operaciones que la interfaz de servicios, con las mismas reglas y los mismos códigos de error, más `internal` (500). Responde siempre con `{ error: { code, message, details? } }` cuando algo falla. Mientras no haya autenticación, la API crea al arrancar un usuario por defecto, y la semilla de desarrollo (`npm run seed -w @game-journal/api`) carga los datos de ejemplo del mock. Desde la 010 el frontend usa la API por el proxy de Vite (`/api` → `http://localhost:3000`, en `server` y `preview`), y la API no tiene CORS: con un solo origen no hace falta, y sin él el navegador bloquea otros orígenes. Si en el despliegue la web y la API quedan en dominios distintos, se vuelve a añadir.
 
-## 4. Flujo de datos (fases 1 y 2)
+10. **Servicios HTTP (feature 010)**: `services/http` implementa la interfaz `Services` sobre `fetch` (`createHttpServices({ baseUrl, fetch })`, por defecto `/api/v1`), y es lo que exporta `services/index.ts`. Convierte la respuesta de error de la API en `ServiceError` con su código; un 500 de la API o una respuesta que no entiende es `internal`, y si la petición no llega (o el proxy responde ≥ 500 sin el formato de la API) es `network`. `ErrorState` muestra un mensaje distinto para cada uno. `SandboxService` ya no existe: el mock (`services/mock`) queda solo para los tests, que lo ponen en lugar de `services` con `vi.mock` en `test/setup.ts`. `services/http`, `errors.ts` y `types.ts` solo importan rutas relativas y `@game-journal/contracts`, para que el **test de contrato** de la API (`apps/api/src/contract/`) los ejecute contra la API real.
+
+## 4. Flujo de datos
 
 ```
-Componente (feature) → hook → Service (interfaz) → servicio mock (createMockServices) → mock data (TS) + localStorage
+Componente (feature) → hook → Service (interfaz) → servicios HTTP (createHttpServices) → /api/v1 (proxy de Vite) → API Express → MongoDB
 ```
 
-Fase 3: la implementación mock se reemplaza por una HTTP → API Express → MongoDB. La capa superior no cambia: solo el objeto `services` que exporta `services/index.ts` (ADR-001).
+En las fases 1 y 2 la implementación era el mock (`createMockServices`, con datos en TS y `localStorage`). Desde la 010 la app usa la HTTP y el mock queda solo para los tests; la capa superior no cambió: solo el objeto `services` que exporta `services/index.ts` (ADR-001).
 
 La Fase 3 se entrega en este orden (ver PRD §7), cada feature con su spec aprobada:
 
@@ -70,7 +72,7 @@ La Fase 3 se entrega en este orden (ver PRD §7), cada feature con su spec aprob
 
 `react`, `react-dom`, `react-router-dom`, `tailwindcss`, `vite`, `typescript`, `vitest`, `@testing-library/react`, `eslint`, `prettier`. Nada de backend, auth ni librerías de UI/animación hasta que se justifiquen.
 
-Dependencias de la API (feature 009, justificadas en su plan): `express` 5, `mongoose`, `helmet`, `cors` y `zod` (también en `contracts`); en desarrollo, `tsx`, `supertest` y `mongodb-memory-server`. Las variables de entorno las carga Node (`--env-file-if-exists`), sin `dotenv`.
+Dependencias de la API (feature 009, justificadas en su plan): `express` 5, `mongoose`, `helmet` y `zod` (también en `contracts`); en desarrollo, `tsx`, `supertest` y `mongodb-memory-server`. Las variables de entorno las carga Node (`--env-file-if-exists`), sin `dotenv`. La 010 quitó `cors` (la web llega por el proxy de Vite) y no añadió dependencias: los servicios HTTP usan el `fetch` de la plataforma.
 
 ## 6. Decisiones pendientes
 
