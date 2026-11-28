@@ -14,7 +14,7 @@ export function ErrorState({ error }: { error?: unknown }) {
   return (
     <div
       role="alert"
-      className="flex items-center gap-3 rounded-card bg-rose/25 px-5 py-4 text-rose-deep"
+      className="flex w-fit max-w-xl items-center gap-3 rounded-card bg-rose/25 px-5 py-4 text-rose-deep"
     >
       <TriangleAlert aria-hidden="true" size={20} className="shrink-0" />
       {t(messageKey(error))}

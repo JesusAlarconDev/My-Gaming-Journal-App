@@ -6,24 +6,23 @@ Game Journal es un diario personal de videojuegos con estética _cozy scrapbook_
 
 ## Estado
 
-Fase 3 — Backend Integration. El frontend (features 001 a 008: el diario como libro, la Colección, la ficha de cada juego, el índice con marcapáginas y el selector de idioma) funciona con **datos mock** y guarda lo que escribes en el navegador (`localStorage`, ver [ADR-002](specs/decisions/ADR-002-local-persistence-in-mock.md)).
-
-La feature [`009-backend-foundation`](specs/features/009-backend-foundation/spec.md) añade la API (`apps/api`, Express + MongoDB, ver [ADR-003](specs/decisions/ADR-003-backend-architecture.md)). La web todavía no la usa: se conecta en la feature 010. Aún no hay autenticación: la API actúa para un único usuario por defecto.
+Fase 3 — Backend Integration. El frontend (features 001 a 008: el diario como libro, la Colección, la ficha de cada juego, el índice con marcapáginas y el selector de idioma) guarda sus datos en **MongoDB a través de la API** (`apps/api`, Express + MongoDB, feature [`009-backend-foundation`](specs/features/009-backend-foundation/spec.md), ver [ADR-003](specs/decisions/ADR-003-backend-architecture.md)). La feature [`010-connect-web-api`](specs/features/010-connect-web-api/spec.md) conecta la web con la API. Aún no hay autenticación: la API actúa para un único usuario por defecto.
 
 ## Requisitos
 
 - Node.js ≥ 22.12
 - npm ≥ 10
-- Para la API: [Docker Desktop](https://www.docker.com/products/docker-desktop/) (MongoDB local de desarrollo) o, como alternativa, un cluster de [MongoDB Atlas](https://cloud.mongodb.com)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (MongoDB local de desarrollo) o, como alternativa, un cluster de [MongoDB Atlas](https://cloud.mongodb.com)
 
 ## Puesta en marcha
 
+La web necesita la API, y la API necesita MongoDB. Los pasos 1 y 2 se hacen solo la primera vez (o cuando quieras volver a los datos de ejemplo):
+
 ```bash
 npm install
-npm run dev        # web en http://localhost:5173
 ```
 
-### API
+### 1. MongoDB y `.env` de la API
 
 La API necesita un MongoDB que sea **replica set** (usa transacciones). En desarrollo, uno local en Docker:
 
@@ -44,25 +43,32 @@ La API necesita un MongoDB que sea **replica set** (usa transacciones). En desar
 
    Para usar MongoDB Atlas, `.env.example` explica los pasos. `.env` no se sube a Git.
 
-2. Carga los datos de ejemplo (solo en desarrollo; borra y vuelve a crear los datos del usuario por defecto):
+### 2. Datos de ejemplo
 
-   ```bash
-   npm run seed -w @game-journal/api
-   ```
+Para que la app no esté vacía mientras desarrollas. Solo en desarrollo: borra y vuelve a crear los datos del usuario por defecto (conserva su idioma), y se niega a ejecutarse en producción.
 
-3. Arranca la API:
+```bash
+npm run seed -w @game-journal/api
+```
 
-   ```bash
-   npm run dev:api    # http://localhost:3000/api/v1
-   ```
+### 3. La API y la web, cada una en su terminal
 
-   `GET /api/v1/health` responde `{ "status": "ok" }`. Los endpoints (`/users/me`, `/games`, `/entries`, `/bookmarks`) están descritos en la [spec 009](specs/features/009-backend-foundation/spec.md).
+Con Docker Desktop abierto y el contenedor en marcha (`docker start game-journal-mongo`):
+
+```bash
+npm run dev:api    # terminal 1: API en http://localhost:3000/api/v1
+npm run dev        # terminal 2: web en http://localhost:5173
+```
+
+Abre http://localhost:5173. La web llama a la API en su propio origen (`/api/v1`) y Vite reenvía esas peticiones a `localhost:3000`, así que no hace falta CORS. Si la API no está en marcha, la app muestra "No se puede conectar con el servidor".
+
+`GET /api/v1/health` responde `{ "status": "ok" }`. Los endpoints (`/users/me`, `/games`, `/entries`, `/bookmarks`) están descritos en la [spec 009](specs/features/009-backend-foundation/spec.md).
 
 ## Scripts (desde la raíz)
 
 | Comando                             | Qué hace                                             |
 | ----------------------------------- | ---------------------------------------------------- |
-| `npm run dev`                       | Servidor de desarrollo de `apps/web`                 |
+| `npm run dev`                       | Web en desarrollo (`apps/web`; necesita la API)      |
 | `npm run dev:api`                   | API en modo desarrollo (`apps/api`, necesita `.env`) |
 | `npm run seed -w @game-journal/api` | Carga los datos de ejemplo en la base de desarrollo  |
 | `npm run build`                     | Typecheck + build de producción de `apps/web`        |
@@ -82,7 +88,7 @@ apps/
       features/        dashboard, journal, collection, profile
       hooks/           hooks compartidos
       lib/             utilidades puras (formato, lógica, i18n)
-      services/        interfaces de acceso a datos + implementación mock
+      services/        interfaces de acceso a datos: HTTP (la API) y mock (solo tests)
   api/                 Express 5 + TypeScript + Mongoose (por capas, ADR-003)
     src/
       config/          variables de entorno validadas y conexión a MongoDB
@@ -92,6 +98,7 @@ apps/
       controllers/     petición → servicio → respuesta
       routes/          endpoints bajo /api/v1
       scripts/         semilla de datos de ejemplo
+      contract/        test de contrato: los servicios HTTP de la web contra la API
 packages/
   contracts/           tipos de dominio, esquemas de Zod y reglas compartidas
 specs/                 documentación Spec Driven Development
@@ -107,6 +114,6 @@ specs/                 documentación Spec Driven Development
 
 Flujo de trabajo: Specify → Clarify → Plan → Tasks → Implement → Verify. No se implementa nada sin una spec aprobada.
 
-## Datos mock y servicios
+## Servicios: la API y el mock
 
-Los componentes nunca importan datos mock: consumen interfaces de `src/services/` (`GameService`, `JournalService`, `UserService`). En la feature 010 se sustituirá la implementación mock por servicios HTTP contra `apps/api` sin tocar las pantallas. Mientras tanto, el mock guarda en `localStorage` lo que creas y editas (solo `services/mock` lo toca), y en Perfil puedes volver a los datos de ejemplo.
+Las pantallas nunca hablan directamente con la API ni con datos de ejemplo: consumen interfaces de `src/services/` (`GameService`, `JournalService`, `BookmarkService`, `UserService`). La app usa la implementación HTTP (`services/http`), que llama a `apps/api`. La implementación mock (`services/mock`) queda **solo para los tests**, que nunca usan la red. Un test de contrato (`apps/api/src/contract/`) ejecuta los servicios HTTP de la web contra la API real, sobre una base en memoria, para comprobar que encajan.

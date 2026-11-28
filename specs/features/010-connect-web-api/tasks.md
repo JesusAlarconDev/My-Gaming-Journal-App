@@ -39,7 +39,7 @@ Con `services/index.ts` todavía en el mock: nada cambia de comportamiento.
 ## Bloque E — Conectar la web a la API (RF-7, RF-10)
 
 - [x] E1. `services/index.ts` exporta `createHttpServices()` y deja de importar `./mock`; actualizar su comentario. _Verif.: `npm test -w @game-journal/web` en verde (siguen con el mock gracias a A4) (CA 10); `grep` de imports de `services/http` y `services/mock` fuera de `services/` y `test/` vacío (CA 9)._
-- [ ] E2. `vite.config.ts`: `server.proxy` y `preview.proxy` con `'/api': 'http://localhost:3000'`. _Verif.: manual en H3 (`npm run dev` + `dev:api`, `GET /api/v1/health` desde `localhost:5173`)._ Comprobado por Claude (2026-11-28): `/api/v1/health`, `/users/me` y `/games` responden por el proxy con los datos de la base; con la API parada, el proxy responde 502 sin cuerpo (→ `network`, cubierto en `http.test.ts`). Queda la comprobación en el navegador (H3).
+- [x] E2. `vite.config.ts`: `server.proxy` y `preview.proxy` con `'/api': 'http://localhost:3000'`. _Verif.: manual en H3 (`npm run dev` + `dev:api`, `GET /api/v1/health` desde `localhost:5173`)._ Comprobado por Claude (2026-11-28): `/api/v1/health`, `/users/me` y `/games` responden por el proxy con los datos de la base; con la API parada, el proxy responde 502 sin cuerpo (→ `network`, cubierto en `http.test.ts`). Comprobado en el navegador por el usuario en H3.
 - [x] E3. Build de producción sin el mock. _Verif.: `npm run build`; tamaño comparado con A1 (debe bajar); `dist/assets` sin datos del mock (p. ej. sin el título de un juego de ejemplo)._ Resultado: 430,20 kB (gzip 133,71 kB), −15,3 kB respecto a A1; sin datos del mock ni Zod.
 
 ## Bloque F — API sin CORS (RF-12)
@@ -57,9 +57,9 @@ Con `services/index.ts` todavía en el mock: nada cambia de comportamiento.
 
 ## Bloque H — Documentación y verificación
 
-- [ ] H1. README: arrancar el entorno completo (Docker y el contenedor `game-journal-mongo`, `.env` de la API, semilla, `npm run dev:api` y `npm run dev` en dos terminales); la tabla de comandos aclara que la web necesita la API. _Verif.: revisión (CA 13)._
-- [ ] H2. `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` y `npx prettier --check .` pasan desde la raíz. _Verif.: comandos (CA 12)._
-- [ ] H3. **Manual con la API (usuario):**
+- [x] H1. README: arrancar el entorno completo (Docker y el contenedor `game-journal-mongo`, `.env` de la API, semilla, `npm run dev:api` y `npm run dev` en dos terminales); la tabla de comandos aclara que la web necesita la API. _Verif.: revisión (CA 13)._
+- [x] H2. `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` y `npx prettier --check .` pasan desde la raíz. _Verif.: comandos (CA 12)._
+- [x] H3. **Manual con la API (usuario):**
   1. Docker con `game-journal-mongo`, `npm run seed -w @game-journal/api`, `npm run dev:api` y `npm run dev`.
   2. Dashboard, Diario, Colección y Perfil muestran los datos de la base (CA 1).
   3. Crear y editar una entrada; eliminarla y deshacer; eliminar un juego y deshacer; crear un juego nuevo al escribir una entrada.
@@ -69,7 +69,7 @@ Con `services/index.ts` todavía en el mock: nada cambia de comportamiento.
   7. El Diario no muestra el aviso de almacenamiento y el Perfil no tiene "Datos de ejemplo" (CA 7).
 
   _Verif.: manual (usuario)._
-- [ ] H4. **Manual con la API parada (usuario):** con `npm run dev` y sin `dev:api`, las vistas muestran "No se puede conectar con el servidor…" y la app no se queda en blanco; la app sale en el idioma del navegador. Con la API arrancada y el contenedor de MongoDB parado, las vistas muestran "Error de servidor…". _Verif.: manual (usuario) (CA 6, CA 8)._
-- [ ] H5. Accesibilidad y responsive: los mensajes de error siguen en `role="alert"` y con el mismo aspecto; el Diario y el Perfil sin las piezas retiradas se ven bien en móvil y escritorio. _Verif.: tests (B3) + revisión visual (usuario)._
+- [x] H4. **Manual con la API parada (usuario):** con `npm run dev` y sin `dev:api`, las vistas muestran "No se puede conectar con el servidor…" y la app no se queda en blanco; la app sale en el idioma del navegador. Con la API arrancada y el contenedor de MongoDB parado, las vistas muestran "Error de servidor…". _Verif.: manual (usuario) (CA 6, CA 8)._
+- [x] H5. Accesibilidad y responsive: los mensajes de error siguen en `role="alert"` y con el mismo aspecto; el Diario y el Perfil sin las piezas retiradas se ven bien en móvil y escritorio. _Verif.: tests (B3) + revisión visual (usuario)._ Ajuste tras la revisión del usuario (2026-11-28): `ErrorState` ocupaba todo el ancho; ahora mide lo que su texto (`w-fit`, como mucho `max-w-xl`). Comprobado por el usuario.
 - [ ] H6. Recorrer los 14 criterios de aceptación de la spec y anotar con qué tarea o test se cumple cada uno. _Verif.: tabla en el informe de verificación._
 - [ ] H7. Documentos: `architecture.md` §4 (flujo con la API) y §5 (sin `cors`); ADR-001 "Cerrada"; `prd.md` §7 (010 implementada); `CLAUDE.md` (la web usa la API; el mock solo en tests con `vi.mock` en `setup.ts` y reinicio automático; sin `SandboxService`, `useSampleData` ni `CORS_ORIGIN`; comandos de arranque; test de contrato y la regla de rutas relativas de `services/http/`); estado `Implementada` / `Implementado` / `Implementadas` de spec, plan y tareas. _Verif.: revisión._
