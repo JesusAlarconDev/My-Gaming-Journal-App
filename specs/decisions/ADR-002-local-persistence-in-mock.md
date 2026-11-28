@@ -56,3 +56,7 @@ La feature 008 añade la preferencia de idioma del usuario (`User.preferences.lo
 
 - Se guarda a través de `UserService`; `localStorage` solo se sigue usando dentro de `services/mock`. Va en **su propia clave**, `game-journal:v1:preferences`, no en la instantánea, que no cambia. Sin la clave, el usuario no ha elegido idioma; un valor ilegible o desconocido se ignora (se trata como "sin elección").
 - "Restaurar datos de ejemplo" **conserva** la preferencia: no es un dato de ejemplo.
+
+## Actualización (spec 010, aprobada el 2026-11-28)
+
+Con la 010 la app guarda sus datos en la API (MongoDB) y deja de usar el mock, que queda solo para los tests. La persistencia en `localStorage` deja de afectar a la app: lo que guardó el mock en las fases 1–2 se ignora, sin migrarlo ni borrarlo. El aviso de almacenamiento y "Restaurar datos de ejemplo" desaparecen de la interfaz. Esta decisión queda **sustituida por la API** para la app; sigue describiendo el comportamiento del mock en los tests.

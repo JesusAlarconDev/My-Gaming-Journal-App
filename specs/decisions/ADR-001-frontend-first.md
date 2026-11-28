@@ -45,3 +45,7 @@ Esta decisión se da por cerrada cuando:
 2. La spec 010 (conectar el frontend a la API) esté implementada y se cumpla la consecuencia de arriba: el frontend funciona con la API cambiando solo `services/index.ts`.
 
 A partir de ahí, el mock sigue existiendo solo para los tests y el desarrollo sin backend, si la spec 010 así lo decide.
+
+## Actualización (spec 010, aprobada el 2026-11-28)
+
+La spec 010 fija el destino del mock: la app usa **siempre** los servicios HTTP (`services/index.ts`), sin variable para elegir el mock, y `services/mock` queda **solo para los tests**. `SandboxService` sale de la interfaz `Services` y de la app (sin aviso de almacenamiento ni "Restaurar datos de ejemplo"); los datos de ejemplo se cargan con la semilla de la API. Las únicas vistas que cambian son las que dejan de usar el sandbox y `ErrorState`, que distingue "Error de servidor" de "No se puede conectar con el servidor" (códigos `internal` y `network`). Este ADR queda **cerrado** cuando la 010 esté implementada.
