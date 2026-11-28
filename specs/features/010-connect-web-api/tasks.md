@@ -23,10 +23,10 @@ Con `services/index.ts` todavía en el mock: nada cambia de comportamiento.
 
 ## Bloque C — Servicios HTTP (RF-1 a RF-3, RF-6)
 
-- [ ] C1. `services/http/client.ts`: `createClient({ baseUrl, fetch })` → `request<T>(method, path, body?)`: JSON de ida y vuelta, 204 → `undefined`, cuerpo `ApiErrorBody` con código conocido → `ServiceError(code)`, sin ese formato con estado ≥ 500 → `network` y por debajo → `internal`, `fetch` que lanza → `network`. _Verif.: tests con `fetch` simulado de cada rama (CA 4)._
-- [ ] C2. `services/http/index.ts`: `createHttpServices({ baseUrl = '/api/v1', fetch })` con `users` y `games` (RF-2); `getGame` con `not_found` → `undefined`; ids con `encodeURIComponent`. _Verif.: `http.test.ts`: método, URL y cuerpo de cada método; `getGame` 404 → `undefined`; `deleteGame` 204 se resuelve (CA 3, CA 5)._
-- [ ] C3. `journal` y `bookmarks` en `createHttpServices`. _Verif.: `http.test.ts`: método, URL y cuerpo de cada método; `duplicate_entry` y `bookmark_limit` llegan como `ServiceError` con su código (CA 3, CA 4)._
-- [ ] C4. Comprobar que `services/http/`, `services/errors.ts` y `services/types.ts` solo usan rutas relativas y `@game-journal/contracts` (sin `@/`), y dejar la regla en un comentario de `services/http/index.ts`. _Verif.: `grep "@/" apps/web/src/services/http apps/web/src/services/errors.ts apps/web/src/services/types.ts` sin resultados._
+- [x] C1. `services/http/client.ts`: `createClient({ baseUrl, fetch })` → `request<T>(method, path, body?)`: JSON de ida y vuelta, 204 → `undefined`, cuerpo `ApiErrorBody` con código conocido → `ServiceError(code)`, sin ese formato con estado ≥ 500 → `network` y por debajo → `internal`, `fetch` que lanza → `network`. _Verif.: tests con `fetch` simulado de cada rama (CA 4)._
+- [x] C2. `services/http/index.ts`: `createHttpServices({ baseUrl = '/api/v1', fetch })` con `users` y `games` (RF-2); `getGame` con `not_found` → `undefined`; ids con `encodeURIComponent`. _Verif.: `http.test.ts`: método, URL y cuerpo de cada método; `getGame` 404 → `undefined`; `deleteGame` 204 se resuelve (CA 3, CA 5)._
+- [x] C3. `journal` y `bookmarks` en `createHttpServices`. _Verif.: `http.test.ts`: método, URL y cuerpo de cada método; `duplicate_entry` y `bookmark_limit` llegan como `ServiceError` con su código (CA 3, CA 4)._
+- [x] C4. Comprobar que `services/http/`, `services/errors.ts` y `services/types.ts` solo usan rutas relativas y `@game-journal/contracts` (sin `@/`), y dejar la regla en un comentario de `services/http/index.ts`. _Verif.: `grep "@/" apps/web/src/services/http apps/web/src/services/errors.ts apps/web/src/services/types.ts` sin resultados._
 
 ## Bloque D — Retirar el sandbox de la app (RF-8)
 

@@ -1,0 +1,61 @@
+/*
+ * The services of the app, over the API. Everything here (and `../errors`, `../types`) imports only
+ * relative paths and `@game-journal/contracts`, never `@/`: the contract test of the API
+ * (`apps/api/src/contract/`) runs these same services against the real API.
+ */
+import type { Bookmark, Game, JournalEntry, User } from '@game-journal/contracts';
+import { isServiceError } from '../errors';
+import type { Services } from '../types';
+import { createClient, type Fetch } from './client';
+
+export interface HttpServicesOptions {
+  /** Where the API lives. In the app, `/api/v1`, which the dev server sends on to the API. */
+  baseUrl?: string;
+  fetch?: Fetch;
+}
+
+const id = (value: string) => encodeURIComponent(value);
+
+export function createHttpServices({
+  baseUrl = '/api/v1',
+  fetch = globalThis.fetch.bind(globalThis),
+}: HttpServicesOptions = {}): Omit<Services, 'sandbox'> {
+  const request = createClient({ baseUrl, fetch });
+
+  return {
+    games: {
+      listGames: () => request<Game[]>('GET', '/games'),
+      getGame: async (gameId) => {
+        try {
+          return await request<Game>('GET', `/games/${id(gameId)}`);
+        } catch (error) {
+          if (isServiceError(error, 'not_found')) return undefined;
+          throw error;
+        }
+      },
+      createGame: (title) => request<Game>('POST', '/games', { title }),
+      deleteGame: (gameId) => request<void>('DELETE', `/games/${id(gameId)}`),
+      restoreGame: (gameId) => request<Game>('POST', `/games/${id(gameId)}/restore`),
+    },
+    journal: {
+      listEntries: () => request<JournalEntry[]>('GET', '/entries'),
+      createEntry: (input) => request<JournalEntry>('POST', '/entries', input),
+      updateEntry: (entryId, input) =>
+        request<JournalEntry>('PUT', `/entries/${id(entryId)}`, input),
+      deleteEntry: (entryId) => request<void>('DELETE', `/entries/${id(entryId)}`),
+      restoreEntry: (entryId) => request<JournalEntry>('POST', `/entries/${id(entryId)}/restore`),
+    },
+    bookmarks: {
+      listBookmarks: () => request<Bookmark[]>('GET', '/bookmarks'),
+      addBookmark: (entryId, { style, color }) =>
+        request<Bookmark>('POST', '/bookmarks', { entryId, style, color }),
+      updateBookmark: (entryId, { style, color }) =>
+        request<Bookmark>('PATCH', `/bookmarks/${id(entryId)}`, { style, color }),
+      removeBookmark: (entryId) => request<void>('DELETE', `/bookmarks/${id(entryId)}`),
+    },
+    users: {
+      getCurrentUser: () => request<User>('GET', '/users/me'),
+      updatePreferences: (changes) => request<User>('PATCH', '/users/me/preferences', changes),
+    },
+  };
+}
