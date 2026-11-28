@@ -17,7 +17,8 @@ export async function connectDatabase(
   uri: string,
   options: { dbName?: string } = {},
 ): Promise<void> {
-  await mongoose.connect(uri, options);
+  // Ten seconds instead of thirty: an unreachable cluster should fail fast at startup.
+  await mongoose.connect(uri, { serverSelectionTimeoutMS: 10_000, ...options });
   for (const model of MODELS) {
     await model.createCollection();
     await model.syncIndexes();

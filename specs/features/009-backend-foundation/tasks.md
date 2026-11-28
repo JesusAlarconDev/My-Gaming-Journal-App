@@ -76,16 +76,16 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
 
 ## Bloque I — Reglas transversales
 
-- [ ] I1. Atomicidad: forzar un fallo dentro de la transacción de eliminar un juego (por ejemplo, un `vi.spyOn` que lanza al borrar el marcapáginas). _Verif.: test: el juego y la entrada siguen activos y el marcapáginas sigue ahí (CA-12)._
-- [ ] I2. Datos de cada usuario: documentos de otro `userId` insertados directamente no aparecen en las listas, y leerlos, editarlos, eliminarlos o restaurarlos responde 404. _Verif.: tests con `supertest` en juegos, entradas y marcapáginas (CA-16)._
-- [ ] I3. Ninguna respuesta lleva campos internos. _Verif.: helper de los tests de rutas que revisa cada cuerpo de respuesta (sin `_id`, `__v`, `deletedAt`, `normalizedTitle` ni `deletedWithGame`) (CA-8)._
+- [x] I1. Atomicidad: forzar un fallo dentro de la transacción de eliminar un juego (por ejemplo, un `vi.spyOn` que lanza al borrar el marcapáginas). _Verif.: test: el juego y la entrada siguen activos y el marcapáginas sigue ahí (CA-12)._
+- [x] I2. Datos de cada usuario: documentos de otro `userId` insertados directamente no aparecen en las listas, y leerlos, editarlos, eliminarlos o restaurarlos responde 404. _Verif.: tests con `supertest` en juegos, entradas y marcapáginas (CA-16)._
+- [x] I3. Ninguna respuesta lleva campos internos. _Verif.: helper de los tests de rutas que revisa cada cuerpo de respuesta (sin `_id`, `__v`, `deletedAt`, `normalizedTitle` ni `deletedWithGame`) (CA-8)._
 
 ## Bloque J — Semilla, servidor y configuración (RF-3 a RF-5, RF-24)
 
-- [ ] J1. `scripts/sampleData.ts`: `seedSampleData(userId)` en una transacción (borra los datos del usuario, también los eliminados; inserta `MOCK_GAMES` y `MOCK_ENTRIES` con los ids traducidos), importando los datos de la web con un comentario de excepción temporal. _Verif.: tests: carga el mismo número de juegos y entradas que el mock; cada entrada apunta a su juego; ejecutar dos veces deja lo mismo; conserva las preferencias (CA-17)._
-- [ ] J2. `scripts/seed.ts` (CLI): se niega con `NODE_ENV=production`; si no, `ensureDefaultUser()` + `seedSampleData()` e informa de lo cargado. _Verif.: test del rechazo en producción (lógica en una función exportable); el resto, manual en K3._
-- [ ] J3. `server.ts`: `loadEnv` → `connectDatabase` (si falla: mensaje sin la URI y salida con código 1) → `ensureDefaultUser` → `listen`. Scripts `dev` y `seed` con `--env-file-if-exists=.env`. _Verif.: manual: sin `.env`, el mensaje nombra `MONGODB_URI` (CA-2); con una URI a un host inexistente, el mensaje no muestra la URI._
-- [ ] J4. `apps/api/.env.example` con todas las variables comentadas y la guía de Atlas en 4 pasos; comprobar que `.env` está ignorado. _Verif.: revisión; `git check-ignore apps/api/.env` (CA-18)._
+- [x] J1. `scripts/sampleData.ts`: `seedSampleData(userId)` en una transacción (borra los datos del usuario, también los eliminados; inserta `MOCK_GAMES` y `MOCK_ENTRIES` con los ids traducidos), importando los datos de la web con un comentario de excepción temporal. _Verif.: tests: carga el mismo número de juegos y entradas que el mock; cada entrada apunta a su juego; ejecutar dos veces deja lo mismo; conserva las preferencias (CA-17)._
+- [x] J2. `scripts/seed.ts` (CLI): se niega con `NODE_ENV=production`; si no, `ensureDefaultUser()` + `seedSampleData()` e informa de lo cargado. _Verif.: test del rechazo en producción (lógica en una función exportable); el resto, manual en K3._
+- [x] J3. `server.ts`: `loadEnv` → `connectDatabase` (si falla: mensaje sin la URI y salida con código 1) → `ensureDefaultUser` → `listen`. Scripts `dev` y `seed` con `--env-file-if-exists=.env`. _Verif.: manual: sin `.env`, el mensaje nombra `MONGODB_URI` (CA-2); con una URI a un host inexistente, el mensaje no muestra la URI._
+- [x] J4. `apps/api/.env.example` con todas las variables comentadas y la guía de Atlas en 4 pasos; comprobar que `.env` está ignorado. _Verif.: revisión; `git check-ignore apps/api/.env` (CA-18)._
 
 ## Bloque K — Verificación
 
