@@ -247,10 +247,6 @@ export function createMockServices({
           return currentUser();
         }, delayMs),
     },
-    sandbox: {
-      getStatus: () => perform(() => ({ persistent: store.persistent() }), delayMs),
-      resetSampleData: () => perform(() => store.reset(), delayMs),
-    },
     resetSampleData,
   };
 }

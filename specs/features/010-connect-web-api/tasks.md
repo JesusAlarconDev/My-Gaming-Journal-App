@@ -30,11 +30,11 @@ Con `services/index.ts` todavía en el mock: nada cambia de comportamiento.
 
 ## Bloque D — Retirar el sandbox de la app (RF-8)
 
-- [ ] D1. `JournalPage` sin el aviso `sampleData.notPersistent` ni `refresh()` tras guardar; adaptar sus tests (los del aviso pasan a comprobar que no aparece aunque el almacenamiento falle). _Verif.: tests de `JournalPage` y `JournalPage.bookmarks` en verde (CA 7)._
-- [ ] D2. `ProfilePage` sin la sección "Datos de ejemplo", su `ConfirmDialog` ni su estado; adaptar sus tests. _Verif.: test: el Perfil no tiene el botón "Restaurar datos de ejemplo"; resto de tests del Perfil en verde (CA 7)._
-- [ ] D3. `gameRemovalTexts` sin la pista `collection.remove.sampleHint`; eliminar `isSampleGame` de `lib/removal.ts` y su test. _Verif.: tests de la Colección y la ficha (confirmación de eliminar) en verde._
-- [ ] D4. Eliminar `hooks/useSampleData.ts` y su test; quitar `sandbox` y `SandboxService` de `services/types.ts` y del mock (y `getStatus`; `store.persistent()` y sus tests si quedan sin uso); quitar las exportaciones de `services/index.ts`. _Verif.: typecheck; tests del mock en verde._
-- [ ] D5. Eliminar `sampleData.*` y `collection.remove.sampleHint` de `es.ts` y `en.ts`. _Verif.: typecheck, `i18n.test.ts`; `grep` sin `sandbox`, `useSampleData`, `sampleData` ni `sampleHint` en `apps/web/src` salvo `resetSampleData` del mock (CA 7)._
+- [x] D1. `JournalPage` sin el aviso `sampleData.notPersistent` ni `refresh()` tras guardar; adaptar sus tests (los del aviso pasan a comprobar que no aparece aunque el almacenamiento falle). _Verif.: tests de `JournalPage` y `JournalPage.bookmarks` en verde (CA 7)._
+- [x] D2. `ProfilePage` sin la sección "Datos de ejemplo", su `ConfirmDialog` ni su estado; adaptar sus tests. _Verif.: test: el Perfil no tiene el botón "Restaurar datos de ejemplo"; resto de tests del Perfil en verde (CA 7)._
+- [x] D3. `gameRemovalTexts` sin la pista `collection.remove.sampleHint`; eliminar `isSampleGame` de `lib/removal.ts` y su test. _Verif.: tests de la Colección y la ficha (confirmación de eliminar) en verde._
+- [x] D4. Eliminar `hooks/useSampleData.ts` y su test; quitar `sandbox` y `SandboxService` de `services/types.ts` y del mock (y `getStatus`; `store.persistent()` y sus tests si quedan sin uso); quitar las exportaciones de `services/index.ts`. _Verif.: typecheck; tests del mock en verde._ Nota: `store.persistent()` se conserva porque los tests del almacén del mock lo usan para comprobar que sigue en memoria cuando el almacenamiento falla.
+- [x] D5. Eliminar `sampleData.*` y `collection.remove.sampleHint` de `es.ts` y `en.ts`. _Verif.: typecheck, `i18n.test.ts`; `grep` sin `sandbox`, `useSampleData`, `sampleData` ni `sampleHint` en `apps/web/src` salvo `resetSampleData` del mock (CA 7)._
 
 ## Bloque E — Conectar la web a la API (RF-7, RF-10)
 

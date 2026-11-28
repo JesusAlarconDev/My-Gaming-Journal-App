@@ -36,24 +36,16 @@ describe('Game page: remove the game', () => {
   });
 
   it.each([
-    ['game-hades', /también se eliminará su entrada del diario/, /juego de ejemplo/],
-    ['game-elden-ring', /El juego se quitará de tu colección\. Podrás/, /juego de ejemplo/],
-  ])('asks with the same words as the menu of the card (%s)', async (id, text, sample) => {
+    ['game-hades', /también se eliminará su entrada del diario/],
+    ['game-elden-ring', /El juego se quitará de tu colección\. Podrás/],
+  ])('asks with the same words as the menu of the card (%s)', async (id, text) => {
     useFastServices();
     await openAt(`/collection/${id}`);
     fireEvent.click(await removeButton());
     const question = await screen.findByRole('dialog');
     expect(question).toHaveAccessibleName(/^¿Eliminar .+ de tu colección\?$/);
     expect(question).toHaveTextContent(text);
-    expect(question).toHaveTextContent(sample);
-  });
-
-  it('does not hint at sample data for a game of the player', async () => {
-    const { fast } = useFastServices();
-    const game = await fast.games.createGame('Mi juego propio');
-    await openAt(`/collection/${game.id}`);
-    fireEvent.click(await removeButton());
-    expect(await screen.findByRole('dialog')).not.toHaveTextContent(/juego de ejemplo/);
+    expect(question).not.toHaveTextContent(/Restaurar datos de ejemplo/);
   });
 
   it('removes nothing when the player cancels, and the focus goes back to the button', async () => {

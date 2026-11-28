@@ -78,18 +78,9 @@ export interface UserService {
   updatePreferences(changes: UserPreferences): Promise<User>;
 }
 
-/** Only the mock has this: the real API will not offer to restore sample data. */
-export interface SandboxService {
-  /** `persistent` is false when changes will not survive closing the page. */
-  getStatus(): Promise<{ persistent: boolean }>;
-  /** Removes everything the player created or edited and goes back to the sample data. */
-  resetSampleData(): Promise<void>;
-}
-
 export interface Services {
   games: GameService;
   journal: JournalService;
   bookmarks: BookmarkService;
   users: UserService;
-  sandbox: SandboxService;
 }

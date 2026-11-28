@@ -19,7 +19,7 @@ const id = (value: string) => encodeURIComponent(value);
 export function createHttpServices({
   baseUrl = '/api/v1',
   fetch = globalThis.fetch.bind(globalThis),
-}: HttpServicesOptions = {}): Omit<Services, 'sandbox'> {
+}: HttpServicesOptions = {}): Services {
   const request = createClient({ baseUrl, fetch });
 
   return {

@@ -1,5 +1,5 @@
 import { ServiceError } from '@/services/errors';
-import { isSampleGame, neighbourId, undoFailureKey } from './removal';
+import { neighbourId, undoFailureKey } from './removal';
 
 describe('neighbourId', () => {
   const ids = ['a', 'b', 'c', 'd'];
@@ -37,15 +37,5 @@ describe('undoFailureKey', () => {
     expect(undoFailureKey(new Error('boom'))).toBe('undo.failed.generic');
     expect(undoFailureKey('boom')).toBe('undo.failed.generic');
     expect(undoFailureKey(undefined)).toBe('undo.failed.generic');
-  });
-});
-
-describe('isSampleGame', () => {
-  it('is true for the games of the catalogue', () => {
-    expect(isSampleGame({ id: 'game-hades' })).toBe(true);
-  });
-
-  it('is false for a game the player created', () => {
-    expect(isSampleGame({ id: 'game-custom-3f2a' })).toBe(false);
   });
 });

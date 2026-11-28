@@ -241,8 +241,6 @@ export const en: Translations = {
         'The game will be removed from your collection. You can undo this for a few seconds.',
       confirmWithEntry:
         'The game will be removed from your collection and its journal entry will be deleted too, with its rating and review. You can undo this for a few seconds.',
-      sampleHint:
-        'This is a sample game: you can also bring it back with “Restore sample data” in My profile.',
       confirm: 'Delete game',
       cancel: 'Cancel',
       removed: '“{title}” removed from your collection',
@@ -285,21 +283,6 @@ export const en: Translations = {
       changed: 'The app is now in English.',
       error: 'The language could not be saved. Please try again later.',
     },
-  },
-  sampleData: {
-    title: 'Sample data',
-    description:
-      'Go back to the sample games and entries. Anything you have created or edited will be deleted.',
-    reset: 'Restore sample data',
-    confirmTitle: 'Restore the sample data?',
-    confirmDescription:
-      'The entries and games you have created or edited will be lost, and the sample games and entries you deleted will come back.',
-    confirm: 'Restore',
-    cancel: 'Cancel',
-    done: 'Sample data restored.',
-    error: 'The sample data could not be restored.',
-    notPersistent:
-      'Changes cannot be saved in this browser: they will be lost when you close the page.',
   },
   status: {
     playing: 'Playing',

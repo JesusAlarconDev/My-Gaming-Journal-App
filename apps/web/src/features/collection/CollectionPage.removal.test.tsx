@@ -97,14 +97,14 @@ describe('Collection: asking before removing a game', () => {
     expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus();
   });
 
-  it('says a sample game can come back with "Restaurar datos de ejemplo"', async () => {
+  it('does not mention restoring the sample data, which the app no longer offers', async () => {
     useFastServices();
     renderApp(pages, '/collection');
     await loaded();
     ask('Elden Ring');
-    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
-      /Es un juego de ejemplo: también puedes recuperarlo con «Restaurar datos de ejemplo» en Mi perfil/,
-    );
+    const description = screen.getByRole('dialog');
+    expect(description).toHaveAccessibleDescription(/El juego se quitará de tu colección/);
+    expect(description).not.toHaveAccessibleDescription(/Restaurar datos de ejemplo/);
   });
 
   it('says its entry goes too when the game has one', async () => {
@@ -117,17 +117,6 @@ describe('Collection: asking before removing a game', () => {
       /también se eliminará su entrada del diario, con su valoración y su reseña/,
     );
     expect(description).not.toHaveAccessibleDescription(/solo se quitará/);
-  });
-
-  it('does not mention the sample data for a game the player created', async () => {
-    const { fast } = useFastServices();
-    await fast.games.createGame('Mi juego raro');
-    renderApp(pages, '/collection');
-    await loaded();
-    ask('Mi juego raro');
-    const description = screen.getByRole('dialog');
-    expect(description).toHaveAccessibleDescription(/El juego se quitará de tu colección/);
-    expect(description).not.toHaveAccessibleDescription(/Restaurar datos de ejemplo/);
   });
 
   it('removes nothing with "Cancelar" or Escape and gives the focus back to the menu button', async () => {

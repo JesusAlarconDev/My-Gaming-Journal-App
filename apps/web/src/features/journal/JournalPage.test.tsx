@@ -1,5 +1,4 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { services } from '@/services';
 import { useFastServices } from '@/test/fastServices';
 import { openToFirstEntry } from '@/test/book';
 import { renderApp } from '@/test/renderRoutes';
@@ -261,37 +260,11 @@ describe('JournalPage: arriving from the Collection to open an entry', () => {
   });
 });
 
-describe('JournalPage: the storage notice', () => {
-  const notice =
-    'No se pueden guardar los cambios en este navegador: se perderán al cerrar la página.';
-
-  it('says nothing while changes are kept', async () => {
-    useFastServices();
-    renderApp(pages);
-    await screen.findByRole('button', { name: /Abrir el diario/ });
-    expect(screen.queryByText(notice)).not.toBeInTheDocument();
-  });
-
-  it('warns, without blocking, when changes will not be kept', async () => {
-    useFastServices();
-    vi.spyOn(services.sandbox, 'getStatus').mockResolvedValue({ persistent: false });
-    renderApp(pages);
-    expect(await screen.findByText(notice)).toBeVisible();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    // The book still works.
-    await openBook();
-    expect(pencil()).toBeInTheDocument();
-  });
-
-  it('asks again after saving, because a full storage only shows when writing', async () => {
-    useFastServices();
-    const status = vi
-      .spyOn(services.sandbox, 'getStatus')
-      .mockResolvedValueOnce({ persistent: true })
-      .mockResolvedValue({ persistent: false });
+describe('JournalPage: no storage notice', () => {
+  it('never warns about the browser storage: the data lives on the server', async () => {
+    useFastServices({ failWrites: true });
     renderApp(pages);
     await openBook();
-    expect(screen.queryByText(notice)).not.toBeInTheDocument();
     fireEvent.click(pencil());
     fireEvent.change(screen.getByRole('combobox', { name: 'Juego' }), {
       target: { value: 'undertale' },
@@ -302,7 +275,7 @@ describe('JournalPage: the storage notice', () => {
       target: { value: 'completed' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar entrada' }));
-    expect(await screen.findByText(notice)).toBeVisible();
-    expect(status.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(await screen.findByRole('heading', { level: 2, name: 'Undertale' })).toBeVisible();
+    expect(screen.queryByText(/No se pueden guardar los cambios/)).not.toBeInTheDocument();
   });
 });

@@ -213,11 +213,6 @@ describe('JournalPage: removing an entry', () => {
     await removeShown();
     await heading('Celeste');
     expect(await fast.journal.listEntries()).toHaveLength(5);
-    expect(
-      screen.getByText(
-        'No se pueden guardar los cambios en este navegador: se perderán al cerrar la página.',
-      ),
-    ).toBeVisible();
   });
 });
 

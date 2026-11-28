@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { dictionaries } from '@/lib/i18n';
 import { services } from '@/services';
 import { useFastServices } from '@/test/fastServices';
@@ -53,26 +53,5 @@ describe('Profile: language', () => {
     const group = await languageGroup();
     expect(within(group).getByRole('radio', { name: 'Español' })).toBeChecked();
     expect(document.documentElement.lang).toBe('es');
-  });
-
-  it('keeps the language when the sample data is restored', async () => {
-    const { fast } = useFastServices();
-    renderView(<ProfilePage />);
-    fireEvent.click(within(await languageGroup()).getByRole('radio', { name: 'English' }));
-    await screen.findByText(en.profile.language.changed);
-
-    fireEvent.click(screen.getByRole('button', { name: en.sampleData.reset }));
-    fireEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: en.sampleData.confirm }),
-    );
-    expect(await screen.findByText(en.sampleData.done)).toBeInTheDocument();
-    await waitFor(async () =>
-      expect((await fast.users.getCurrentUser()).preferences).toEqual({ locale: 'en' }),
-    );
-    expect(
-      within(await languageGroup(en.profile.language.legend)).getByRole('radio', {
-        name: 'English',
-      }),
-    ).toBeChecked();
   });
 });

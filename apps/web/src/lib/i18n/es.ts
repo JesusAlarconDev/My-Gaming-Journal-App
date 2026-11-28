@@ -239,8 +239,6 @@ export const es = {
         'El juego se quitará de tu colección. Podrás deshacerlo durante unos segundos.',
       confirmWithEntry:
         'El juego se quitará de tu colección y también se eliminará su entrada del diario, con su valoración y su reseña. Podrás deshacerlo durante unos segundos.',
-      sampleHint:
-        'Es un juego de ejemplo: también puedes recuperarlo con «Restaurar datos de ejemplo» en Mi perfil.',
       confirm: 'Eliminar juego',
       cancel: 'Cancelar',
       removed: '«{title}» eliminado de tu colección',
@@ -283,21 +281,6 @@ export const es = {
       changed: 'Ahora la app está en español.',
       error: 'No se pudo guardar el idioma. Inténtalo de nuevo más tarde.',
     },
-  },
-  sampleData: {
-    title: 'Datos de ejemplo',
-    description:
-      'Vuelve a los juegos y a las entradas de ejemplo. Se borrará lo que hayas creado o editado.',
-    reset: 'Restaurar datos de ejemplo',
-    confirmTitle: '¿Restaurar los datos de ejemplo?',
-    confirmDescription:
-      'Se perderán las entradas y los juegos que hayas creado o editado, y volverán los juegos y las entradas de ejemplo que hayas eliminado.',
-    confirm: 'Restaurar',
-    cancel: 'Cancelar',
-    done: 'Datos de ejemplo restaurados.',
-    error: 'No se pudieron restaurar los datos de ejemplo.',
-    notPersistent:
-      'No se pueden guardar los cambios en este navegador: se perderán al cerrar la página.',
   },
   status: {
     playing: 'Jugando',

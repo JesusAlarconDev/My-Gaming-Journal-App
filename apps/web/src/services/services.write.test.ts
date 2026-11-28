@@ -495,26 +495,15 @@ describe('deleteGame and restoreGame', () => {
   });
 });
 
-describe('the sandbox', () => {
-  it('says whether changes are kept', async () => {
-    expect(await createMockServices({ storage: createFakeStorage() }).sandbox.getStatus()).toEqual({
-      persistent: true,
-    });
-    expect(await createMockServices({ storage: null }).sandbox.getStatus()).toEqual({
-      persistent: false,
-    });
-  });
-
-  it('says changes are not kept once the storage fails, and keeps working', async () => {
+describe('the storage of the mock and going back to the sample data', () => {
+  it('keeps working once the storage fails', async () => {
     const services = createMockServices({ storage: createFakeStorage({ failWrites: true }) });
-    expect((await services.sandbox.getStatus()).persistent).toBe(false);
     await services.journal.createEntry(INPUT);
     expect(await services.journal.listEntries()).toHaveLength(MOCK_ENTRIES.length + 1);
   });
 
   it('keeps working when the storage cannot even be read', async () => {
     const services = createMockServices({ storage: createFakeStorage({ failReads: true }) });
-    expect((await services.sandbox.getStatus()).persistent).toBe(false);
     expect(await services.journal.listEntries()).toHaveLength(MOCK_ENTRIES.length);
   });
 
@@ -523,7 +512,6 @@ describe('the sandbox', () => {
     storage.data.set(STORAGE_KEY, '{broken');
     const services = createMockServices({ storage });
     expect(await services.journal.listEntries()).toHaveLength(MOCK_ENTRIES.length);
-    expect((await services.sandbox.getStatus()).persistent).toBe(true);
   });
 
   it('restores the sample data, removing what was created and edited', async () => {
