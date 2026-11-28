@@ -6,7 +6,6 @@ const envSchema = z.object({
   MONGODB_URI: z
     .string()
     .regex(/^mongodb(\+srv)?:\/\//, 'must start with mongodb:// or mongodb+srv://'),
-  CORS_ORIGIN: z.url().default('http://localhost:5173'),
 });
 
 export type Env = z.infer<typeof envSchema>;

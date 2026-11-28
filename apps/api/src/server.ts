@@ -8,7 +8,7 @@ try {
   const env = loadEnv();
   await connectDatabase(env.MONGODB_URI);
   await ensureDefaultUser();
-  createApp({ corsOrigin: env.CORS_ORIGIN }).listen(env.PORT, () => {
+  createApp().listen(env.PORT, () => {
     console.log(`Game Journal API on http://localhost:${env.PORT}/api/v1 (${env.NODE_ENV})`);
   });
 } catch (error) {

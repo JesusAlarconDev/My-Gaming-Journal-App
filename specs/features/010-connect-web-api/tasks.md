@@ -44,9 +44,9 @@ Con `services/index.ts` todavía en el mock: nada cambia de comportamiento.
 
 ## Bloque F — API sin CORS (RF-12)
 
-- [ ] F1. `createApp()` sin opciones ni `cors`; `server.ts`, `test/api.ts` y `app.test.ts` actualizados. _Verif.: `npm test -w @game-journal/api`._
-- [ ] F2. `config/env.ts` sin `CORS_ORIGIN`; actualizar `env.test.ts` y `sampleData.test.ts`. _Verif.: test: `loadEnv` con un `CORS_ORIGIN` sobrante arranca y lo ignora (CA 11)._
-- [ ] F3. `npm uninstall cors @types/cors -w @game-journal/api` desde la raíz; `.env.example` sin `CORS_ORIGIN`. _Verif.: `grep -ri cors apps/api` sin resultados fuera de `node_modules`; `npm run typecheck` y tests de la API en verde (CA 11)._
+- [x] F1. `createApp()` sin opciones ni `cors`; `server.ts`, `test/api.ts` y `app.test.ts` actualizados. _Verif.: `npm test -w @game-journal/api`._
+- [x] F2. `config/env.ts` sin `CORS_ORIGIN`; actualizar `env.test.ts` y `sampleData.test.ts`. _Verif.: test: `loadEnv` con un `CORS_ORIGIN` sobrante arranca y lo ignora (CA 11)._
+- [x] F3. `npm uninstall cors @types/cors -w @game-journal/api` desde la raíz; `.env.example` sin `CORS_ORIGIN`. _Verif.: `grep -ri cors apps/api` sin resultados fuera de `node_modules`; `npm run typecheck` y tests de la API en verde (CA 11)._
 
 ## Bloque G — Test de contrato web ↔ API (RF-15, plan §3.7)
 

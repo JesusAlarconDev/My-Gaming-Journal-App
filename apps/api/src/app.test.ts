@@ -1,8 +1,7 @@
 import request from 'supertest';
 import { createApp } from './app';
 
-const ORIGIN = 'http://localhost:5173';
-const app = createApp({ corsOrigin: ORIGIN });
+const app = createApp();
 
 describe('createApp', () => {
   it('answers the health check', async () => {
@@ -24,10 +23,13 @@ describe('createApp', () => {
     expect(response.headers['x-powered-by']).toBeUndefined();
   });
 
-  it('allows only the configured origin', async () => {
-    const allowed = await request(app).get('/api/v1/health').set('Origin', ORIGIN);
-    expect(allowed.headers['access-control-allow-origin']).toBe(ORIGIN);
+  it('allows no other origin: browsers only reach it from its own (the web, through its proxy)', async () => {
     const other = await request(app).get('/api/v1/health').set('Origin', 'https://evil.example');
-    expect(other.headers['access-control-allow-origin']).not.toBe('https://evil.example');
+    expect(other.headers['access-control-allow-origin']).toBeUndefined();
+    const preflight = await request(app)
+      .options('/api/v1/entries')
+      .set('Origin', 'https://evil.example')
+      .set('Access-Control-Request-Method', 'POST');
+    expect(preflight.headers['access-control-allow-origin']).toBeUndefined();
   });
 });

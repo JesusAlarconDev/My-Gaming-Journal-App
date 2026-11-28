@@ -4,7 +4,7 @@ import type { Response } from 'supertest';
 import { createApp } from '../app';
 import { defaultUserId } from '../services/users.service';
 
-const app = createApp({ corsOrigin: 'http://localhost:5173' });
+const app = createApp();
 
 /** Requests against the whole app, without opening a port. */
 export function api() {

@@ -69,7 +69,6 @@ describe('runSeed', () => {
         NODE_ENV: 'production',
         PORT: 3000,
         MONGODB_URI: 'mongodb://never-reached.invalid:27017/journal',
-        CORS_ORIGIN: 'http://localhost:5173',
       }),
     ).rejects.toThrow('The seed never runs with NODE_ENV=production');
   });

@@ -19,13 +19,11 @@ describe('loadEnv', () => {
         NODE_ENV: 'production',
         PORT: '8080',
         MONGODB_URI: SECRET_URI,
-        CORS_ORIGIN: 'https://journal.example.com',
       }),
     ).toEqual({
       NODE_ENV: 'production',
       PORT: 8080,
       MONGODB_URI: SECRET_URI,
-      CORS_ORIGIN: 'https://journal.example.com',
     });
   });
 
@@ -34,7 +32,14 @@ describe('loadEnv', () => {
       NODE_ENV: 'development',
       PORT: 3000,
       MONGODB_URI: 'mongodb://localhost:27017/journal',
-      CORS_ORIGIN: 'http://localhost:5173',
+    });
+  });
+
+  it('ignores variables it no longer uses, such as CORS_ORIGIN in an old .env', () => {
+    expect(loadEnv({ MONGODB_URI: SECRET_URI, CORS_ORIGIN: 'http://localhost:5173' })).toEqual({
+      NODE_ENV: 'development',
+      PORT: 3000,
+      MONGODB_URI: SECRET_URI,
     });
   });
 
@@ -57,9 +62,9 @@ describe('loadEnv', () => {
   });
 
   it('lists every variable that fails, and no value', () => {
-    const error = failure({ NODE_ENV: 'staging', CORS_ORIGIN: 'not a url' });
-    expect(error.variables.sort()).toEqual(['CORS_ORIGIN', 'MONGODB_URI', 'NODE_ENV']);
+    const error = failure({ NODE_ENV: 'staging', PORT: 'eighty' });
+    expect(error.variables.sort()).toEqual(['MONGODB_URI', 'NODE_ENV', 'PORT']);
     expect(error.message).not.toContain('staging');
-    expect(error.message).not.toContain('not a url');
+    expect(error.message).not.toContain('eighty');
   });
 });
