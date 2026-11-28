@@ -40,7 +40,7 @@ export function GameDetailPage() {
     <>
       <PageHeader title={notFound ? t('gameDetail.notFoundTitle') : t('gameDetail.title')} />
       {detail.status === 'loading' && <LoadingState />}
-      {detail.status === 'error' && <ErrorState />}
+      {detail.status === 'error' && <ErrorState error={detail.error} />}
       {notFound && (
         <EmptyState
           icon={<SearchX size={32} />}

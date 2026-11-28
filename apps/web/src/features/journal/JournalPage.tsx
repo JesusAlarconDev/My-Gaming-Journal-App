@@ -68,7 +68,7 @@ export function JournalPage() {
         </p>
       )}
       {library.status === 'loading' && <LoadingState />}
-      {library.status === 'error' && <ErrorState />}
+      {library.status === 'error' && <ErrorState error={library.error} />}
       {library.status === 'success' && (
         <JournalBook
           items={items}

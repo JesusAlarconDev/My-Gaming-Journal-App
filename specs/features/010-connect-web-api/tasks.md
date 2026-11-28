@@ -16,10 +16,10 @@ Con `services/index.ts` todavía en el mock: nada cambia de comportamiento.
 
 ## Bloque B — Errores del servidor y de conexión (RF-4, RF-5)
 
-- [ ] B1. `services/errors.ts`: `ServiceErrorCode = ApiErrorCode | 'network'` (con `ApiErrorCode` de `contracts`). _Verif.: typecheck; test de `errors.test.ts` con `internal` y `network`._
-- [ ] B2. Textos `common.serverError` y `common.networkError` en `es.ts` y `en.ts` (textos del plan §3.7). _Verif.: typecheck y `i18n.test.ts`._
-- [ ] B3. `ErrorState` con prop opcional `error`: `internal` → `common.serverError`, `network` → `common.networkError`, otro o ninguno → `common.error`; mantiene `role="alert"`. _Verif.: `ErrorState.test.tsx`: los tres casos en español y en inglés._
-- [ ] B4. Pasar `error={…}` en los seis usos (`DashboardPage`, `JournalPage`, `CollectionPage`, `GameDetailPage` y los dos de `ProfilePage`). _Verif.: test del Dashboard con `listGames` rechazando `ServiceError('network')` → "No se puede conectar con el servidor…"; resto de tests en verde (CA 6)._
+- [x] B1. `services/errors.ts`: `ServiceErrorCode = ApiErrorCode | 'network'` (con `ApiErrorCode` de `contracts`). _Verif.: typecheck; test de `errors.test.ts` con `internal` y `network`._
+- [x] B2. Textos `common.serverError` y `common.networkError` en `es.ts` y `en.ts` (textos del plan §3.7). _Verif.: typecheck y `i18n.test.ts`._
+- [x] B3. `ErrorState` con prop opcional `error`: `internal` → `common.serverError`, `network` → `common.networkError`, otro o ninguno → `common.error`; mantiene `role="alert"`. _Verif.: `ErrorState.test.tsx`: los tres casos en español y en inglés._
+- [x] B4. Pasar `error={…}` en los seis usos (`DashboardPage`, `JournalPage`, `CollectionPage`, `GameDetailPage` y los dos de `ProfilePage`). _Verif.: test del Dashboard con `listGames` rechazando `ServiceError('network')` → "No se puede conectar con el servidor…"; resto de tests en verde (CA 6)._
 
 ## Bloque C — Servicios HTTP (RF-1 a RF-3, RF-6)
 

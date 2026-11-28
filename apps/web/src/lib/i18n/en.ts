@@ -22,6 +22,8 @@ export const en: Translations = {
   common: {
     loading: 'Loading…',
     error: 'The information could not be loaded. Please try again later.',
+    serverError: 'Server error. Please try again later.',
+    networkError: "Can't connect to the server. Please try again later.",
   },
   format: {
     minutes: '{minutes} min',

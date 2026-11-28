@@ -118,7 +118,7 @@ export function CollectionPage() {
     <>
       <PageHeader title={t('nav.collection')} description={t('collection.description')} />
       {library.status === 'loading' && <LoadingState />}
-      {library.status === 'error' && <ErrorState />}
+      {library.status === 'error' && <ErrorState error={library.error} />}
       {library.status === 'success' &&
         (isEmpty ? (
           <div ref={emptyRef} tabIndex={-1} className="outline-none">

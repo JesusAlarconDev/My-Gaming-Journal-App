@@ -50,7 +50,7 @@ export function ProfilePage() {
       <PageHeader title={t('nav.profile')} description={t('profile.description')} />
       <div className="space-y-10">
         {user.status === 'loading' && <LoadingState />}
-        {user.status === 'error' && <ErrorState />}
+        {user.status === 'error' && <ErrorState error={user.error} />}
         {user.status === 'success' && (
           <Card className="flex items-center gap-5">
             <div
@@ -72,7 +72,7 @@ export function ProfilePage() {
             {t('profile.statsTitle')}
           </h2>
           {library.status === 'loading' && <LoadingState />}
-          {library.status === 'error' && <ErrorState />}
+          {library.status === 'error' && <ErrorState error={library.error} />}
           {library.status === 'success' && (
             <StatsGrid stats={library.data.stats} includeAverageRating />
           )}

@@ -22,7 +22,7 @@ export function DashboardPage() {
     <>
       <PageHeader title={t('nav.dashboard')} description={t('dashboard.description')} />
       {library.status === 'loading' && <LoadingState />}
-      {library.status === 'error' && <ErrorState />}
+      {library.status === 'error' && <ErrorState error={library.error} />}
       {library.status === 'success' && (
         <div className="space-y-10">
           <section aria-labelledby="summary-title">

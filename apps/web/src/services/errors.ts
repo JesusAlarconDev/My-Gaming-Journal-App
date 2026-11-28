@@ -1,10 +1,10 @@
-export type ServiceErrorCode =
-  | 'duplicate_entry'
-  | 'duplicate_game'
-  | 'duplicate_bookmark'
-  | 'bookmark_limit'
-  | 'not_found'
-  | 'invalid';
+import type { ApiErrorCode } from '@game-journal/contracts';
+
+/**
+ * The codes the API answers with (`internal` when it fails on its side), plus `network` when the
+ * request never reaches it.
+ */
+export type ServiceErrorCode = ApiErrorCode | 'network';
 
 /** What a service raises for a problem the caller can recognise, so views never parse messages. */
 export class ServiceError extends Error {

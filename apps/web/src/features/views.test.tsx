@@ -3,7 +3,7 @@ import { CollectionPage } from './collection/CollectionPage';
 import { DashboardPage } from './dashboard/DashboardPage';
 import { JournalPage } from './journal/JournalPage';
 import { ProfilePage } from './profile/ProfilePage';
-import { services } from '@/services';
+import { ServiceError, services } from '@/services';
 import { renderView } from '@/test/renderRoutes';
 
 afterEach(() => {
@@ -56,6 +56,26 @@ describe('Dashboard', () => {
     renderView(<DashboardPage />);
     expect(await screen.findByText('Aún no hay recuerdos')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ver todo el diario' })).not.toBeInTheDocument();
+  });
+
+  it('says when the server cannot be reached', async () => {
+    vi.spyOn(services.games, 'listGames').mockRejectedValueOnce(
+      new ServiceError('network', 'offline'),
+    );
+    renderView(<DashboardPage />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No se puede conectar con el servidor. Inténtalo de nuevo más tarde.',
+    );
+  });
+
+  it('says when the server fails', async () => {
+    vi.spyOn(services.games, 'listGames').mockRejectedValueOnce(
+      new ServiceError('internal', 'boom'),
+    );
+    renderView(<DashboardPage />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Error de servidor. Inténtalo de nuevo más tarde.',
+    );
   });
 });
 

@@ -1,19 +1,19 @@
 import { API_ERROR_CODES, type ApiErrorCode } from '@game-journal/contracts';
-import { ServiceError, type ServiceErrorCode } from './errors';
+import { ServiceError, isServiceError, type ServiceErrorCode } from './errors';
 
 describe('ServiceErrorCode', () => {
-  it('only uses codes the API answers with', () => {
-    expectTypeOf<ServiceErrorCode>().toExtend<ApiErrorCode>();
-    const codes: ServiceErrorCode[] = [
-      'duplicate_entry',
-      'duplicate_game',
-      'duplicate_bookmark',
-      'bookmark_limit',
-      'not_found',
-      'invalid',
-    ];
+  it('has every code the API answers with, and network', () => {
+    expectTypeOf<ServiceErrorCode>().toEqualTypeOf<ApiErrorCode | 'network'>();
+    const codes: ServiceErrorCode[] = [...API_ERROR_CODES, 'network'];
     for (const code of codes) {
-      expect(API_ERROR_CODES).toContain(new ServiceError(code, '').code);
+      expect(new ServiceError(code, '').code).toBe(code);
     }
+  });
+
+  it('recognises the server and connection failures', () => {
+    expect(isServiceError(new ServiceError('internal', 'boom'), 'internal')).toBe(true);
+    expect(isServiceError(new ServiceError('network', 'offline'), 'network')).toBe(true);
+    expect(isServiceError(new ServiceError('network', 'offline'), 'internal')).toBe(false);
+    expect(isServiceError(new Error('boom'))).toBe(false);
   });
 });
