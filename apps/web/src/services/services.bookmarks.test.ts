@@ -117,7 +117,7 @@ describe('bookmarks', () => {
   it('removes the bookmarks when going back to the sample data', async () => {
     const services = fresh();
     await services.bookmarks.addBookmark(ENTRY.id, LOOK);
-    await services.sandbox.resetSampleData();
+    await services.resetSampleData();
     expect(await services.bookmarks.listBookmarks()).toEqual([]);
   });
 

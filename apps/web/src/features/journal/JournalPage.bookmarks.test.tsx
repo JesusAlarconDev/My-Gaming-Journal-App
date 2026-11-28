@@ -62,7 +62,7 @@ describe('JournalPage: bookmarks', () => {
     const { fast } = useFastServices();
     const [entry] = await fast.journal.listEntries();
     await fast.bookmarks.addBookmark(entry!.id, { style: 'ribbon', color: 'sage' });
-    await fast.sandbox.resetSampleData();
+    await fast.resetSampleData();
     renderApp(pages, '/journal');
     await openCover();
     expect(within(rail()).getAllByRole('button')).toHaveLength(1); // Only "Índice".

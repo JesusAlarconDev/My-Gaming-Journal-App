@@ -73,9 +73,24 @@ function validLook(look: BookmarkLook): BookmarkLook {
   return { style: look.style, color: look.color };
 }
 
-export function createMockServices({ delayMs = 0, storage }: MockServicesOptions = {}): Services {
+/** The mock services, plus going back to the sample data, which only tests need. */
+export type MockServices = Services & {
+  /**
+   * Removes everything the player created or edited and goes back to the sample data, right away
+   * (without the simulated delay).
+   */
+  resetSampleData(): Promise<void>;
+};
+
+export function createMockServices({
+  delayMs = 0,
+  storage,
+}: MockServicesOptions = {}): MockServices {
   const store = createStore(storage === null ? undefined : (storage ?? browserStorage()));
   const currentUser = (): User => ({ ...MOCK_USER, preferences: store.preferences() });
+  const resetSampleData = async () => {
+    store.reset();
+  };
 
   return {
     games: {
@@ -234,10 +249,8 @@ export function createMockServices({ delayMs = 0, storage }: MockServicesOptions
     },
     sandbox: {
       getStatus: () => perform(() => ({ persistent: store.persistent() }), delayMs),
-      resetSampleData: () =>
-        perform(() => {
-          store.reset();
-        }, delayMs),
+      resetSampleData: () => perform(() => store.reset(), delayMs),
     },
+    resetSampleData,
   };
 }

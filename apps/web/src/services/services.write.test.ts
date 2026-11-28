@@ -532,7 +532,7 @@ describe('the sandbox', () => {
     await services.journal.createEntry({ gameId: game.id, status: 'playing' });
     await services.journal.updateEntry(MOCK_ENTRIES[0]!.id, { status: 'abandoned' });
 
-    await services.sandbox.resetSampleData();
+    await services.resetSampleData();
 
     expect(await services.games.listGames()).toHaveLength(MOCK_GAMES.length);
     const entries = await services.journal.listEntries();
@@ -551,7 +551,7 @@ describe('the sandbox', () => {
     await services.journal.deleteEntry(MOCK_ENTRIES[1]!.id);
     await services.journal.deleteEntry(MOCK_ENTRIES[2]!.id);
 
-    await services.sandbox.resetSampleData();
+    await services.resetSampleData();
 
     expect(await services.games.listGames()).toEqual(MOCK_GAMES);
     expect((await services.journal.listEntries()).map((e) => e.id).sort()).toEqual(
@@ -569,7 +569,7 @@ describe('the sandbox', () => {
   it('lets the player write again after a restore', async () => {
     const { services } = withStorage();
     await services.journal.createEntry(INPUT);
-    await services.sandbox.resetSampleData();
+    await services.resetSampleData();
     await expect(services.journal.createEntry(INPUT)).resolves.toMatchObject({
       gameId: FREE_GAME.id,
     });

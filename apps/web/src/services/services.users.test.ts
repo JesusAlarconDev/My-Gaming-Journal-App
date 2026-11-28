@@ -37,7 +37,7 @@ describe('users', () => {
   it('keeps the language when the sample data is restored', async () => {
     const services = fresh();
     await services.users.updatePreferences({ locale: 'en' });
-    await services.sandbox.resetSampleData();
+    await services.resetSampleData();
     expect((await services.users.getCurrentUser()).preferences).toEqual({ locale: 'en' });
   });
 
