@@ -50,10 +50,10 @@ Con `services/index.ts` todavía en el mock: nada cambia de comportamiento.
 
 ## Bloque G — Test de contrato web ↔ API (RF-15, plan §3.7)
 
-- [ ] G1. `apps/api/src/test/webServices.ts`: `startWebServices()` arranca `createApp().listen(0)` en `127.0.0.1` y devuelve los servicios HTTP de la web (importados de `../../../web/src/services/http`, con el comentario de la segunda excepción) y una función para cerrar el servidor. _Verif.: `npm run typecheck` (la API compila los archivos de la web que importa); un test que llama a `getCurrentUser()` y recibe el usuario por defecto._
-- [ ] G2. Contrato de lectura y entradas: flujos 1, 2, 3 y 5 de RF-15 (leer usuario, juegos y entradas; crear entrada y `duplicate_entry`; editar vaciando la reseña; eliminar una entrada y deshacer). _Verif.: `npm test -w @game-journal/api -- src/contract/webServices.contract.test.ts` (CA 14)._
-- [ ] G3. Contrato de juegos: flujos 4, 6 y 8 (eliminar un juego con entrada y deshacer con los mismos ids; crear un juego con título existente; `getGame` inexistente y mal formado → `undefined`). _Verif.: el mismo test (CA 14)._
-- [ ] G4. Contrato de marcapáginas e idioma: flujos 7 y 9 (poner, cambiar y quitar; `bookmark_limit` al noveno; `locale: 'en'` guardado y `'fr'` → `invalid`). _Verif.: el mismo test; los errores se comprueban con `isServiceError` de la web (CA 14)._
+- [x] G1. `apps/api/src/test/webServices.ts`: `startWebServices()` arranca `createApp().listen(0)` en `127.0.0.1` y devuelve los servicios HTTP de la web (importados de `../../../web/src/services/http`, con el comentario de la segunda excepción) y una función para cerrar el servidor. _Verif.: `npm run typecheck` (la API compila los archivos de la web que importa); un test que llama a `getCurrentUser()` y recibe el usuario por defecto._
+- [x] G2. Contrato de lectura y entradas: flujos 1, 2, 3 y 5 de RF-15 (leer usuario, juegos y entradas; crear entrada y `duplicate_entry`; editar vaciando la reseña; eliminar una entrada y deshacer). _Verif.: `npm test -w @game-journal/api -- src/contract/webServices.contract.test.ts` (CA 14)._
+- [x] G3. Contrato de juegos: flujos 4, 6 y 8 (eliminar un juego con entrada y deshacer con los mismos ids; crear un juego con título existente; `getGame` inexistente y mal formado → `undefined`). _Verif.: el mismo test (CA 14)._
+- [x] G4. Contrato de marcapáginas e idioma: flujos 7 y 9 (poner, cambiar y quitar; `bookmark_limit` al noveno; `locale: 'en'` guardado y `'fr'` → `invalid`). _Verif.: el mismo test; los errores se comprueban con `isServiceError` de la web (CA 14)._
 
 ## Bloque H — Documentación y verificación
 
