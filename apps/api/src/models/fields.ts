@@ -11,3 +11,10 @@ export const LIVE_ONLY = { deletedAt: { $type: 'null' } };
 export function withoutUndefined<T extends object>(value: T): T {
   return Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined)) as T;
 }
+
+const OBJECT_ID = /^[a-f\d]{24}$/i;
+
+/** Whether a value can be an id at all. One that cannot is simply a thing that does not exist. */
+export function isObjectId(value: unknown): value is string {
+  return typeof value === 'string' && OBJECT_ID.test(value);
+}

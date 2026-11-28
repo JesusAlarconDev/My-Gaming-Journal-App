@@ -51,28 +51,28 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
 
 ## Bloque E — Usuario (RF-13, RF-23, RF-25)
 
-- [ ] E1. `users.service`: `ensureDefaultUser()` ("Alex", sin preferencias; no crea otro si ya hay usuarios), `defaultUserId()`, `getUser()` y `updatePreferences()` (combina con `$set`). _Verif.: tests del servicio: base vacía → crea uno; segunda llamada → el mismo (CA-20); combinar preferencias._
-- [ ] E2. `middlewares/currentUser.ts` y `types/express.d.ts` (`req.userId`). _Verif.: test: una ruta de prueba recibe el id del usuario por defecto._
-- [ ] E3. Controlador y rutas de usuario: `GET /users/me` y `PATCH /users/me/preferences`. _Verif.: tests con `supertest`: 200 `User`; `{}` → 200 sin cambios; `locale: 'en'` → guardado; `locale: 'fr'` → 400 `invalid` con `details`; campo desconocido ignorado._
+- [x] E1. `users.service`: `ensureDefaultUser()` ("Alex", sin preferencias; no crea otro si ya hay usuarios), `defaultUserId()`, `getUser()` y `updatePreferences()` (combina con `$set`). _Verif.: tests del servicio: base vacía → crea uno; segunda llamada → el mismo (CA-20); combinar preferencias._
+- [x] E2. `middlewares/currentUser.ts` y `types/express.d.ts` (`req.userId`). _Verif.: test: una ruta de prueba recibe el id del usuario por defecto._
+- [x] E3. Controlador y rutas de usuario: `GET /users/me` y `PATCH /users/me/preferences`. _Verif.: tests con `supertest`: 200 `User`; `{}` → 200 sin cambios; `locale: 'en'` → guardado; `locale: 'fr'` → 400 `invalid` con `details`; campo desconocido ignorado._
 
 ## Bloque F — Juegos (RF-14)
 
-- [ ] F1. `games.service`: `list` (alfabético por `normalizedTitle`), `get` y `create` (`{ game, created }`; devuelve el existente activo; ignora los eliminados). _Verif.: tests: orden "Ápex", "abzû", "Zelda" (CA-21); título repetido con mayúsculas, acentos y espacios → el mismo id (CA-10); título de un juego eliminado → se crea uno nuevo; dos creaciones simultáneas no duplican._
-- [ ] F2. `games.service.remove`: en una transacción, `deletedAt` al juego y a su entrada activa (`deletedWithGame: true`), y borrado del marcapáginas. _Verif.: test de cascada (CA-12); eliminar dos veces → `not_found`._
-- [ ] F3. `games.service.restore`: en una transacción, comprueba el título (`duplicate_game`) y devuelve el juego y la entrada eliminada con él, pero no una entrada eliminada antes por separado. _Verif.: tests: mismos ids (CA-13); el marcapáginas no vuelve; conflicto de título → `duplicate_game`; restaurar dos veces → `not_found`; juego activo → `not_found` (CA-14)._
-- [ ] F4. Controlador y rutas de juegos (`GET /games`, `GET /games/:id`, `POST /games`, `DELETE /games/:id`, `POST /games/:id/restore`). _Verif.: tests con `supertest` de cada fila de la tabla RF-14: 201/200 en `POST`, 204 en `DELETE`, 404 con id mal formado o desconocido, 400 con título vacío o de 121 caracteres (CA-6, CA-7)._
+- [x] F1. `games.service`: `list` (alfabético por `normalizedTitle`), `get` y `create` (`{ game, created }`; devuelve el existente activo; ignora los eliminados). _Verif.: tests: orden "Ápex", "abzû", "Zelda" (CA-21); título repetido con mayúsculas, acentos y espacios → el mismo id (CA-10); título de un juego eliminado → se crea uno nuevo; dos creaciones simultáneas no duplican._
+- [x] F2. `games.service.remove`: en una transacción, `deletedAt` al juego y a su entrada activa (`deletedWithGame: true`), y borrado del marcapáginas. _Verif.: test de cascada (CA-12); eliminar dos veces → `not_found`._
+- [x] F3. `games.service.restore`: en una transacción, comprueba el título (`duplicate_game`) y devuelve el juego y la entrada eliminada con él, pero no una entrada eliminada antes por separado. _Verif.: tests: mismos ids (CA-13); el marcapáginas no vuelve; conflicto de título → `duplicate_game`; restaurar dos veces → `not_found`; juego activo → `not_found` (CA-14)._
+- [x] F4. Controlador y rutas de juegos (`GET /games`, `GET /games/:id`, `POST /games`, `DELETE /games/:id`, `POST /games/:id/restore`). _Verif.: tests con `supertest` de cada fila de la tabla RF-14: 201/200 en `POST`, 204 en `DELETE`, 404 con id mal formado o desconocido, 400 con título vacío o de 121 caracteres (CA-6, CA-7)._
 
 ## Bloque G — Entradas (RF-15)
 
-- [ ] G1. `entries.service`: `list` (por `loggedAt` descendente) y `create` (`loggedAt` del servidor, `images: []`; juego activo o `not_found`; sin entrada activa o `duplicate_entry`). _Verif.: tests: orden; juego eliminado → `not_found`; segunda entrada → `duplicate_entry`; dos creaciones simultáneas → una correcta y un `duplicate_entry` (CA-9)._
-- [ ] G2. `entries.service.update` con `writtenFields` (lo vacío se quita con `$unset`; se conservan `id`, juego, `loggedAt`, `images` y `suggestedGames`). _Verif.: tests: vaciar la reseña la quita; `gameId` en el cuerpo se ignora; entrada desconocida → `not_found`._
-- [ ] G3. `entries.service.remove` (transacción: `deletedAt` + borrado del marcapáginas) y `restore` (eliminada, juego activo, sin otra entrada activa). _Verif.: tests: mismo `id` y `loggedAt` (CA-13); el marcapáginas no vuelve; juego eliminado después → `not_found`; otra entrada activa → `duplicate_entry` (CA-14)._
-- [ ] G4. Controlador y rutas de entradas (`GET`, `POST /entries`, `PUT`, `DELETE /entries/:id`, `POST /entries/:id/restore`). _Verif.: tests con `supertest` de cada fila de la tabla RF-15, más cuerpo con `rating: "5"` → 400 con `details`, fecha de pasado mañana → 400, reseña de 2001 caracteres → 400 (CA-6, CA-7, CA-22)._
+- [x] G1. `entries.service`: `list` (por `loggedAt` descendente) y `create` (`loggedAt` del servidor, `images: []`; juego activo o `not_found`; sin entrada activa o `duplicate_entry`). _Verif.: tests: orden; juego eliminado → `not_found`; segunda entrada → `duplicate_entry`; dos creaciones simultáneas → una correcta y un `duplicate_entry` (CA-9)._
+- [x] G2. `entries.service.update` con `writtenFields` (lo vacío se quita con `$unset`; se conservan `id`, juego, `loggedAt`, `images` y `suggestedGames`). _Verif.: tests: vaciar la reseña la quita; `gameId` en el cuerpo se ignora; entrada desconocida → `not_found`._
+- [x] G3. `entries.service.remove` (transacción: `deletedAt` + borrado del marcapáginas) y `restore` (eliminada, juego activo, sin otra entrada activa). _Verif.: tests: mismo `id` y `loggedAt` (CA-13); el marcapáginas no vuelve; juego eliminado después → `not_found`; otra entrada activa → `duplicate_entry` (CA-14)._
+- [x] G4. Controlador y rutas de entradas (`GET`, `POST /entries`, `PUT`, `DELETE /entries/:id`, `POST /entries/:id/restore`). _Verif.: tests con `supertest` de cada fila de la tabla RF-15, más cuerpo con `rating: "5"` → 400 con `details`, fecha de pasado mañana → 400, reseña de 2001 caracteres → 400 (CA-6, CA-7, CA-22)._
 
 ## Bloque H — Marcapáginas (RF-16)
 
-- [ ] H1. `bookmarks.service`: `list`, `add` (orden: aspecto, entrada activa, duplicado, límite), `update` y `remove`. _Verif.: tests: entrada eliminada → `not_found`; segundo marcapáginas en la misma entrada → `duplicate_bookmark`; el noveno → `bookmark_limit` (CA-11); quitar uno inexistente → `not_found`._
-- [ ] H2. Controlador y rutas de marcapáginas (`GET`, `POST /bookmarks`, `PATCH`, `DELETE /bookmarks/:entryId`). _Verif.: tests con `supertest` de cada fila de la tabla RF-16, más estilo desconocido → 400 antes de comprobar la entrada (CA-6)._
+- [x] H1. `bookmarks.service`: `list`, `add` (orden: aspecto, entrada activa, duplicado, límite), `update` y `remove`. _Verif.: tests: entrada eliminada → `not_found`; segundo marcapáginas en la misma entrada → `duplicate_bookmark`; el noveno → `bookmark_limit` (CA-11); quitar uno inexistente → `not_found`._
+- [x] H2. Controlador y rutas de marcapáginas (`GET`, `POST /bookmarks`, `PATCH`, `DELETE /bookmarks/:entryId`). _Verif.: tests con `supertest` de cada fila de la tabla RF-16, más estilo desconocido → 400 antes de comprobar la entrada (CA-6)._
 
 ## Bloque I — Reglas transversales
 

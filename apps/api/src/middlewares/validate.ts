@@ -2,8 +2,7 @@ import type { ApiErrorDetail } from '@game-journal/contracts';
 import type { RequestHandler } from 'express';
 import type { z } from 'zod';
 import { ApiError } from '../errors/ApiError';
-
-const OBJECT_ID = /^[a-f\d]{24}$/i;
+import { isObjectId } from '../models/fields';
 
 function details(error: z.ZodError): ApiErrorDetail[] {
   return error.issues.map((issue) => ({
@@ -31,7 +30,7 @@ export function validateBody(schema: z.ZodType): RequestHandler {
 export function validateObjectId(param: string): RequestHandler {
   return (req, _res, next) => {
     const value = req.params[param];
-    if (typeof value !== 'string' || !OBJECT_ID.test(value)) {
+    if (!isObjectId(value)) {
       throw new ApiError('not_found', `There is nothing with the id ${String(value)}`);
     }
     next();
