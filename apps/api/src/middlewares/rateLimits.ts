@@ -1,0 +1,81 @@
+import { normalizeEmail } from '@game-journal/contracts';
+import type { RequestHandler } from 'express';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
+import { ApiError } from '../errors/ApiError';
+
+export interface Limit {
+  windowMs: number;
+  limit: number;
+}
+
+/** How many attempts each route allows (RF-15). They slow down whoever exceeds them; no account is locked. */
+export interface RateLimitSettings {
+  /** Failed sign-ins for one email from one address. */
+  loginFailures: Limit;
+  /** Every sign-in from one address. */
+  loginTotal: Limit;
+  register: Limit;
+  refresh: Limit;
+  /** Password changes of one player. */
+  password: Limit;
+}
+
+const MINUTE = 60_000;
+
+export const DEFAULT_RATE_LIMITS: RateLimitSettings = {
+  loginFailures: { windowMs: 15 * MINUTE, limit: 5 },
+  loginTotal: { windowMs: 15 * MINUTE, limit: 50 },
+  register: { windowMs: 60 * MINUTE, limit: 10 },
+  refresh: { windowMs: 15 * MINUTE, limit: 120 },
+  password: { windowMs: 15 * MINUTE, limit: 5 },
+};
+
+export interface RateLimits {
+  login: RequestHandler[];
+  register: RequestHandler;
+  refresh: RequestHandler;
+  password: RequestHandler;
+}
+
+/**
+ * The address of the connection. `trust proxy` stays off, so it cannot be faked with
+ * `X-Forwarded-For`; IPv6 addresses are grouped by /56, as one home usually has one.
+ */
+const byAddress = (ip: string | undefined) => ipKeyGenerator(ip ?? '');
+
+function limiter(
+  { windowMs, limit }: Limit,
+  options: Parameters<typeof rateLimit>[0] = {},
+): RequestHandler {
+  return rateLimit({
+    windowMs,
+    limit,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator: (req) => byAddress(req.ip),
+    handler: (_req, _res, next) => {
+      next(new ApiError('rate_limited', 'Too many attempts. Try again in a few minutes'));
+    },
+    ...options,
+  });
+}
+
+/** One set per app, so every app (and every test) starts counting from zero. */
+export function createRateLimits(settings: RateLimitSettings = DEFAULT_RATE_LIMITS): RateLimits {
+  return {
+    login: [
+      limiter(settings.loginFailures, {
+        skipSuccessfulRequests: true,
+        keyGenerator: (req) => {
+          const email: unknown = (req.body as { email?: unknown } | undefined)?.email;
+          return `${byAddress(req.ip)}|${typeof email === 'string' ? normalizeEmail(email) : ''}`;
+        },
+      }),
+      limiter(settings.loginTotal),
+    ],
+    register: limiter(settings.register),
+    refresh: limiter(settings.refresh),
+    // After `authenticate`: counted per player.
+    password: limiter(settings.password, { keyGenerator: (req) => req.userId }),
+  };
+}

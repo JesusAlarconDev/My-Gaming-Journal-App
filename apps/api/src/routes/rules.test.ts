@@ -3,18 +3,19 @@ import { GameModel } from '../models/Game.model';
 import { JournalEntryModel } from '../models/JournalEntry.model';
 import { removeEntry } from '../services/entries.service';
 import { removeGame } from '../services/games.service';
-import { api, defaultUser, errorCode, expectNoInternalFields } from '../test/api';
+import { api, testPlayer, errorCode, expectNoInternalFields, withTestPlayer } from '../test/api';
 import { withTestDatabase } from '../test/db';
 import { insertBookmark, insertEntry, insertGame, insertUser } from '../test/factories';
 
 withTestDatabase();
+withTestPlayer();
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
 /** A game with an entry and a bookmark, for the given player. */
-async function markedGame(userId: Awaited<ReturnType<typeof defaultUser>>, title = 'Hades') {
+async function markedGame(userId: Awaited<ReturnType<typeof testPlayer>>, title = 'Hades') {
   const game = await insertGame(userId, { title });
   const entry = await insertEntry(userId, game._id);
   await insertBookmark(userId, entry._id);
@@ -23,7 +24,7 @@ async function markedGame(userId: Awaited<ReturnType<typeof defaultUser>>, title
 
 describe('transactions are all or nothing (CA-12)', () => {
   it('leaves the game, the entry and the bookmark in place when removing a game fails', async () => {
-    const userId = await defaultUser();
+    const userId = await testPlayer();
     const { gameId, entryId } = await markedGame(userId);
     vi.spyOn(BookmarkModel, 'deleteOne').mockImplementationOnce(() => {
       throw new Error('The disk is full');
@@ -37,7 +38,7 @@ describe('transactions are all or nothing (CA-12)', () => {
   });
 
   it('leaves the entry and its bookmark in place when removing an entry fails', async () => {
-    const userId = await defaultUser();
+    const userId = await testPlayer();
     const { entryId } = await markedGame(userId);
     vi.spyOn(BookmarkModel, 'deleteOne').mockImplementationOnce(() => {
       throw new Error('The disk is full');
@@ -48,7 +49,7 @@ describe('transactions are all or nothing (CA-12)', () => {
   });
 
   it('answers a failure inside the API with 500 internal', async () => {
-    const userId = await defaultUser();
+    const userId = await testPlayer();
     const { gameId } = await markedGame(userId);
     vi.spyOn(BookmarkModel, 'deleteOne').mockImplementationOnce(() => {
       throw new Error('The disk is full');
@@ -62,7 +63,7 @@ describe('transactions are all or nothing (CA-12)', () => {
 
 describe('each player only sees their own data (CA-16)', () => {
   it('hides the data of another player and answers 404 for it', async () => {
-    await defaultUser();
+    await testPlayer();
     const stranger = (await insertUser({ displayName: 'Stranger' }))._id;
     const { gameId, entryId } = await markedGame(stranger, 'Celeste');
     const game = gameId.toString();

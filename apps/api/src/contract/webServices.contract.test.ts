@@ -2,7 +2,7 @@ import { BOOKMARK_LIMIT, type Locale } from '@game-journal/contracts';
 import { Types } from 'mongoose';
 import { isServiceError, type ServiceErrorCode } from '../../../web/src/services/errors';
 import type { Services } from '../../../web/src/services/types';
-import { defaultUser } from '../test/api';
+import { testPlayer, withTestPlayer } from '../test/api';
 import { withTestDatabase } from '../test/db';
 import { insertBookmark, insertEntry, insertGame } from '../test/factories';
 import { startWebServices, type WebServices } from '../test/webServices';
@@ -14,6 +14,7 @@ import { startWebServices, type WebServices } from '../test/webServices';
  */
 
 withTestDatabase();
+withTestPlayer();
 
 let web: WebServices;
 let services: Services;
@@ -37,7 +38,7 @@ async function expectCode(promise: Promise<unknown>, code: ServiceErrorCode) {
 
 describe('the web services against the API: reading', () => {
   it('reads the player, the games and the entries stored in the database', async () => {
-    const userId = await defaultUser();
+    const userId = await testPlayer();
     const hades = await insertGame(userId, {
       title: 'Hades',
       platforms: ['PC'],
@@ -71,7 +72,7 @@ describe('the web services against the API: reading', () => {
 
 describe('the web services against the API: entries', () => {
   it('creates an entry, and refuses a second one for the same game', async () => {
-    const game = await insertGame(await defaultUser());
+    const game = await insertGame(await testPlayer());
     const gameId = game._id.toString();
 
     const entry = await services.journal.createEntry({ gameId, status: 'playing', rating: 4 });
@@ -85,7 +86,7 @@ describe('the web services against the API: entries', () => {
   });
 
   it('updates an entry, and a field left empty disappears', async () => {
-    const game = await insertGame(await defaultUser());
+    const game = await insertGame(await testPlayer());
     const entry = await services.journal.createEntry({
       gameId: game._id.toString(),
       status: 'playing',
@@ -102,7 +103,7 @@ describe('the web services against the API: entries', () => {
   });
 
   it('removes an entry and brings it back as it was', async () => {
-    const game = await insertGame(await defaultUser());
+    const game = await insertGame(await testPlayer());
     const entry = await services.journal.createEntry({
       gameId: game._id.toString(),
       status: 'playing',
@@ -117,7 +118,7 @@ describe('the web services against the API: entries', () => {
 
 describe('the web services against the API: games', () => {
   it('removes a game with its entry and brings both back with the same ids', async () => {
-    const userId = await defaultUser();
+    const userId = await testPlayer();
     const game = await insertGame(userId, { title: 'Celeste' });
     const entry = await insertEntry(userId, game._id);
     const gameId = game._id.toString();
@@ -133,7 +134,7 @@ describe('the web services against the API: games', () => {
   });
 
   it('gives back the game that already has a title, ignoring case, accents and spaces', async () => {
-    const game = await insertGame(await defaultUser(), { title: 'Hades' });
+    const game = await insertGame(await testPlayer(), { title: 'Hades' });
     expect((await services.games.createGame('  hádes ')).id).toBe(game._id.toString());
     expect(await services.games.listGames()).toHaveLength(1);
 
@@ -143,7 +144,7 @@ describe('the web services against the API: games', () => {
   });
 
   it('finds no game for an id that does not exist or is not an id at all', async () => {
-    await insertGame(await defaultUser());
+    await insertGame(await testPlayer());
     expect(await services.games.getGame(new Types.ObjectId().toString())).toBeUndefined();
     expect(await services.games.getGame('not-an-id')).toBeUndefined();
   });
@@ -151,7 +152,7 @@ describe('the web services against the API: games', () => {
 
 describe('the web services against the API: bookmarks and language', () => {
   it('puts, changes and removes a bookmark, and refuses one more than the limit', async () => {
-    const userId = await defaultUser();
+    const userId = await testPlayer();
     const entries = await Promise.all(
       Array.from({ length: BOOKMARK_LIMIT + 1 }, async (_, i) => {
         const game = await insertGame(userId, { title: `Game ${i}` });

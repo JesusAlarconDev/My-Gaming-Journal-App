@@ -1,16 +1,19 @@
 import { userSchema } from '@game-journal/contracts';
-import { api, errorCode, expectNoInternalFields } from '../test/api';
+import { api, errorCode, expectNoInternalFields, testPlayer, withTestPlayer } from '../test/api';
 import { withTestDatabase } from '../test/db';
 
 withTestDatabase();
+withTestPlayer();
 
 describe('GET /api/v1/users/me', () => {
-  it('answers the default user, created on the first request (CA-20)', async () => {
+  it('answers the signed-in player, with their email', async () => {
     const response = await api().get('/api/v1/users/me');
     expect(response.status).toBe(200);
-    expect(userSchema.parse(response.body).displayName).toBe('Alex');
+    const user = userSchema.parse(response.body);
+    expect(user.id).toBe((await testPlayer()).toString());
+    expect(user.displayName).toBe('Alex');
+    expect(user.email).toMatch(/@example\.com$/);
     expectNoInternalFields(response);
-    expect((await api().get('/api/v1/users/me')).body.id).toBe(response.body.id);
   });
 });
 

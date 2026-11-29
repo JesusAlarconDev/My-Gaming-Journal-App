@@ -1,9 +1,10 @@
 import { journalEntrySchema, TEXT_MAX } from '@game-journal/contracts';
-import { api, defaultUser, errorCode, expectNoInternalFields } from '../test/api';
+import { api, testPlayer, errorCode, expectNoInternalFields, withTestPlayer } from '../test/api';
 import { withTestDatabase } from '../test/db';
 import { insertGame } from '../test/factories';
 
 withTestDatabase();
+withTestPlayer();
 
 const MISSING = '665f1c2b9a1e4d3f2c1b0a99';
 const DAY = 86_400_000;
@@ -16,7 +17,7 @@ function dayFromToday(days: number): string {
 let gameId: string;
 
 beforeEach(async () => {
-  gameId = (await insertGame(await defaultUser(), { title: 'Hades' }))._id.toString();
+  gameId = (await insertGame(await testPlayer(), { title: 'Hades' }))._id.toString();
 });
 
 describe('GET and POST /api/v1/entries', () => {
@@ -91,7 +92,7 @@ describe('PUT /api/v1/entries/:id', () => {
     const created = await api()
       .post('/api/v1/entries')
       .send({ gameId, status: 'playing', review: 'Hola' });
-    const other = (await insertGame(await defaultUser(), { title: 'Celeste' }))._id.toString();
+    const other = (await insertGame(await testPlayer(), { title: 'Celeste' }))._id.toString();
     const response = await api()
       .put(`/api/v1/entries/${created.body.id}`)
       .send({ status: 'completed', review: '', gameId: other });

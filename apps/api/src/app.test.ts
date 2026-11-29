@@ -1,7 +1,8 @@
 import request from 'supertest';
 import { createApp } from './app';
+import { TEST_JWT_SECRET } from './test/api';
 
-const app = createApp();
+const app = createApp({ jwtSecret: TEST_JWT_SECRET });
 
 describe('createApp', () => {
   it('answers the health check', async () => {

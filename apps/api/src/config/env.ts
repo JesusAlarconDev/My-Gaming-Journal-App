@@ -6,6 +6,8 @@ const envSchema = z.object({
   MONGODB_URI: z
     .string()
     .regex(/^mongodb(\+srv)?:\/\//, 'must start with mongodb:// or mongodb+srv://'),
+  /** Signs the access tokens (ADR-004). At least 32 characters: 256 bits as random base64url. */
+  JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
 });
 
 export type Env = z.infer<typeof envSchema>;

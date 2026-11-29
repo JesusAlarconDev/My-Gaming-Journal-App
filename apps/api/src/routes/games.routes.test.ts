@@ -1,15 +1,16 @@
 import { gameSchema, TITLE_MAX } from '@game-journal/contracts';
-import { api, defaultUser, errorCode, expectNoInternalFields } from '../test/api';
+import { api, testPlayer, errorCode, expectNoInternalFields, withTestPlayer } from '../test/api';
 import { withTestDatabase } from '../test/db';
 import { insertEntry, insertGame } from '../test/factories';
 
 withTestDatabase();
+withTestPlayer();
 
 const MISSING = '665f1c2b9a1e4d3f2c1b0a99';
 
 describe('GET /api/v1/games', () => {
   it('answers the games in alphabetical order', async () => {
-    const userId = await defaultUser();
+    const userId = await testPlayer();
     await insertGame(userId, { title: 'Zelda' });
     await insertGame(userId, { title: 'Celeste', genres: ['Plataformas'] });
     const response = await api().get('/api/v1/games');
@@ -26,7 +27,7 @@ describe('GET /api/v1/games', () => {
 
 describe('GET /api/v1/games/:id', () => {
   it('answers the game', async () => {
-    const game = await insertGame(await defaultUser(), { title: 'Hades' });
+    const game = await insertGame(await testPlayer(), { title: 'Hades' });
     const response = await api().get(`/api/v1/games/${game._id.toString()}`);
     expect(response.status).toBe(200);
     expect(response.body.title).toBe('Hades');
@@ -73,7 +74,7 @@ describe('POST /api/v1/games', () => {
 
 describe('DELETE /api/v1/games/:id and POST /api/v1/games/:id/restore', () => {
   it('removes with 204 and restores with 200 and the same id', async () => {
-    const userId = await defaultUser();
+    const userId = await testPlayer();
     const game = await insertGame(userId, { title: 'Hades' });
     await insertEntry(userId, game._id);
     const id = game._id.toString();
@@ -103,7 +104,7 @@ describe('DELETE /api/v1/games/:id and POST /api/v1/games/:id/restore', () => {
   });
 
   it('answers 409 duplicate_game when restoring clashes with a title', async () => {
-    const game = await insertGame(await defaultUser(), { title: 'Hades' });
+    const game = await insertGame(await testPlayer(), { title: 'Hades' });
     await api().delete(`/api/v1/games/${game._id.toString()}`);
     await api().post('/api/v1/games').send({ title: 'Hades' });
     const response = await api().post(`/api/v1/games/${game._id.toString()}/restore`);

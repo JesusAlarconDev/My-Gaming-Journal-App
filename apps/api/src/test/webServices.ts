@@ -1,5 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import { createApp } from '../app';
+import { TEST_JWT_SECRET, TEST_RATE_LIMITS } from './api';
 // The web's own HTTP services, as the app runs them. Second exception to "the API never imports
 // the web" (the first is the seed), and only in tests: the contract test proves the web and the
 // API fit. Those files only import relative paths and `@game-journal/contracts`, so they compile
@@ -18,7 +19,10 @@ export interface WebServices {
  * own `fetch`. Use it with `withTestDatabase()`, which connects the database it talks to.
  */
 export async function startWebServices(): Promise<WebServices> {
-  const server = createApp().listen(0, '127.0.0.1');
+  const server = createApp({ jwtSecret: TEST_JWT_SECRET, rateLimits: TEST_RATE_LIMITS }).listen(
+    0,
+    '127.0.0.1',
+  );
   await new Promise<void>((resolve, reject) => {
     server.once('listening', resolve);
     server.once('error', reject);

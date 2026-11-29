@@ -1,16 +1,17 @@
 import { bookmarkSchema } from '@game-journal/contracts';
-import { api, defaultUser, errorCode, expectNoInternalFields } from '../test/api';
+import { api, testPlayer, errorCode, expectNoInternalFields, withTestPlayer } from '../test/api';
 import { withTestDatabase } from '../test/db';
 import { insertEntry, insertGame } from '../test/factories';
 
 withTestDatabase();
+withTestPlayer();
 
 const MISSING = '665f1c2b9a1e4d3f2c1b0a99';
 
 let entryId: string;
 
 beforeEach(async () => {
-  const userId = await defaultUser();
+  const userId = await testPlayer();
   const game = await insertGame(userId, { title: 'Hades' });
   entryId = (await insertEntry(userId, game._id))._id.toString();
 });

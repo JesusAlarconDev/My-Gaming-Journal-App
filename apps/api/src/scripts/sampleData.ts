@@ -9,8 +9,18 @@ import type { Env } from '../config/env';
 import { BookmarkModel } from '../models/Bookmark.model';
 import { GameModel } from '../models/Game.model';
 import { JournalEntryModel } from '../models/JournalEntry.model';
+import { SessionModel } from '../models/Session.model';
 import { inTransaction } from '../models/transaction';
-import { ensureDefaultUser } from '../services/users.service';
+import { UserModel } from '../models/User.model';
+import { hashPassword } from '../services/passwords';
+
+/**
+ * The development account that holds the sample data. Known on purpose (README, .env.example): the
+ * seed never runs in production. The password meets the rules of a new password.
+ */
+export const DEMO_EMAIL = 'demo@example.com';
+export const DEMO_PASSWORD = 'Diario-de-juegos-2026';
+export const DEMO_DISPLAY_NAME = 'Alex';
 
 export interface SeedResult {
   games: number;
@@ -61,6 +71,37 @@ export async function seedSampleData(userId: string): Promise<SeedResult> {
   });
 }
 
+/**
+ * Removes the players saved before accounts existed (feature 011): they have no email, nobody can
+ * sign in as them, and their data is not carried over. Answers how many there were.
+ */
+export async function removeAccountlessUsers(): Promise<number> {
+  const users = await UserModel.find({ email: { $not: { $type: 'string' } } }, { _id: 1 }).lean();
+  const userId = { $in: users.map((user) => user._id) };
+  await BookmarkModel.deleteMany({ userId });
+  await JournalEntryModel.deleteMany({ userId });
+  await GameModel.deleteMany({ userId });
+  await SessionModel.deleteMany({ userId });
+  await UserModel.deleteMany({ _id: userId });
+  return users.length;
+}
+
+/**
+ * Creates the demo account, or gives it its known password back, and closes its sessions.
+ * Its name and preferences stay if it already existed. Answers its id.
+ */
+export async function ensureDemoAccount(): Promise<string> {
+  const passwordHash = await hashPassword(DEMO_PASSWORD);
+  const doc = await UserModel.findOneAndUpdate(
+    { email: DEMO_EMAIL },
+    { $set: { passwordHash }, $setOnInsert: { displayName: DEMO_DISPLAY_NAME } },
+    { upsert: true, returnDocument: 'after' },
+  ).lean();
+  if (!doc) throw new Error('The demo account could not be created');
+  await SessionModel.deleteMany({ userId: doc._id });
+  return doc._id.toString();
+}
+
 /** The seed command. It never touches a production database. */
 export async function runSeed(env: Env): Promise<SeedResult> {
   if (env.NODE_ENV === 'production') {
@@ -68,7 +109,8 @@ export async function runSeed(env: Env): Promise<SeedResult> {
   }
   await connectDatabase(env.MONGODB_URI);
   try {
-    return await seedSampleData(await ensureDefaultUser());
+    await removeAccountlessUsers();
+    return await seedSampleData(await ensureDemoAccount());
   } finally {
     await disconnectDatabase();
   }

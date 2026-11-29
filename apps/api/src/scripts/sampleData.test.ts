@@ -69,6 +69,7 @@ describe('runSeed', () => {
         NODE_ENV: 'production',
         PORT: 3000,
         MONGODB_URI: 'mongodb://never-reached.invalid:27017/journal',
+        JWT_SECRET: 'a-test-secret-that-is-long-enough-123',
       }),
     ).rejects.toThrow('The seed never runs with NODE_ENV=production');
   });

@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
 import { inject } from 'vitest';
 import { connectDatabase, disconnectDatabase } from '../config/database';
-import { forgetDefaultUser } from '../services/users.service';
 
 /**
  * Gives the test file its own empty database on the shared in-memory replica set: connected
@@ -14,7 +13,6 @@ export function withTestDatabase(): void {
   });
 
   beforeEach(async () => {
-    forgetDefaultUser();
     await Promise.all(
       Object.values(mongoose.connection.collections).map((collection) => collection.deleteMany({})),
     );

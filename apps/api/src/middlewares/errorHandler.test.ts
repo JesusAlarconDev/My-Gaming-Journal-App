@@ -75,4 +75,29 @@ describe('errorHandler', () => {
     expect(response.text).not.toContain('db-secret-host');
     expect(response.text).not.toContain('stack');
   });
+
+  it('logs only the unexpected error, never the request, its token or its cookie (CA 24)', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const response = await request(appThatThrows(new Error('Something broke')))
+        .get('/boom')
+        .set('Authorization', 'Bearer secret-access-token')
+        .set('Cookie', 'gj_refresh=secret-refresh-token');
+      expect(response.status).toBe(500);
+      expect(log).toHaveBeenCalledTimes(1);
+      const logged = log.mock.calls
+        .flat()
+        .map((value) =>
+          value instanceof Error ? `${value.message}\n${value.stack}` : String(value),
+        )
+        .join('\n');
+      expect(logged).toContain('Something broke');
+      expect(logged).not.toContain('secret-access-token');
+      expect(logged).not.toContain('secret-refresh-token');
+    } finally {
+      log.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
 });
