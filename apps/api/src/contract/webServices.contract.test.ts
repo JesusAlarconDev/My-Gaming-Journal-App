@@ -47,6 +47,7 @@ describe('the web services against the API: reading', () => {
 
     expect(await services.users.getCurrentUser()).toEqual({
       id: userId.toString(),
+      email: 'default@example.com',
       displayName: 'Alex',
       preferences: {},
       createdAt: expect.any(String),

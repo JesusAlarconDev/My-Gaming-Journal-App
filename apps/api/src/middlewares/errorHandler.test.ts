@@ -32,6 +32,10 @@ describe('errorHandler', () => {
     ['duplicate_game', 409],
     ['duplicate_bookmark', 409],
     ['bookmark_limit', 409],
+    ['unauthorized', 401],
+    ['invalid_credentials', 401],
+    ['email_taken', 409],
+    ['rate_limited', 429],
   ] as const)('answers %s with %i and no details', async (code, status) => {
     const response = await request(appThatThrows(new ApiError(code, 'Nope'))).get('/boom');
     expect(response.status).toBe(status);

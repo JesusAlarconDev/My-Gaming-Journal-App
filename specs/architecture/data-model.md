@@ -17,6 +17,7 @@ Restricción: **una única `JournalEntry` por par (`userId`, `gameId`)**, editab
 | Campo | Tipo | Notas |
 |---|---|---|
 | id | string | |
+| email | string | Feature 011: normalizado y único; solo lo ve el propio usuario |
 | displayName | string | |
 | avatarUrl? | string | |
 | preferences | `UserPreferences` | Preferencias del usuario (feature 008): `locale?: Locale` (`es` \| `en`). Ausente = no ha elegido idioma y la app sigue al navegador |
@@ -99,6 +100,24 @@ Marcapáginas que el usuario pone en una entrada desde el índice del libro. Viv
 | createdAt | ISO date | |
 
 Invariantes: como máximo **8** marcapáginas a la vez (`BOOKMARK_LIMIT`, en contracts); la entrada tiene que existir. El servicio lo hace cumplir con errores identificables. Su orden no se guarda: siguen siempre el orden del libro (cronológico). Eliminar una entrada, o un juego con entrada, quita su marcapáginas en la misma operación, y deshacer la eliminación **no** lo devuelve. En el mock se guardan en un campo opcional de la instantánea (ADR-002).
+
+## Autenticación (feature 011, ADR-004)
+
+`User` gana `email` (string, normalizado: sin espacios a los lados y en minúsculas; único). Solo lo recibe el propio usuario. La API guarda además, sin exponerlo nunca, `passwordHash` (Argon2id).
+
+Nueva entidad interna de la API, **`Session`** (no está en `contracts`):
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| id | string | Va en el claim `sid` del access token |
+| userId | string | |
+| refreshTokenHash | string | Hash del refresh token vigente; nunca el valor |
+| previousTokenHash? | string | El anterior, aceptado durante un margen breve tras rotar (pestañas simultáneas) |
+| rotatedAt? | ISO date | Cuándo se rotó por última vez; marca el margen de 30 s en que el token anterior aún se acepta |
+| expiresAt | ISO date | 7 días desde la última renovación; índice TTL |
+| createdAt | ISO date | |
+
+`User 1 ──── N Session`. Cerrar sesión borra la sesión; cerrar todas o cambiar la contraseña borra las del usuario (salvo la actual al cambiar la contraseña). Las reglas de unicidad (título de juego, una entrada por juego, 8 marcapáginas) son **por usuario**. Desaparece el usuario por defecto.
 
 ## UserTasteProfile (futuro, no implementar)
 

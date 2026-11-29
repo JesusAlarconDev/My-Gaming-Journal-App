@@ -8,6 +8,8 @@ export const userPreferencesSchema = z.object({
 
 export const userSchema = z.object({
   id: z.string(),
+  /** Only the player themselves ever receives it. */
+  email: z.string(),
   displayName: z.string(),
   avatarUrl: z.string().optional(),
   /** Always present, possibly empty. */

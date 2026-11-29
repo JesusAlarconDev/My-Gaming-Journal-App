@@ -13,6 +13,7 @@ import { BookmarkModel, toBookmark } from './Bookmark.model';
 import { REMOVED_TTL_SECONDS } from './fields';
 import { GameModel, toGame } from './Game.model';
 import { JournalEntryModel, toEntry } from './JournalEntry.model';
+import { SessionModel } from './Session.model';
 import { UserModel, toUser } from './User.model';
 
 withTestDatabase();
@@ -86,6 +87,49 @@ describe('indexes', () => {
   });
 });
 
+describe('users', () => {
+  it('rejects two accounts with the same email', async () => {
+    await insertUser({ email: 'alex@example.com' });
+    const error = await duplicateError(() => insertUser({ email: 'alex@example.com' }));
+    expect(isDuplicateKeyError(error)).toBe(true);
+  });
+
+  it('lets a user saved before accounts existed, without an email, live next to the others', async () => {
+    await UserModel.collection.insertOne({ displayName: 'Old', createdAt: new Date() });
+    await UserModel.collection.insertOne({ displayName: 'Older', createdAt: new Date() });
+    await insertUser({ email: 'alex@example.com' });
+    expect(await UserModel.countDocuments()).toBe(3);
+  });
+
+  it('never reads the password hash unless asked to', async () => {
+    const user = await insertUser();
+    expect(await UserModel.findById(user._id).lean()).not.toHaveProperty('passwordHash');
+    expect(
+      (await UserModel.findById(user._id).select('+passwordHash').lean())?.passwordHash,
+    ).toMatch(/^\$argon2id\$/);
+  });
+});
+
+describe('sessions', () => {
+  it('has a unique refresh token, lookups by previous token and user, and expires on its own', async () => {
+    const indexes = await SessionModel.listIndexes();
+    const byName = Object.fromEntries(indexes.map((index) => [index.name, index]));
+    expect(byName.sessions_refresh_token_unique).toMatchObject({
+      key: { refreshTokenHash: 1 },
+      unique: true,
+    });
+    expect(byName.sessions_previous_token).toMatchObject({
+      key: { previousTokenHash: 1 },
+      sparse: true,
+    });
+    expect(byName.sessions_by_user).toMatchObject({ key: { userId: 1 } });
+    expect(byName.sessions_expired_ttl).toMatchObject({
+      key: { expiresAt: 1 },
+      expireAfterSeconds: 0,
+    });
+  });
+});
+
 describe('isDuplicateKeyError', () => {
   it('is false for other errors', () => {
     expect(isDuplicateKeyError(new Error('nope'))).toBe(false);
@@ -99,6 +143,9 @@ describe('conversion to contracts', () => {
     expectContract(user, userSchema);
     expect(user.preferences).toEqual({ locale: 'en' });
     expect(toUser(await insertUser()).preferences).toEqual({});
+    expect(toUser(await insertUser({ email: 'robin@example.com' }))).not.toHaveProperty(
+      'passwordHash',
+    );
   });
 
   it('turns a game into a Game, without its player', async () => {

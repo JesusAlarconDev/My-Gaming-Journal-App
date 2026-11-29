@@ -9,7 +9,13 @@ import { LocaleProvider } from './LocaleProvider';
 
 afterEach(() => vi.restoreAllMocks());
 
-const USER: User = { id: 'user-1', displayName: 'Alex', preferences: {}, createdAt: '' };
+const USER: User = {
+  id: 'user-1',
+  email: 'alex@example.com',
+  displayName: 'Alex',
+  preferences: {},
+  createdAt: '',
+};
 
 function Probe() {
   const t = useT();

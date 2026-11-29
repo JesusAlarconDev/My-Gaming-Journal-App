@@ -7,6 +7,10 @@ export const API_ERROR_CODES = [
   'duplicate_bookmark',
   'bookmark_limit',
   'internal',
+  'unauthorized',
+  'invalid_credentials',
+  'email_taken',
+  'rate_limited',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

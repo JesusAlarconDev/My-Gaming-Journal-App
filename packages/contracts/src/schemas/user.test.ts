@@ -22,6 +22,7 @@ describe('userSchema', () => {
   it('accepts a user', () => {
     const user = {
       id: 'u1',
+      email: 'alex@example.com',
       displayName: 'Alex',
       preferences: {},
       createdAt: '2024-03-12T10:00:00.000Z',
@@ -35,6 +36,7 @@ describe('inferred types keep their shape', () => {
     expectTypeOf<UserPreferences>().toEqualTypeOf<{ locale?: Locale }>();
     expectTypeOf<User>().toEqualTypeOf<{
       id: string;
+      email: string;
       displayName: string;
       avatarUrl?: string;
       preferences: UserPreferences;

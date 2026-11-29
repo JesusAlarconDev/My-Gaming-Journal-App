@@ -1,6 +1,8 @@
 import type { User, UserPreferences } from '@game-journal/contracts';
 import { ApiError } from '../errors/ApiError';
+import { randomBytes } from 'node:crypto';
 import { UserModel, toUser } from '../models/User.model';
+import { hashPassword } from './passwords';
 
 /** The name of the user the API creates while there is no authentication: the mock's player. */
 export const DEFAULT_DISPLAY_NAME = 'Alex';
@@ -14,7 +16,12 @@ let defaultId: Promise<string> | undefined;
 export async function ensureDefaultUser(): Promise<string> {
   const existing = await UserModel.findOne().sort({ createdAt: 1, _id: 1 }).lean();
   if (existing) return existing._id.toString();
-  const created = await UserModel.create({ displayName: DEFAULT_DISPLAY_NAME });
+  // Until 011 C5 removes it: an account nobody can sign in to (its password is random).
+  const created = await UserModel.create({
+    displayName: DEFAULT_DISPLAY_NAME,
+    email: 'default@example.com',
+    passwordHash: await hashPassword(randomBytes(32).toString('base64url')),
+  });
   return created._id.toString();
 }
 

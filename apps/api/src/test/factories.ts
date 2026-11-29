@@ -4,11 +4,31 @@ import { BookmarkModel, type BookmarkDoc } from '../models/Bookmark.model';
 import { GameModel, type GameDoc } from '../models/Game.model';
 import { JournalEntryModel, type JournalEntryDoc } from '../models/JournalEntry.model';
 import { UserModel, type UserDoc } from '../models/User.model';
+import { hashPassword } from '../services/passwords';
 
 /** Documents written straight to the database, to set up a test without going through the API. */
 
+/** The password of every user `insertUser` creates (unless the test gives another hash). */
+export const TEST_PASSWORD = 'Cozy-journal-2026';
+
+let testPasswordHash: Promise<string> | undefined;
+
+/** Hashed once per test file: Argon2 is slow on purpose. */
+export function hashedTestPassword(): Promise<string> {
+  testPasswordHash ??= hashPassword(TEST_PASSWORD);
+  return testPasswordHash;
+}
+
+let userCount = 0;
+
 export async function insertUser(fields: Partial<UserDoc> = {}): Promise<UserDoc> {
-  const doc = await UserModel.create({ displayName: 'Alex', ...fields });
+  userCount += 1;
+  const doc = await UserModel.create({
+    displayName: 'Alex',
+    email: `player${userCount}@example.com`,
+    passwordHash: await hashedTestPassword(),
+    ...fields,
+  });
   return doc.toObject();
 }
 

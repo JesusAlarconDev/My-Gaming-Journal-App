@@ -6,6 +6,7 @@ import { LocaleGate } from './LocaleGate';
 
 const user = (preferences: User['preferences']): User => ({
   id: 'user-1',
+  email: 'alex@example.com',
   displayName: 'Alex',
   preferences,
   createdAt: '2024-03-12T10:00:00.000Z',

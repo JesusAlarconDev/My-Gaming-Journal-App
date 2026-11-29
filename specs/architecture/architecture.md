@@ -52,6 +52,8 @@ game-journal/
 
 10. **Servicios HTTP (feature 010)**: `services/http` implementa la interfaz `Services` sobre `fetch` (`createHttpServices({ baseUrl, fetch })`, por defecto `/api/v1`), y es lo que exporta `services/index.ts`. Convierte la respuesta de error de la API en `ServiceError` con su código; un 500 de la API o una respuesta que no entiende es `internal`, y si la petición no llega (o el proxy responde ≥ 500 sin el formato de la API) es `network`. `ErrorState` muestra un mensaje distinto para cada uno. `SandboxService` ya no existe: el mock (`services/mock`) queda solo para los tests, que lo ponen en lugar de `services` con `vi.mock` en `test/setup.ts`. `services/http`, `errors.ts` y `types.ts` solo importan rutas relativas y `@game-journal/contracts`, para que el **test de contrato** de la API (`apps/api/src/contract/`) los ejecute contra la API real.
 
+11. **Autenticación (feature 011, ADR-004)**: cuentas con email y contraseña (hash Argon2id). Access token JWT de 15 minutos, solo en memoria en la web y enviado en `Authorization: Bearer`; refresh token opaco en cookie `httpOnly`/`Secure`/`SameSite=Strict` con `Path=/api/v1/auth`, de 7 días, rotado en cada renovación y guardado con hash en una colección de sesiones. La API comprueba la sesión en cada petición autenticada, así que cerrar sesión o cambiar la contraseña invalidan los tokens al momento. Rutas públicas: `health` y `auth/register|login|refresh|logout`; en la web, `/login` y `/register`. Sin usuario por defecto: la semilla crea una cuenta de demostración.
+
 ## 4. Flujo de datos
 
 ```
@@ -64,7 +66,7 @@ La Fase 3 se entrega en este orden (ver PRD §7), cada feature con su spec aprob
 
 1. **009 Base del backend:** `apps/api` (Express 5 + TypeScript + Mongoose), MongoDB (en desarrollo, local en Docker como replica set; Atlas como alternativa), validación con Zod en `contracts`, endpoints con su validación y semilla de desarrollo, con un usuario fijo. Su arquitectura está en ADR-003.
 2. **010 Conectar el frontend:** servicios HTTP en el frontend (el mock queda solo para los tests), proxy de Vite, sin `SandboxService` en la app y sin CORS en la API. La web y la API se arrancan con dos comandos (`npm run dev` y `npm run dev:api`). Cierra el ADR-001.
-3. **011 Autenticación:** registro, inicio de sesión y `userId` real.
+3. **011 Autenticación:** registro, inicio y cierre de sesión con JWT y refresh token rotado (ADR-004), `userId` real y aislamiento de datos por usuario, cambiar contraseña, cerrar todas las sesiones, límite de intentos y cuenta de demostración en la semilla.
 4. **012 Proveedor externo de juegos:** a través de la API, para no exponer claves en el navegador. Aquí se refinan los campos de `Game` y el contenido de la Colección (ver `data-model.md`, "Pendiente de confirmar").
 5. **013 Subida de capturas:** subida y almacenamiento de las imágenes de cada entrada.
 
@@ -86,7 +88,7 @@ Dependencias de la API (feature 009, justificadas en su plan): `express` 5, `mon
 | 6 | Validación en contracts | **Decidido (ADR-003):** Zod; esquemas compartidos por la API y el frontend, de los que se obtienen los tipos | — |
 | 7 | Caché de datos del servidor en el frontend | **Decidido (spec 010):** se mantiene `useAsync`; TanStack Query solo si aparece una necesidad real | — |
 | 8 | Qué pasa con `SandboxService` y el aviso de "los cambios no se conservan" | **Decidido (spec 010):** desaparecen de la app; el mock queda solo para los tests y los datos de ejemplo se cargan con la semilla de la API | — |
-| 9 | Método de autenticación | Sesión con cookie, JWT u OAuth | Feature 011 |
+| 9 | Método de autenticación | **Decidido (spec 011, ADR-004):** access token JWT en memoria + refresh token rotado en cookie `httpOnly`, con sesiones en la base | — |
 | 10 | Almacenamiento de imágenes | Disco local, almacenamiento en la nube (S3 o similar) o GridFS | Feature 013 |
 | 11 | Build de producción de la API | Ejecutar con `tsx`, empaquetar con `tsup`/esbuild o compilar `contracts` (ADR-003 §1) | Al desplegar |
 

@@ -9,6 +9,10 @@ export const ERROR_STATUS: Record<ApiErrorCode, number> = {
   duplicate_bookmark: 409,
   bookmark_limit: 409,
   internal: 500,
+  unauthorized: 401,
+  invalid_credentials: 401,
+  email_taken: 409,
+  rate_limited: 429,
 };
 
 /** An error the API answers with on purpose. Services throw it; `errorHandler` turns it into a response. */
