@@ -38,9 +38,9 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
 
 ## Bloque D — Configuración, semilla y documentación (RF-6, RF-25, plan §3.4)
 
-- [ ] D1. `.env.example`: `JWT_SECRET` vacío con la orden para generarlo y la cuenta de demostración; añadir `JWT_SECRET` al `apps/api/.env` local del usuario (lo hace el usuario). _Verif.: revisión; `npm run dev:api` arranca con el `.env` actualizado (manual)._
-- [ ] D2. Semilla: borra los usuarios sin email y sus datos, crea o actualiza `demo@example.com` / `Diario-de-juegos-2026` (nombre "Alex"), cierra sus sesiones y carga los datos de ejemplo; sigue negándose en producción. _Verif.: `sampleData.test.ts`: la cuenta existe, `login` con la contraseña de demostración funciona, tiene los datos de ejemplo, un usuario antiguo sin email y sus juegos desaparecen, ejecutarla dos veces no duplica nada (CA 22)._
-- [ ] D3. README: `JWT_SECRET`, cuenta de demostración y volver a sembrar tras la 011. _Verif.: revisión._
+- [ ] D1. `.env.example`: `JWT_SECRET` vacío con la orden para generarlo y la cuenta de demostración; añadir `JWT_SECRET` al `apps/api/.env` local del usuario (lo hace el usuario). _Verif.: revisión; `npm run dev:api` arranca con el `.env` actualizado (manual)._ Hecho: `.env.example` con `JWT_SECRET` y la cuenta de demostración. Pendiente: que el usuario añada `JWT_SECRET` a su `.env` y compruebe que `npm run dev:api` y la semilla arrancan.
+- [x] D2. Semilla: borra los usuarios sin email y sus datos, crea o actualiza `demo@example.com` / `Diario-de-juegos-2026` (nombre "Alex"), cierra sus sesiones y carga los datos de ejemplo; sigue negándose en producción. _Verif.: `sampleData.test.ts`: la cuenta existe, `login` con la contraseña de demostración funciona, tiene los datos de ejemplo, un usuario antiguo sin email y sus juegos desaparecen, ejecutarla dos veces no duplica nada (CA 22)._
+- [x] D3. README: `JWT_SECRET`, cuenta de demostración y volver a sembrar tras la 011. _Verif.: revisión._
 
 ## Bloque E — Servicios de la web (RF-18, RF-19, plan §3.5)
 

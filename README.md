@@ -6,7 +6,7 @@ Game Journal es un diario personal de videojuegos con estética _cozy scrapbook_
 
 ## Estado
 
-Fase 3 — Backend Integration. El frontend (features 001 a 008: el diario como libro, la Colección, la ficha de cada juego, el índice con marcapáginas y el selector de idioma) guarda sus datos en **MongoDB a través de la API** (`apps/api`, Express + MongoDB, feature [`009-backend-foundation`](specs/features/009-backend-foundation/spec.md), ver [ADR-003](specs/decisions/ADR-003-backend-architecture.md)). La feature [`010-connect-web-api`](specs/features/010-connect-web-api/spec.md) conectó la web con la API. Aún no hay autenticación: la API actúa para un único usuario por defecto.
+Fase 3 — Backend Integration. El frontend (features 001 a 008: el diario como libro, la Colección, la ficha de cada juego, el índice con marcapáginas y el selector de idioma) guarda sus datos en **MongoDB a través de la API** (`apps/api`, Express + MongoDB, feature [`009-backend-foundation`](specs/features/009-backend-foundation/spec.md), ver [ADR-003](specs/decisions/ADR-003-backend-architecture.md)). La feature [`010-connect-web-api`](specs/features/010-connect-web-api/spec.md) conectó la web con la API. La feature [`011-authentication`](specs/features/011-authentication/spec.md) añade cuentas con email y contraseña (ver [ADR-004](specs/decisions/ADR-004-authentication.md)); está en desarrollo.
 
 ## Requisitos
 
@@ -41,15 +41,29 @@ La API necesita un MongoDB que sea **replica set** (usa transacciones). En desar
    MONGODB_URI=mongodb://localhost:27017/game-journal?replicaSet=rs0&directConnection=true
    ```
 
+   Rellena también `JWT_SECRET`, el secreto con el que la API firma las sesiones (al menos 32 caracteres). Genera uno propio:
+
+   ```bash
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+   ```
+
    Para usar MongoDB Atlas, `.env.example` explica los pasos. `.env` no se sube a Git.
 
-### 2. Datos de ejemplo
+### 2. Datos de ejemplo y cuenta de demostración
 
-Para que la app no esté vacía mientras desarrollas. Solo en desarrollo: borra y vuelve a crear los datos del usuario por defecto (conserva su idioma), y se niega a ejecutarse en producción.
+Para que la app no esté vacía mientras desarrollas. Solo en desarrollo (se niega a ejecutarse en producción):
 
 ```bash
 npm run seed -w @game-journal/api
 ```
+
+Crea, o restablece, una **cuenta de demostración** con los datos de ejemplo. Vuelve a crear sus datos, le devuelve esta contraseña y cierra sus sesiones (conserva su idioma):
+
+| Email              | Contraseña              |
+| ------------------ | ----------------------- |
+| `demo@example.com` | `Diario-de-juegos-2026` |
+
+También borra los usuarios de antes de la autenticación (feature 011), que no tienen email, y sus datos: tras actualizar a la 011, vuelve a ejecutarla. Las cuentas que crees desde la app empiezan vacías.
 
 ### 3. La API y la web, cada una en su terminal
 
@@ -60,7 +74,7 @@ npm run dev:api    # terminal 1: API en http://localhost:3000/api/v1
 npm run dev        # terminal 2: web en http://localhost:5173
 ```
 
-Abre http://localhost:5173. La web llama a la API en su propio origen (`/api/v1`) y Vite reenvía esas peticiones a `localhost:3000`, así que no hace falta CORS. Si la API no está en marcha, la app muestra "No se puede conectar con el servidor".
+Abre http://localhost:5173 e inicia sesión con la cuenta de demostración (o crea una). La web llama a la API en su propio origen (`/api/v1`) y Vite reenvía esas peticiones a `localhost:3000`, así que no hace falta CORS. Si la API no está en marcha, la app muestra "No se puede conectar con el servidor".
 
 `GET /api/v1/health` responde `{ "status": "ok" }`. Los endpoints (`/users/me`, `/games`, `/entries`, `/bookmarks`) están descritos en la [spec 009](specs/features/009-backend-foundation/spec.md).
 
