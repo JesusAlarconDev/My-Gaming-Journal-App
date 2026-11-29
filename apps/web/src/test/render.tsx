@@ -2,12 +2,16 @@ import type { ReactElement, ReactNode } from 'react';
 import { render as renderWithTestingLibrary, type RenderOptions } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { LocaleProvider } from '@/app/LocaleProvider';
+import { SessionProvider } from '@/app/SessionProvider';
+import { SIGNED_IN } from './renderRoutes';
 
 function Wrapper({ children }: { children: ReactNode }) {
   return (
-    <LocaleProvider initialLocale="es">
-      <MemoryRouter>{children}</MemoryRouter>
-    </LocaleProvider>
+    <SessionProvider initial={SIGNED_IN}>
+      <LocaleProvider initialLocale="es">
+        <MemoryRouter>{children}</MemoryRouter>
+      </LocaleProvider>
+    </SessionProvider>
   );
 }
 

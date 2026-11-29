@@ -1,13 +1,19 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '@/app/routes';
+import { SessionProvider } from '@/app/SessionProvider';
+import { SIGNED_IN } from '@/test/renderRoutes';
 import { services } from '@/services';
 import { useFastServices } from '@/test/fastServices';
 
 /** The whole app at an address, as the player would open it. */
 async function openAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(<RouterProvider router={router} />);
+  render(
+    <SessionProvider initial={SIGNED_IN}>
+      <RouterProvider router={router} />
+    </SessionProvider>,
+  );
   await screen.findByText('Hola, Alex');
   return router;
 }
@@ -23,7 +29,11 @@ describe('Game page: states', () => {
   it('shows a single h1 while it loads', async () => {
     useFastServices();
     const router = createMemoryRouter(routes, { initialEntries: ['/collection/game-hades'] });
-    render(<RouterProvider router={router} />);
+    render(
+      <SessionProvider initial={SIGNED_IN}>
+        <RouterProvider router={router} />
+      </SessionProvider>,
+    );
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(h1()).toHaveTextContent('Ficha del juego');
     await screen.findByRole('heading', { level: 1, name: 'Hades' });

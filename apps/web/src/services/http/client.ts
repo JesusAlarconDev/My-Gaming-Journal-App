@@ -44,7 +44,9 @@ async function readJson(response: Response): Promise<unknown> {
  */
 async function toServiceError(response: Response): Promise<ServiceError> {
   const body = await readJson(response);
-  if (isApiErrorBody(body)) return new ServiceError(body.error.code, body.error.message);
+  if (isApiErrorBody(body)) {
+    return new ServiceError(body.error.code, body.error.message, body.error.details);
+  }
   return response.status >= 500
     ? new ServiceError('network', `The server could not be reached (${response.status})`)
     : new ServiceError('internal', `Unexpected answer from the server (${response.status})`);

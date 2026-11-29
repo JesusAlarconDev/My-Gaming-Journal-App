@@ -1,12 +1,18 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '@/app/routes';
+import { SessionProvider } from '@/app/SessionProvider';
+import { SIGNED_IN } from '@/test/renderRoutes';
 import { services } from '@/services';
 import { useFastServices } from '@/test/fastServices';
 
 async function openAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(<RouterProvider router={router} />);
+  render(
+    <SessionProvider initial={SIGNED_IN}>
+      <RouterProvider router={router} />
+    </SessionProvider>,
+  );
   await screen.findByText('Hola, Alex');
   return router;
 }

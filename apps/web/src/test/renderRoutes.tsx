@@ -9,6 +9,12 @@ import {
 } from 'react-router-dom';
 import type { Locale } from '@game-journal/contracts';
 import { LocaleProvider } from '@/app/LocaleProvider';
+import { SessionProvider } from '@/app/SessionProvider';
+import type { SessionState } from '@/hooks/useSession';
+import { MOCK_USER } from '@/services/mock/data/users';
+
+/** Views are tested signed in as the sample player, like the mock (`test/services.ts`). */
+export const SIGNED_IN: SessionState = { status: 'signedIn', user: MOCK_USER };
 
 /**
  * Renders views inside a data router, which `useBlocker` and the navigation state need, in a
@@ -19,12 +25,15 @@ export function renderRoutes(
   routes: RouteObject[],
   initialEntries: Parameters<typeof createMemoryRouter>[1],
   locale: Locale = 'es',
+  session: SessionState = SIGNED_IN,
 ) {
   const router = createMemoryRouter(routes, initialEntries);
   const result = render(
-    <LocaleProvider initialLocale={locale}>
-      <RouterProvider router={router} />
-    </LocaleProvider>,
+    <SessionProvider initial={session}>
+      <LocaleProvider initialLocale={locale}>
+        <RouterProvider router={router} />
+      </LocaleProvider>
+    </SessionProvider>,
   );
   return { router, ...result };
 }

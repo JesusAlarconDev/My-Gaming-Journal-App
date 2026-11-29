@@ -64,6 +64,9 @@ describe('journal book color tokens', () => {
     ['paper', 'gold-deep'],
     ['paper', 'cocoa-soft'],
     ['cocoa', 'page'],
+    // Sign-in forms (feature 011): hints and pending rules, met rules and errors, on `paper`.
+    ['cocoa-soft', 'paper'],
+    ['sage-deep', 'paper'],
   ])('text %s on %s', (foreground, background) => {
     it('meets WCAG AA for text (>= 4.5:1)', () => {
       expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);

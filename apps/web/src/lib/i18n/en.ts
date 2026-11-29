@@ -298,4 +298,52 @@ export const en: Translations = {
   game: {
     coverAlt: 'Cover of {title}',
   },
+  auth: {
+    login: {
+      title: 'Sign in',
+      description: 'Back to your journal',
+      submit: 'Sign in',
+      submitting: 'Signing in…',
+      toRegister: 'No account yet?',
+      toRegisterLink: 'Create an account',
+    },
+    register: {
+      title: 'Create an account',
+      description: 'Start your game journal',
+      submit: 'Create account',
+      submitting: 'Creating account…',
+      toLogin: 'Already have an account?',
+      toLoginLink: 'Sign in',
+    },
+    field: {
+      email: 'Email',
+      password: 'Password',
+      displayName: 'Name',
+      displayNameHint: 'How your journal will greet you.',
+    },
+    password: {
+      requirements: 'The password needs:',
+      met: '(done)',
+      unmet: '(missing)',
+      rule: {
+        min_length: 'At least 12 characters',
+        max_length: 'At most 128 characters',
+        uppercase: 'An upper-case letter',
+        lowercase: 'A lower-case letter',
+        symbol: 'A symbol (for example ! # €)',
+      },
+    },
+    error: {
+      required: 'This field is required.',
+      invalidEmail: 'Enter a valid email.',
+      password: 'The password does not meet every requirement.',
+      passwordsDontMatch: 'The passwords do not match.',
+      displayNameTooLong: 'The name can have at most {max} characters.',
+      invalidCredentials: 'The email or the password is not right.',
+      emailTaken: 'There is already an account with that email.',
+      rateLimited: 'Too many attempts. Wait a few minutes and try again.',
+      generic: 'It could not be done. Try again.',
+    },
+    sessionExpired: 'Your session has expired. Sign in again.',
+  },
 };

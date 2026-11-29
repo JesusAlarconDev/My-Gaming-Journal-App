@@ -296,4 +296,52 @@ export const es = {
   game: {
     coverAlt: 'Portada de {title}',
   },
+  auth: {
+    login: {
+      title: 'Iniciar sesión',
+      description: 'Vuelve a tu diario',
+      submit: 'Iniciar sesión',
+      submitting: 'Entrando…',
+      toRegister: '¿Aún no tienes cuenta?',
+      toRegisterLink: 'Crear una cuenta',
+    },
+    register: {
+      title: 'Crear una cuenta',
+      description: 'Empieza tu diario de juegos',
+      submit: 'Crear cuenta',
+      submitting: 'Creando cuenta…',
+      toLogin: '¿Ya tienes cuenta?',
+      toLoginLink: 'Iniciar sesión',
+    },
+    field: {
+      email: 'Email',
+      password: 'Contraseña',
+      displayName: 'Nombre',
+      displayNameHint: 'Así te saludará tu diario.',
+    },
+    password: {
+      requirements: 'La contraseña necesita:',
+      met: '(cumplido)',
+      unmet: '(pendiente)',
+      rule: {
+        min_length: 'Al menos 12 caracteres',
+        max_length: 'Como mucho 128 caracteres',
+        uppercase: 'Una letra mayúscula',
+        lowercase: 'Una letra minúscula',
+        symbol: 'Un símbolo (por ejemplo ! # €)',
+      },
+    },
+    error: {
+      required: 'Este campo es obligatorio.',
+      invalidEmail: 'Escribe un email válido.',
+      password: 'La contraseña no cumple todos los requisitos.',
+      passwordsDontMatch: 'Las contraseñas no coinciden.',
+      displayNameTooLong: 'El nombre puede tener como mucho {max} caracteres.',
+      invalidCredentials: 'El email o la contraseña no son correctos.',
+      emailTaken: 'Ya existe una cuenta con ese email.',
+      rateLimited: 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.',
+      generic: 'No se pudo completar. Inténtalo de nuevo.',
+    },
+    sessionExpired: 'Tu sesión ha caducado. Vuelve a iniciar sesión.',
+  },
 } as const;
