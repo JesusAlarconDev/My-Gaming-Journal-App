@@ -1,6 +1,7 @@
 import type { ApiErrorCode, Game, JournalEntryInput } from '@game-journal/contracts';
 import { isServiceError, type ServiceErrorCode } from '../errors';
 import { createClient, type Fetch } from './client';
+import type { Services } from '../types';
 import { createHttpServices } from './index';
 
 interface Call {
@@ -286,5 +287,226 @@ describe('the HTTP services', () => {
     const { fetch, calls } = fakeFetch(() => json(200, []));
     await createHttpServices({ fetch }).games.listGames();
     expect(calls[0]!.url).toBe('/api/v1/games');
+  });
+});
+
+const USER = {
+  id: 'u1',
+  email: 'alex@example.com',
+  displayName: 'Alex',
+  preferences: {},
+  createdAt: '2024-03-12T10:00:00.000Z',
+};
+const session = (accessToken: string) => json(200, { accessToken, user: USER });
+
+/** A `fetch` that answers each request with the function for its path, and remembers them. */
+function routedFetch(routes: Record<string, (call: Call) => Response | Promise<Response>>) {
+  const calls: Call[] = [];
+  const fetch: Fetch = async (input, init) => {
+    const call: Call = {
+      url: String(input),
+      method: init?.method ?? 'GET',
+      body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+      headers: (init?.headers ?? {}) as Record<string, string>,
+    };
+    calls.push(call);
+    const route = routes[call.url.replace('/api/v1', '')];
+    if (!route) throw new Error(`Nothing answers ${call.url}`);
+    return route(call);
+  };
+  return { services: createHttpServices({ fetch }), calls };
+}
+
+const bearer = (call: Call | undefined) => call?.headers.Authorization;
+
+describe('the HTTP auth service', () => {
+  it.each([
+    [
+      'register',
+      (s: Services) =>
+        s.auth.register({ email: 'a@b.co', password: 'Cozy-journal', displayName: 'A' }),
+      '/auth/register',
+      { email: 'a@b.co', password: 'Cozy-journal', displayName: 'A' },
+    ],
+    [
+      'login',
+      (s: Services) => s.auth.login({ email: 'a@b.co', password: 'x' }),
+      '/auth/login',
+      { email: 'a@b.co', password: 'x' },
+    ],
+    ['restoreSession', (s: Services) => s.auth.restoreSession(), '/auth/refresh', {}],
+  ])('%s posts to %s and keeps the access token', async (_name, call, path, body) => {
+    const { services, calls } = routedFetch({
+      [path]: () => session('token-1'),
+      '/games': () => json(200, []),
+    });
+    expect(await call(services)).toEqual(USER);
+    expect(calls[0]).toMatchObject({ method: 'POST', url: `/api/v1${path}`, body });
+    expect(calls[0]!.headers['Content-Type']).toBe('application/json');
+    await services.games.listGames();
+    expect(bearer(calls[1])).toBe('Bearer token-1');
+  });
+
+  it('restoreSession answers undefined when there is no session', async () => {
+    const { services } = routedFetch({ '/auth/refresh': () => apiError(401, 'unauthorized') });
+    expect(await services.auth.restoreSession()).toBeUndefined();
+  });
+
+  it('restoreSession raises other errors', async () => {
+    const { services } = routedFetch({
+      '/auth/refresh': () => {
+        throw new TypeError('Failed to fetch');
+      },
+    });
+    await expectCode(services.auth.restoreSession(), 'network');
+  });
+
+  it('changePassword sends both passwords and keeps the new access token', async () => {
+    const { services, calls } = routedFetch({
+      '/auth/login': () => session('old'),
+      '/auth/password': () => session('new'),
+      '/games': () => json(200, []),
+    });
+    await services.auth.login({ email: 'a@b.co', password: 'x' });
+    await services.auth.changePassword({ currentPassword: 'x', newPassword: 'Cozy-journal' });
+    expect(calls[1]).toMatchObject({
+      method: 'POST',
+      url: '/api/v1/auth/password',
+      body: { currentPassword: 'x', newPassword: 'Cozy-journal' },
+    });
+    expect(bearer(calls[1])).toBe('Bearer old');
+    await services.games.listGames();
+    expect(bearer(calls[2])).toBe('Bearer new');
+  });
+
+  it('logout forgets the token even when the server cannot be reached', async () => {
+    const { services, calls } = routedFetch({
+      '/auth/login': () => session('token-1'),
+      '/auth/logout': () => {
+        throw new TypeError('Failed to fetch');
+      },
+      '/games': () => apiError(401, 'unauthorized'),
+      '/auth/refresh': () => apiError(401, 'unauthorized'),
+    });
+    await services.auth.login({ email: 'a@b.co', password: 'x' });
+    await services.auth.logout();
+    expect(calls[1]).toMatchObject({ method: 'POST', url: '/api/v1/auth/logout', body: {} });
+    await expectCode(services.games.listGames(), 'unauthorized');
+    expect(bearer(calls[2])).toBeUndefined();
+  });
+
+  it('logoutAll forgets the token once it worked, and keeps it when it failed', async () => {
+    let fails = true;
+    const { services, calls } = routedFetch({
+      '/auth/login': () => session('token-1'),
+      '/auth/logout-all': () => (fails ? apiError(500, 'internal') : empty(204)),
+      '/games': () => json(200, []),
+    });
+    await services.auth.login({ email: 'a@b.co', password: 'x' });
+    await expectCode(services.auth.logoutAll(), 'internal');
+    await services.games.listGames();
+    expect(bearer(calls.at(-1))).toBe('Bearer token-1');
+    fails = false;
+    await services.auth.logoutAll();
+    expect(bearer(calls.find((call) => call.url.endsWith('/logout-all')))).toBe('Bearer token-1');
+    await services.games.listGames();
+    expect(bearer(calls.at(-1))).toBeUndefined();
+  });
+
+  it('wrong credentials are not a session to renew', async () => {
+    const { services, calls } = routedFetch({
+      '/auth/login': () => apiError(401, 'invalid_credentials'),
+    });
+    await expectCode(
+      services.auth.login({ email: 'a@b.co', password: 'x' }),
+      'invalid_credentials',
+    );
+    expect(calls).toHaveLength(1);
+  });
+});
+
+describe('renewing the session (RF-19)', () => {
+  it('renews an expired access token and sends the request again with the new one (CA 16)', async () => {
+    let token = 'old';
+    const { services, calls } = routedFetch({
+      '/auth/login': () => session('old'),
+      '/auth/refresh': () => {
+        token = 'new';
+        return session('new');
+      },
+      '/games': (call) =>
+        bearer(call) === `Bearer ${token}` && token === 'new'
+          ? json(200, [GAME])
+          : apiError(401, 'unauthorized'),
+    });
+    await services.auth.login({ email: 'a@b.co', password: 'x' });
+    expect(await services.games.listGames()).toEqual([GAME]);
+    expect(calls.map((call) => call.url)).toEqual([
+      '/api/v1/auth/login',
+      '/api/v1/games',
+      '/api/v1/auth/refresh',
+      '/api/v1/games',
+    ]);
+    expect(bearer(calls[3])).toBe('Bearer new');
+  });
+
+  it('renews only once when several requests fail at the same time (CA 16)', async () => {
+    let renewed = false;
+    const { services, calls } = routedFetch({
+      '/auth/refresh': async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        renewed = true;
+        return session('new');
+      },
+      '/games': () => (renewed ? json(200, []) : apiError(401, 'unauthorized')),
+      '/entries': () => (renewed ? json(200, []) : apiError(401, 'unauthorized')),
+      '/bookmarks': () => (renewed ? json(200, []) : apiError(401, 'unauthorized')),
+    });
+    await Promise.all([
+      services.games.listGames(),
+      services.journal.listEntries(),
+      services.bookmarks.listBookmarks(),
+    ]);
+    expect(calls.filter((call) => call.url.endsWith('/auth/refresh'))).toHaveLength(1);
+  });
+
+  it('when renewing fails, the request fails with unauthorized and the app is told (CA 17)', async () => {
+    const { services, calls } = routedFetch({
+      '/auth/refresh': () => apiError(401, 'unauthorized'),
+      '/games': () => apiError(401, 'unauthorized'),
+    });
+    const expired = vi.fn();
+    services.auth.onSessionExpired(expired);
+    await expectCode(services.games.listGames(), 'unauthorized');
+    expect(expired).toHaveBeenCalledTimes(1);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('tries only once more: a second unauthorized is the answer', async () => {
+    const { services, calls } = routedFetch({
+      '/auth/refresh': () => session('new'),
+      '/games': () => apiError(401, 'unauthorized'),
+    });
+    await expectCode(services.games.listGames(), 'unauthorized');
+    expect(calls).toHaveLength(3);
+  });
+
+  it('does not renew for other errors', async () => {
+    const { services, calls } = routedFetch({ '/games': () => apiError(404, 'not_found') });
+    await expectCode(services.games.listGames(), 'not_found');
+    expect(calls).toHaveLength(1);
+  });
+
+  it('a network failure while renewing is a network error, and the app is not told', async () => {
+    const { services } = routedFetch({
+      '/auth/refresh': () => {
+        throw new TypeError('Failed to fetch');
+      },
+      '/games': () => apiError(401, 'unauthorized'),
+    });
+    const expired = vi.fn();
+    services.auth.onSessionExpired(expired);
+    await expectCode(services.games.listGames(), 'network');
+    expect(expired).not.toHaveBeenCalled();
   });
 });

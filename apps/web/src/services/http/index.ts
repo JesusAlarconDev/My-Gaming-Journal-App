@@ -3,10 +3,11 @@
  * relative paths and `@game-journal/contracts`, never `@/`: the contract test of the API
  * (`apps/api/src/contract/`) runs these same services against the real API.
  */
-import type { Bookmark, Game, JournalEntry, User } from '@game-journal/contracts';
+import type { AuthResponse, Bookmark, Game, JournalEntry, User } from '@game-journal/contracts';
 import { isServiceError } from '../errors';
 import type { Services } from '../types';
-import { createClient, type Fetch } from './client';
+import { REFRESH_PATH, createClient, type Fetch } from './client';
+import { createSession } from './session';
 
 export interface HttpServicesOptions {
   /** Where the API lives. In the app, `/api/v1`, which the dev server sends on to the API. */
@@ -20,9 +21,47 @@ export function createHttpServices({
   baseUrl = '/api/v1',
   fetch = globalThis.fetch.bind(globalThis),
 }: HttpServicesOptions = {}): Services {
-  const request = createClient({ baseUrl, fetch });
+  // The refresh token travels in its cookie: the body only has to be JSON (the API's CSRF guard).
+  const session = createSession(() => request<AuthResponse>('POST', REFRESH_PATH, {}));
+  const request = createClient({ baseUrl, fetch, session });
+
+  /** Keeps the access token of a new session and answers its player. */
+  const signedIn = ({ accessToken, user }: AuthResponse): User => {
+    session.setToken(accessToken);
+    return user;
+  };
 
   return {
+    auth: {
+      register: async (input) =>
+        signedIn(await request<AuthResponse>('POST', '/auth/register', input)),
+      login: async (input) => signedIn(await request<AuthResponse>('POST', '/auth/login', input)),
+      restoreSession: async () => {
+        try {
+          return signedIn(await request<AuthResponse>('POST', REFRESH_PATH, {}));
+        } catch (error) {
+          if (isServiceError(error, 'unauthorized')) return undefined;
+          throw error;
+        }
+      },
+      logout: async () => {
+        try {
+          await request<void>('POST', '/auth/logout', {});
+        } catch {
+          // Signing out here never fails; the session left on the server expires on its own.
+        } finally {
+          session.setToken(undefined);
+        }
+      },
+      logoutAll: async () => {
+        await request<void>('POST', '/auth/logout-all', {});
+        session.setToken(undefined);
+      },
+      changePassword: async (input) => {
+        signedIn(await request<AuthResponse>('POST', '/auth/password', input));
+      },
+      onSessionExpired: (listener) => session.onExpired(listener),
+    },
     games: {
       listGames: () => request<Game[]>('GET', '/games'),
       getGame: async (gameId) => {

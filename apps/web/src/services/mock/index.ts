@@ -5,7 +5,10 @@ import {
   TITLE_MAX,
   cleanTitle,
   isLocale,
+  isValidEmail,
+  normalizeEmail,
   normalizeTitle,
+  passwordProblems,
   type Bookmark,
   type BookmarkLook,
   type Game,
@@ -17,7 +20,7 @@ import {
 import { validateEntryInput } from '@/lib/entryInput';
 import { ServiceError } from '../errors';
 import type { Services } from '../types';
-import { MOCK_USER } from './data/users';
+import { MOCK_PASSWORD, MOCK_USER } from './data/users';
 import { perform } from './delay';
 import { newId } from './ids';
 import { browserStorage, createStore, type StorageLike } from './store';
@@ -80,6 +83,8 @@ export type MockServices = Services & {
    * (without the simulated delay).
    */
   resetSampleData(): Promise<void>;
+  /** Ends the session as if it could not be renewed, and tells whoever listens. */
+  expireSession(): void;
 };
 
 export function createMockServices({
@@ -88,8 +93,21 @@ export function createMockServices({
 }: MockServicesOptions = {}): MockServices {
   const store = createStore(storage === null ? undefined : (storage ?? browserStorage()));
   const currentUser = (): User => ({ ...MOCK_USER, preferences: store.preferences() });
+
+  // Tests start signed in as the sample player, so views work as they always did.
+  let signedIn: 'mock' | User | undefined = 'mock';
+  let password = MOCK_PASSWORD;
+  const expiredListeners = new Set<() => void>();
+  const sessionUser = (): User | undefined => (signedIn === 'mock' ? currentUser() : signedIn);
+
   const resetSampleData = async () => {
     store.reset();
+    signedIn = 'mock';
+    password = MOCK_PASSWORD;
+  };
+  const expireSession = () => {
+    signedIn = undefined;
+    for (const listener of [...expiredListeners]) listener();
   };
 
   return {
@@ -239,6 +257,55 @@ export function createMockServices({
           store.removeBookmark(entryId);
         }, delayMs),
     },
+    auth: {
+      register: (input) =>
+        perform((): User => {
+          const email = normalizeEmail(input.email);
+          if (!isValidEmail(email) || passwordProblems(input.password).length > 0) {
+            throw new ServiceError('invalid', 'The account is not valid');
+          }
+          if (email === MOCK_USER.email) {
+            throw new ServiceError('email_taken', 'There is already an account with that email');
+          }
+          // The mock has a single player and their data: a new account only changes who it is.
+          signedIn = { ...currentUser(), id: newId('user'), email, displayName: input.displayName };
+          return signedIn;
+        }, delayMs),
+      login: (input) =>
+        perform((): User => {
+          if (normalizeEmail(input.email) !== MOCK_USER.email || input.password !== password) {
+            throw new ServiceError('invalid_credentials', 'The email or the password is not right');
+          }
+          signedIn = 'mock';
+          return currentUser();
+        }, delayMs),
+      restoreSession: () => perform(() => sessionUser(), delayMs),
+      logout: () =>
+        perform(() => {
+          signedIn = undefined;
+        }, delayMs),
+      logoutAll: () =>
+        perform(() => {
+          signedIn = undefined;
+        }, delayMs),
+      changePassword: (input) =>
+        perform(() => {
+          if (!sessionUser()) throw new ServiceError('unauthorized', 'Sign in to continue');
+          if (input.currentPassword !== password) {
+            throw new ServiceError('invalid_credentials', 'The password is not right');
+          }
+          if (passwordProblems(input.newPassword).length > 0) {
+            throw new ServiceError('invalid', 'The new password is not valid');
+          }
+          password = input.newPassword;
+        }, delayMs),
+      onSessionExpired: (listener) => {
+        expiredListeners.add(listener);
+        return () => {
+          expiredListeners.delete(listener);
+        };
+      },
+    },
     users: {
       getCurrentUser: () => perform(currentUser, delayMs),
       updatePreferences: (changes) =>
@@ -248,5 +315,6 @@ export function createMockServices({
         }, delayMs),
     },
     resetSampleData,
+    expireSession,
   };
 }

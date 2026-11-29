@@ -1,6 +1,9 @@
 import type {
   Bookmark,
   BookmarkLook,
+  ChangePasswordInput,
+  LoginInput,
+  RegisterInput,
   Game,
   JournalEntry,
   JournalEntryInput,
@@ -78,7 +81,34 @@ export interface UserService {
   updatePreferences(changes: UserPreferences): Promise<User>;
 }
 
+/**
+ * The player's account and session. Views never see a token: the services keep it (ADR-004).
+ */
+export interface AuthService {
+  /** Creates the account and signs in. Raises `email_taken`, `invalid` and `rate_limited`. */
+  register(input: RegisterInput): Promise<User>;
+  /** Raises `invalid_credentials` and `rate_limited`. */
+  login(input: LoginInput): Promise<User>;
+  /** The session the browser kept, or `undefined` when there is none. */
+  restoreSession(): Promise<User | undefined>;
+  /** Never fails: without the API the session is forgotten here, and it expires there. */
+  logout(): Promise<void>;
+  /** Signs out everywhere, here too. Raises when the API could not do it (the session stays). */
+  logoutAll(): Promise<void>;
+  /**
+   * Raises `invalid_credentials` for a wrong current password, `invalid` and `rate_limited`.
+   * Every other session is closed; this one stays open.
+   */
+  changePassword(input: ChangePasswordInput): Promise<void>;
+  /**
+   * Calls `listener` when the session ends on its own (it could not be renewed). Returns how to
+   * stop listening.
+   */
+  onSessionExpired(listener: () => void): () => void;
+}
+
 export interface Services {
+  auth: AuthService;
   games: GameService;
   journal: JournalService;
   bookmarks: BookmarkService;

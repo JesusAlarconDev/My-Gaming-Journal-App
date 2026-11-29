@@ -1,5 +1,6 @@
 import { API_ERROR_CODES, type ApiErrorBody, type ApiErrorCode } from '@game-journal/contracts';
 import { ServiceError } from '../errors';
+import type { Session } from './session';
 
 export type Fetch = typeof fetch;
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -8,6 +9,8 @@ export interface ClientOptions {
   /** Where the API lives, e.g. `/api/v1`, without a trailing slash. */
   baseUrl: string;
   fetch: Fetch;
+  /** Sends its access token and renews it when the API says it expired. */
+  session?: Session;
 }
 
 /** Sends one request to the API and answers what it returned, or the reason as a `ServiceError`. */
@@ -47,23 +50,39 @@ async function toServiceError(response: Response): Promise<ServiceError> {
     : new ServiceError('internal', `Unexpected answer from the server (${response.status})`);
 }
 
-export function createClient({ baseUrl, fetch }: ClientOptions): Request {
-  return async <T>(method: Method, path: string, body?: unknown): Promise<T> => {
+/** Renewing the session cannot itself be renewed. */
+export const REFRESH_PATH = '/auth/refresh';
+
+export function createClient({ baseUrl, fetch, session }: ClientOptions): Request {
+  const send = async (method: Method, path: string, body: unknown): Promise<Response> => {
     const headers: Record<string, string> = { Accept: 'application/json' };
     const init: RequestInit = { method, headers };
     if (body !== undefined) {
       headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(body);
     }
-
-    let response: Response;
+    const token = session?.token();
+    if (token) headers.Authorization = `Bearer ${token}`;
     try {
-      response = await fetch(`${baseUrl}${path}`, init);
+      return await fetch(`${baseUrl}${path}`, init);
     } catch {
       throw new ServiceError('network', 'The server could not be reached');
     }
+  };
 
-    if (!response.ok) throw await toServiceError(response);
+  return async <T>(method: Method, path: string, body?: unknown): Promise<T> => {
+    let response = await send(method, path, body);
+
+    if (!response.ok) {
+      const error = await toServiceError(response);
+      // The access token expired (or there was none yet): renew it once and try again. If renewing
+      // fails, that is the answer.
+      if (!session || error.code !== 'unauthorized' || path === REFRESH_PATH) throw error;
+      await session.renew();
+      response = await send(method, path, body);
+      if (!response.ok) throw await toServiceError(response);
+    }
+
     if (response.status === 204) return undefined as T;
     const data = await readJson(response);
     // Not JSON: something other than the API answered (the app's own page, if the proxy is missing).

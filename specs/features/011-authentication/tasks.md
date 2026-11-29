@@ -44,11 +44,11 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
 
 ## Bloque E — Servicios de la web (RF-18, RF-19, plan §3.5)
 
-- [ ] E1. `services/types.ts`: `AuthService` y `Services.auth`. _Verif.: typecheck (falla hasta E3/E4; se completa en el bloque)._
-- [ ] E2. `services/http/session.ts`: token en memoria y `renew()` compartido; avisa a `onSessionExpired` solo cuando la renovación falla con `unauthorized`. _Verif.: `session.test.ts`: tres `renew()` simultáneos → un solo `refresh`; `network` no avisa; no escribe en `localStorage`, `sessionStorage` ni `document.cookie` (CA 18)._
-- [ ] E3. `http/client.ts` con `Authorization` y repetición única tras renovar; `http/index.ts` con `auth` (`restoreSession` → `undefined` ante `unauthorized`; `logout` olvida el token aunque falle). _Verif.: `http.test.ts`: cada método de `auth` (método, URL, cuerpo `{}` en `refresh`/`logout`); 401 → `refresh` → repite con el token nuevo; tres peticiones con 401 → un `refresh`; `refresh` fallido → `unauthorized` y aviso; las rutas de `/auth` no se reintentan (CA 16)._
-- [ ] E4. Mock: `auth` con la sesión iniciada por defecto, `MOCK_PASSWORD`, `email_taken`, `expireSession()` en `MockServices` y `resetSampleData` que vuelve a iniciarla. _Verif.: `services.auth.test.ts` (mock); `npm test -w @game-journal/web` entero en verde sin tocar tests de vistas._
-- [ ] E5. Comprobar que `services/http/`, `errors.ts` y `types.ts` siguen sin importar `@/`. _Verif.: `grep "@/"` sin resultados._
+- [x] E1. `services/types.ts`: `AuthService` y `Services.auth`. _Verif.: typecheck (falla hasta E3/E4; se completa en el bloque)._
+- [x] E2. `services/http/session.ts`: token en memoria y `renew()` compartido; avisa a `onSessionExpired` solo cuando la renovación falla con `unauthorized`. _Verif.: `session.test.ts`: tres `renew()` simultáneos → un solo `refresh`; `network` no avisa; no escribe en `localStorage`, `sessionStorage` ni `document.cookie` (CA 18)._
+- [x] E3. `http/client.ts` con `Authorization` y repetición única tras renovar; `http/index.ts` con `auth` (`restoreSession` → `undefined` ante `unauthorized`; `logout` olvida el token aunque falle). _Verif.: `http.test.ts`: cada método de `auth` (método, URL, cuerpo `{}` en `refresh`/`logout`); 401 → `refresh` → repite con el token nuevo; tres peticiones con 401 → un `refresh`; `refresh` fallido → `unauthorized` y aviso; las rutas de `/auth` no se reintentan (CA 16)._
+- [x] E4. Mock: `auth` con la sesión iniciada por defecto, `MOCK_PASSWORD`, `email_taken`, `expireSession()` en `MockServices` y `resetSampleData` que vuelve a iniciarla. _Verif.: `services.auth.test.ts` (mock); `npm test -w @game-journal/web` entero en verde sin tocar tests de vistas._ Nota: el mock tiene un solo jugador y sus datos; registrar una cuenta solo cambia quién es (id, email y nombre), y `getCurrentUser` sigue respondiendo el jugador de ejemplo.
+- [x] E5. Comprobar que `services/http/`, `errors.ts` y `types.ts` siguen sin importar `@/`. _Verif.: `grep "@/"` sin resultados._
 
 ## Bloque F — Sesión, rutas y pantallas de la web (RF-20 a RF-22, RF-24, plan §3.6)
 
