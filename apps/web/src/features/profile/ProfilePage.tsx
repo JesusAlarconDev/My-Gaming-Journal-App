@@ -8,6 +8,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useLibrary } from '@/hooks/useLibrary';
 import { formatDate } from '@/lib/format';
 import { useT } from '@/lib/i18n';
+import { AccountSection } from './AccountSection';
 import { LanguageSection } from './LanguageSection';
 
 export function ProfilePage() {
@@ -49,6 +50,7 @@ export function ProfilePage() {
           )}
         </section>
         <LanguageSection />
+        <AccountSection />
       </div>
     </>
   );

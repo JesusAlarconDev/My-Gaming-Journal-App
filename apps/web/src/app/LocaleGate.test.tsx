@@ -77,7 +77,7 @@ describe('LocaleGate', () => {
     vi.spyOn(services.auth, 'restoreSession').mockResolvedValue(user({ locale: 'es' }));
     renderGate();
     expect(await screen.findByTestId('child')).toHaveTextContent('es');
-    expect(document.documentElement.lang).toBe('es');
+    await waitFor(() => expect(document.documentElement.lang).toBe('es'));
   });
 
   it.each([
@@ -90,7 +90,7 @@ describe('LocaleGate', () => {
     const save = vi.spyOn(services.users, 'updatePreferences');
     renderGate();
     await screen.findByTestId('child');
-    expect(document.documentElement.lang).toBe(expected);
+    await waitFor(() => expect(document.documentElement.lang).toBe(expected));
     // Detecting the language is not choosing it: nothing is saved.
     expect(save).not.toHaveBeenCalled();
   });
@@ -100,7 +100,7 @@ describe('LocaleGate', () => {
     vi.spyOn(services.auth, 'restoreSession').mockResolvedValue(undefined);
     renderGate();
     expect(await screen.findByTestId('child')).toHaveTextContent('en');
-    expect(document.documentElement.lang).toBe('en');
+    await waitFor(() => expect(document.documentElement.lang).toBe('en'));
   });
 
   it('takes the language of whoever signs in, and the browser’s again after signing out (CA 21)', async () => {
