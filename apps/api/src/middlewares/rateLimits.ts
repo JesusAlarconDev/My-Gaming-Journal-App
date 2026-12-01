@@ -37,12 +37,12 @@ export interface RateLimits {
   password: RequestHandler;
 }
 
-/**
- * The address of the connection. `trust proxy` stays off, so it cannot be faked with
- * `X-Forwarded-For`; IPv6 addresses are grouped by /56, as one home usually has one.
+/*
+ * Counted by the address of the connection (the library's default key, `ipKeyGenerator(req.ip)`).
+ * `trust proxy` stays off, so it cannot be faked with `X-Forwarded-For`; IPv6 addresses are grouped
+ * by /56, as one home usually has one. A custom key calls `ipKeyGenerator` itself: the library
+ * checks that it does.
  */
-const byAddress = (ip: string | undefined) => ipKeyGenerator(ip ?? '');
-
 function limiter(
   { windowMs, limit }: Limit,
   options: Parameters<typeof rateLimit>[0] = {},
@@ -52,7 +52,6 @@ function limiter(
     limit,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    keyGenerator: (req) => byAddress(req.ip),
     handler: (_req, _res, next) => {
       next(new ApiError('rate_limited', 'Too many attempts. Try again in a few minutes'));
     },
@@ -68,7 +67,8 @@ export function createRateLimits(settings: RateLimitSettings = DEFAULT_RATE_LIMI
         skipSuccessfulRequests: true,
         keyGenerator: (req) => {
           const email: unknown = (req.body as { email?: unknown } | undefined)?.email;
-          return `${byAddress(req.ip)}|${typeof email === 'string' ? normalizeEmail(email) : ''}`;
+          const address = ipKeyGenerator(req.ip ?? '');
+          return `${address}|${typeof email === 'string' ? normalizeEmail(email) : ''}`;
         },
       }),
       limiter(settings.loginTotal),

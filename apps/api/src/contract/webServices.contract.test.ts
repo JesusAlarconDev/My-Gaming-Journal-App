@@ -2,10 +2,14 @@ import { BOOKMARK_LIMIT, type Locale } from '@game-journal/contracts';
 import { Types } from 'mongoose';
 import { isServiceError, type ServiceErrorCode } from '../../../web/src/services/errors';
 import type { Services } from '../../../web/src/services/types';
-import { testPlayer, withTestPlayer } from '../test/api';
 import { withTestDatabase } from '../test/db';
 import { insertBookmark, insertEntry, insertGame } from '../test/factories';
-import { startWebServices, type WebServices } from '../test/webServices';
+import {
+  CONTRACT_PASSWORD,
+  startWebServices,
+  type Browser,
+  type WebServices,
+} from '../test/webServices';
 
 /*
  * The contract between the web and the API: the web's own HTTP services, as the app uses them,
@@ -14,15 +18,27 @@ import { startWebServices, type WebServices } from '../test/webServices';
  */
 
 withTestDatabase();
-withTestPlayer();
 
 let web: WebServices;
+let browser: Browser;
 let services: Services;
 
 beforeAll(async () => {
   web = await startWebServices();
-  services = web.services;
 });
+
+// Every test opens a new browser, signed out; the database is emptied before each one.
+beforeEach(() => {
+  browser = web.browser();
+  services = browser.services;
+});
+
+afterEach(() => vi.useRealTimers());
+
+/** Signs up through the web, as the player would, and answers the new player's id. */
+async function testPlayer() {
+  return (await browser.signUp()).objectId;
+}
 
 afterAll(async () => {
   await web.close();
@@ -48,7 +64,7 @@ describe('the web services against the API: reading', () => {
 
     expect(await services.users.getCurrentUser()).toEqual({
       id: userId.toString(),
-      email: 'default@example.com',
+      email: expect.stringMatching(/@example\.com$/),
       displayName: 'Alex',
       preferences: {},
       createdAt: expect.any(String),
@@ -180,10 +196,146 @@ describe('the web services against the API: bookmarks and language', () => {
   });
 
   it('saves the language, and refuses one that does not exist', async () => {
+    await testPlayer();
     expect((await services.users.updatePreferences({ locale: 'en' })).preferences).toEqual({
       locale: 'en',
     });
     expect((await services.users.getCurrentUser()).preferences).toEqual({ locale: 'en' });
     await expectCode(services.users.updatePreferences({ locale: 'fr' as Locale }), 'invalid');
+  });
+});
+
+describe('the web services against the API: accounts and sessions (CA 23)', () => {
+  it('signs up, and the account is the player of every request, with its email', async () => {
+    const user = await services.auth.register({
+      email: ' Robin@Example.com ',
+      password: CONTRACT_PASSWORD,
+      displayName: 'Robin',
+    });
+    expect(user).toMatchObject({ email: 'robin@example.com', displayName: 'Robin' });
+    expect(await services.users.getCurrentUser()).toEqual(user);
+    expect(await services.games.listGames()).toEqual([]);
+  });
+
+  it('refuses a second account with the same email', async () => {
+    await browser.signUp('robin@example.com');
+    const other = web.browser();
+    await expectCode(
+      other.services.auth.register({
+        email: 'ROBIN@example.com',
+        password: CONTRACT_PASSWORD,
+        displayName: 'Robin',
+      }),
+      'email_taken',
+    );
+  });
+
+  it('signs in with the right password only', async () => {
+    const user = await browser.signUp('robin@example.com');
+    const other = web.browser().services;
+    await expectCode(
+      other.auth.login({ email: 'robin@example.com', password: 'Wrong-pass-1' }),
+      'invalid_credentials',
+    );
+    expect(
+      await other.auth.login({ email: 'robin@example.com', password: CONTRACT_PASSWORD }),
+    ).toMatchObject({ id: user.id });
+    expect((await other.users.getCurrentUser()).id).toBe(user.id);
+  });
+
+  it('restores the session with the cookie the browser kept, and not without it', async () => {
+    const user = await browser.signUp();
+    // The same browser, after a reload: the access token is gone, the cookie is not.
+    const reloaded = web.browser(browser.cookies).services;
+    expect(await reloaded.auth.restoreSession()).toMatchObject({ id: user.id });
+    expect((await reloaded.users.getCurrentUser()).id).toBe(user.id);
+
+    expect(await web.browser().services.auth.restoreSession()).toBeUndefined();
+  });
+
+  it('renews an expired access token on its own (CA 16)', async () => {
+    const user = await browser.signUp();
+    const before = browser.cookies.refreshToken;
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 16 * 60 * 1000 });
+    expect((await services.users.getCurrentUser()).id).toBe(user.id);
+    expect(browser.cookies.refreshToken).toBeDefined();
+    expect(browser.cookies.refreshToken).not.toBe(before);
+  });
+
+  it('signs out: the session cannot be restored nor used', async () => {
+    await browser.signUp();
+    await services.auth.logout();
+    expect(browser.cookies.refreshToken).toBeUndefined();
+    expect(await web.browser(browser.cookies).services.auth.restoreSession()).toBeUndefined();
+    await expectCode(services.games.listGames(), 'unauthorized');
+  });
+
+  it('signs out everywhere: other browsers of the player lose their session', async () => {
+    const user = await browser.signUp('robin@example.com');
+    const elsewhere = web.browser();
+    await elsewhere.services.auth.login({ email: user.email, password: CONTRACT_PASSWORD });
+    await services.auth.logoutAll();
+    await expectCode(elsewhere.services.games.listGames(), 'unauthorized');
+    await expectCode(services.games.listGames(), 'unauthorized');
+  });
+
+  it('changes the password: this browser stays in, the others are out, and the new one works', async () => {
+    const user = await browser.signUp('robin@example.com');
+    const elsewhere = web.browser();
+    await elsewhere.services.auth.login({ email: user.email, password: CONTRACT_PASSWORD });
+    await expectCode(
+      services.auth.changePassword({
+        currentPassword: 'Wrong-pass-1',
+        newPassword: 'New-pass-2026',
+      }),
+      'invalid_credentials',
+    );
+
+    await services.auth.changePassword({
+      currentPassword: CONTRACT_PASSWORD,
+      newPassword: 'New-pass-2026',
+    });
+    expect((await services.users.getCurrentUser()).id).toBe(user.id);
+    await expectCode(elsewhere.services.games.listGames(), 'unauthorized');
+
+    const fresh = web.browser().services;
+    await expectCode(
+      fresh.auth.login({ email: user.email, password: CONTRACT_PASSWORD }),
+      'invalid_credentials',
+    );
+    expect(await fresh.auth.login({ email: user.email, password: 'New-pass-2026' })).toMatchObject({
+      id: user.id,
+    });
+  });
+
+  it('two players never see nor touch each other’s data (CA 11)', async () => {
+    const robin = await browser.signUp('robin@example.com');
+    const game = await insertGame(robin.objectId, { title: 'Hades' });
+    const entry = await insertEntry(robin.objectId, game._id);
+    await insertBookmark(robin.objectId, entry._id);
+    const gameId = game._id.toString();
+    const entryId = entry._id.toString();
+
+    const alex = web.browser();
+    await alex.signUp('alex@example.com');
+    const them = alex.services;
+    expect(await them.games.listGames()).toEqual([]);
+    expect(await them.journal.listEntries()).toEqual([]);
+    expect(await them.bookmarks.listBookmarks()).toEqual([]);
+    expect(await them.games.getGame(gameId)).toBeUndefined();
+    await expectCode(them.games.deleteGame(gameId), 'not_found');
+    await expectCode(them.journal.updateEntry(entryId, { status: 'completed' }), 'not_found');
+    await expectCode(them.journal.deleteEntry(entryId), 'not_found');
+    await expectCode(them.bookmarks.removeBookmark(entryId), 'not_found');
+    // The same title is theirs to have too.
+    expect((await them.games.createGame('Hades')).id).not.toBe(gameId);
+
+    expect((await services.games.listGames()).map((g) => g.id)).toEqual([gameId]);
+    expect(await services.bookmarks.listBookmarks()).toHaveLength(1);
+  });
+
+  it('without signing in, nothing is answered', async () => {
+    await expectCode(services.games.listGames(), 'unauthorized');
+    await expectCode(services.users.getCurrentUser(), 'unauthorized');
   });
 });

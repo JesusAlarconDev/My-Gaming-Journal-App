@@ -71,8 +71,8 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
 
 ## Bloque H — Test de contrato (RF-26, plan §3.8)
 
-- [ ] H1. `test/webServices.ts`: `fetch` con tarro de cookies (`gj_refresh`, `Max-Age=0`, `Path`) y `signUp()`; `startWebServices` con el `jwtSecret` de los tests. _Verif.: los flujos existentes del contrato pasan tras `signUp()`._
-- [ ] H2. Flujos nuevos: registro y `users/me` con email, `email_taken`, login e `invalid_credentials`, `restoreSession` con y sin cookie, renovación tras un access token caducado, `logout` → `restoreSession` es `undefined`, `changePassword` y login con la nueva, y aislamiento entre dos usuarios. _Verif.: `npm test -w @game-journal/api -- src/contract` en verde (CA 23)._
+- [x] H1. `test/webServices.ts`: `fetch` con tarro de cookies (`gj_refresh`, `Max-Age=0`, `Path`) y `signUp()`; `startWebServices` con el `jwtSecret` de los tests. _Verif.: los flujos existentes del contrato pasan tras `signUp()`._ Nota: cada test abre un `browser()` nuevo (servicios de la web con su propio `CookieJar`), y `browser(cookies)` simula recargar la página con la misma cookie.
+- [x] H2. Flujos nuevos: registro y `users/me` con email, `email_taken`, login e `invalid_credentials`, `restoreSession` con y sin cookie, renovación tras un access token caducado, `logout` → `restoreSession` es `undefined`, `changePassword` y login con la nueva, y aislamiento entre dos usuarios. _Verif.: `npm test -w @game-journal/api -- src/contract` en verde (CA 23)._ Corrección de paso: al ejecutarlo apareció el aviso `ERR_ERL_KEY_GEN_IPV6` de `express-rate-limit` (su validador exige llamar a `ipKeyGenerator` dentro de cada `keyGenerator` que usa `req.ip`); los límites por IP usan ahora la clave por defecto de la librería y el de login la llama directamente. Resultado: API 250 tests en verde, sin avisos.
 
 ## Bloque I — Documentación y verificación
 
