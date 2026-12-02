@@ -1,6 +1,6 @@
 # 011 — Authentication · Tasks
 
-- **Estado:** Aprobadas
+- **Estado:** Implementadas
 
 Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin aprobación de spec y plan.
 
@@ -88,10 +88,10 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
   8. Con la API parada, el login muestra "No se puede conectar con el servidor…".
 
   _Verif.: manual (usuario)._
-- [ ] I3. **Accesibilidad (usuario):** login, registro y cambio de contraseña con teclado y con un lector de pantalla; un gestor de contraseñas rellena y guarda las credenciales. _Verif.: tests de F6–F10 y G3 + manual (usuario) (CA 20)._
+- [x] I3. **Accesibilidad (usuario):** login, registro y cambio de contraseña con teclado y con un lector de pantalla; un gestor de contraseñas rellena y guarda las credenciales. _Verif.: tests de F6–F10 y G3 + manual (usuario) (CA 20)._ Confirmado por el usuario (2026-12-01).
 - [x] I4. **Responsive (usuario):** las pantallas de login y registro y la sección "Cuenta" del Perfil se ven bien a 360 px y en escritorio, sin scroll horizontal. _Verif.: revisión visual (usuario)._
-- [ ] I5. Recorrer los 25 criterios de aceptación y anotar con qué tarea o test se cumple cada uno. _Verif.: tabla en el informe de verificación._
-- [ ] I6. Documentos: `architecture.md` §5 (dependencias de la 011); `prd.md` §7 (011 implementada); CLAUDE.md (sin usuario por defecto, `JWT_SECRET`, cuenta de demostración, `signedInUser`/`as`, el mock con sesión iniciada y `expireSession()`, rutas públicas y `RequireSession`, `AuthService`); estado `Implementada` / `Implementado` / `Implementadas` de spec, plan y tareas. _Verif.: revisión._ Hecho en implement: `architecture.md` §5 y CLAUDE.md (API, web y tests). Pendiente para `/sdd-verify`: `prd.md` §7 y los estados de spec, plan y tareas.
+- [x] I5. Recorrer los 25 criterios de aceptación y anotar con qué tarea o test se cumple cada uno. _Verif.: tabla en el informe de verificación._ Hecho: tabla de los 29 criterios (25 + 4 de la §11) en el informe de verificación (2026-12-01), todos cumplidos.
+- [x] I6. Documentos: `architecture.md` §5 (dependencias de la 011); `prd.md` §7 (011 implementada); CLAUDE.md (sin usuario por defecto, `JWT_SECRET`, cuenta de demostración, `signedInUser`/`as`, el mock con sesión iniciada y `expireSession()`, rutas públicas y `RequireSession`, `AuthService`); estado `Implementada` / `Implementado` / `Implementadas` de spec, plan y tareas. _Verif.: revisión._ Hecho en implement: `architecture.md` §5 y CLAUDE.md (API, web y tests). Pendiente para `/sdd-verify`: `prd.md` §7 y los estados de spec, plan y tareas. Completado en la verificación (2026-12-01): `prd.md` §7, README, CLAUDE.md y estados.
 
 ## Bloque J — Cambios tras la revisión (spec §11, plan §9)
 

@@ -4,7 +4,7 @@ Este archivo ofrece orientación a Claude Code (claude.ai/code) cuando trabaja c
 
 ## Proyecto
 
-Game Journal: un diario personal de videojuegos con estética "cozy scrapbook". Es un monorepo con npm workspaces (`apps/web`, `apps/api`, `packages/contracts`). La web lee y escribe a través de la **API** (`apps/api`, Express 5 + MongoDB, ADR-003; creada en la 009 y conectada en la 010). El servicio **mock** (ADR-001, cerrado) queda **solo para los tests**. La autenticación (011, JWT + refresh token en cookie, ADR-004) está implementada a falta de su verificación; el proveedor externo de juegos (012) y la subida de capturas (013) no se han construido todavía (ver la tabla de fases en `specs/product/prd.md` §7).
+Game Journal: un diario personal de videojuegos con estética "cozy scrapbook". Es un monorepo con npm workspaces (`apps/web`, `apps/api`, `packages/contracts`). La web lee y escribe a través de la **API** (`apps/api`, Express 5 + MongoDB, ADR-003; creada en la 009 y conectada en la 010). El servicio **mock** (ADR-001, cerrado) queda **solo para los tests**. La autenticación (011, JWT + refresh token en cookie, ADR-004) está implementada; el proveedor externo de juegos (012) y la subida de capturas (013) no se han construido todavía (ver la tabla de fases en `specs/product/prd.md` §7).
 
 ## Flujo de trabajo (Spec Driven Development)
 
@@ -19,7 +19,7 @@ Game Journal: un diario personal de videojuegos con estética "cozy scrapbook". 
 
   Si se edita de fondo un documento `Aprobado`, vuelve a `Borrador` y hay que reaprobarlo (y revisar los documentos que dependen de él).
 
-- Las features 001 (`001-app-shell`), 002 (`002-journal-book`), 003 (`003-create-edit-entries`), 004 (`004-collection-navigation`), 005 (`005-delete-entries-games`), 006 (`006-game-details`), 007 (`007-journal-index-bookmarks`), 008 (`008-language-selector`), 009 (`009-backend-foundation`, la API) y 010 (`010-connect-web-api`, la web sobre la API) están implementadas. La 011 (`011-authentication`) está implementada y pendiente de `/sdd-verify` (y de la checklist manual del usuario). La siguiente es la 012 (proveedor externo de juegos, ver `prd.md` §7); necesita una spec nueva y la aprobación del usuario antes de empezar.
+- Las features 001 (`001-app-shell`), 002 (`002-journal-book`), 003 (`003-create-edit-entries`), 004 (`004-collection-navigation`), 005 (`005-delete-entries-games`), 006 (`006-game-details`), 007 (`007-journal-index-bookmarks`), 008 (`008-language-selector`), 009 (`009-backend-foundation`, la API) y 010 (`010-connect-web-api`, la web sobre la API) y 011 (`011-authentication`, cuentas y sesiones) están implementadas. La siguiente es la 012 (proveedor externo de juegos, ver `prd.md` §7); necesita una spec nueva y la aprobación del usuario antes de empezar.
 - Una tarea se marca `[x]` en `tasks.md` solo después de verificarla. Las comprobaciones visuales (aspecto, responsive) las verifica el usuario, no Claude.
 - Se habla con el usuario en español; el código, los identificadores y los mensajes de commit van en inglés.
 - No ejecutar nunca `git commit` por iniciativa propia. El usuario quiere ver el mensaje exacto del commit antes de que se ejecute, y ha pedido que no se añada la línea `Co-Authored-By`.

@@ -6,7 +6,7 @@ Game Journal es un diario personal de videojuegos con estética _cozy scrapbook_
 
 ## Estado
 
-Fase 3 — Backend Integration. El frontend (features 001 a 008: el diario como libro, la Colección, la ficha de cada juego, el índice con marcapáginas y el selector de idioma) guarda sus datos en **MongoDB a través de la API** (`apps/api`, Express + MongoDB, feature [`009-backend-foundation`](specs/features/009-backend-foundation/spec.md), ver [ADR-003](specs/decisions/ADR-003-backend-architecture.md)). La feature [`010-connect-web-api`](specs/features/010-connect-web-api/spec.md) conectó la web con la API. La feature [`011-authentication`](specs/features/011-authentication/spec.md) añade cuentas con email y contraseña (ver [ADR-004](specs/decisions/ADR-004-authentication.md)); está en desarrollo.
+Fase 3 — Backend Integration. El frontend (features 001 a 008: el diario como libro, la Colección, la ficha de cada juego, el índice con marcapáginas y el selector de idioma) guarda sus datos en **MongoDB a través de la API** (`apps/api`, Express + MongoDB, feature [`009-backend-foundation`](specs/features/009-backend-foundation/spec.md), ver [ADR-003](specs/decisions/ADR-003-backend-architecture.md)). La feature [`010-connect-web-api`](specs/features/010-connect-web-api/spec.md) conectó la web con la API. La feature [`011-authentication`](specs/features/011-authentication/spec.md) añadió cuentas con email y contraseña (ver [ADR-004](specs/decisions/ADR-004-authentication.md)): cada jugador ve solo sus datos.
 
 ## Requisitos
 

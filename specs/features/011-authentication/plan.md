@@ -1,6 +1,6 @@
 # 011 — Authentication · Plan
 
-- **Estado:** Aprobado
+- **Estado:** Implementado
 
 ## 1. Enfoque
 
