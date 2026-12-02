@@ -18,8 +18,8 @@
 | Navegación móvil | Barra inferior |
 | Estados de juego | Playing, Completed, Backlog, Abandoned, On Hold |
 | Tipografías y portadas placeholder | Fraunces, DM Sans y Caveat (vía `@fontsource`) y portadas locales en SVG |
-| Proveedor de datos de videojuegos | Se evaluará e integrará en una feature propia, posterior a 001 |
-| Relación Collection ↔ Journal | Navegación cerrada en la 004: desde la Colección se escribe la entrada de un juego sin entrada o se abre la que ya tiene. El **contenido** de la Colección (todo el catálogo, con o sin entrada) sigue siendo provisional hasta el proveedor externo de juegos |
+| Proveedor de datos de videojuegos | IGDB, consultado solo desde la API (feature 012, ADR-005) |
+| Relación Collection ↔ Journal | Navegación cerrada en la 004: desde la Colección se escribe la entrada de un juego sin entrada o se abre la que ya tiene. Desde la 012, la Colección son los juegos que el jugador añade (del catálogo o por título), tengan o no entrada; escribir en el diario sobre un juego del catálogo lo añade solo |
 
 ## 1. Visión del producto
 
@@ -84,7 +84,7 @@ Una entrada se puede eliminar y deshacer (005). Las capturas se muestran, pero t
 
 ### 5.2. Game Collection
 
-Colección de videojuegos del usuario: los juegos del catálogo y los que crea el propio usuario, tengan o no entrada en el diario. Que incluya juegos sin entrada es una decisión provisional que se replanteará con el proveedor externo de juegos.
+Colección de videojuegos del usuario: los que añade desde el catálogo (IGDB, feature 012) y los que crea escribiendo su título, tengan o no entrada en el diario. Una cuenta nueva empieza vacía y la Colección invita a buscar. La Colección tiene un buscador del catálogo, con la ficha de cada juego y "Añadir a mi colección".
 
 Cada juego muestra el estado de su entrada:
 
@@ -101,7 +101,8 @@ La Colección permite:
 - Buscar por título, filtrar por estado y por género, y ordenar por título, valoración o más recientes. La búsqueda, los filtros y el orden quedan en la dirección, así que al volver se encuentra la misma vista.
 - Escribir la entrada de un juego que aún no la tiene, o abrir en el diario la que ya tiene.
 - Abrir la ficha del juego (5.3).
-- Eliminar un juego, junto con su entrada si la tiene, con confirmación y la opción de deshacerlo durante unos segundos.
+- Quitar un juego de la colección, junto con su entrada si la tiene, con confirmación y la opción de deshacerlo durante unos segundos (el juego sigue en el catálogo).
+- Buscar en el catálogo y añadir juegos (012). Solo juegos principales, con remakes y remasterizaciones.
 
 ### 5.3. Game Details
 
@@ -115,9 +116,9 @@ Información general de cada videojuego:
 - Fecha de lanzamiento.
 - Desarrollador.
 
-Los datos podrán obtenerse de un proveedor externo de información de videojuegos. La elección e integración del proveedor se tratará en una feature dedicada; hasta entonces se usan los datos de ejemplo del mock, que en desarrollo carga en la base la semilla de la API.
+La feature 006 creó la ficha del juego (`/collection/:gameId`). Desde ella se va a la entrada del juego en el diario (o se escribe) y se puede quitar el juego. Se abre desde la Colección y desde el título de una entrada en el diario.
 
-La feature 006 creó la ficha del juego (`/collection/:gameId`) con estos datos mock. Muestra el año de lanzamiento, no la fecha completa, y "No especificado" en lo que falte. Desde ella se va a la entrada del juego en el diario (o se escribe) y se puede eliminar el juego. Se abre desde la Colección y desde el título de una entrada en el diario.
+La feature 012 toma los datos de **IGDB** (ADR-005). La ficha muestra, cuando el catálogo los tiene: fecha completa, descripción e historia (en inglés), géneros, temas y modos (traducidos), plataformas, desarrolladoras y editoras, franquicia, notas, clasificación por edades, tiempo para terminarlo, capturas, tráileres, enlaces a tiendas, DLC y juegos similares. Un juego que todavía no está en la colección tiene su ficha en `/collection/catalog/:igdbId`. La atribución a IGDB está en el pie de la app.
 
 ### 5.4. My Taste
 
@@ -198,7 +199,7 @@ Incluido (Fase 3):
 
 - Persistencia en MongoDB a través de la API (hecho: 009 y 010).
 - Autenticación (hecho: 011; cuentas con email y contraseña, JWT y refresh token en cookie, ADR-004).
-- Integración con un proveedor externo de videojuegos.
+- Integración con un proveedor externo de videojuegos (012, en curso: IGDB, ADR-005; la cuenta de demostración empieza sin juegos).
 - Subida y almacenamiento de capturas e imágenes de cada entrada (objetivo 3).
 
 No incluido inicialmente:
@@ -219,7 +220,7 @@ El MVP se entrega por fases. Cada feature tiene su spec en `specs/features/NNN-n
 | 0 — Foundation | Documentación de base: PRD, constitución, arquitectura, modelo de datos y ADR | — | Completada |
 | 1 — Frontend Foundation | Monorepo, Design System, navegación y vistas con datos mock | 001 App Shell & Design System | Completada |
 | 2 — Core Journal Experience | Diario y Colección completos con datos mock y persistencia local (ADR-002) | 002 Journal Book, 003 Create/Edit Entries, 004 Collection Navigation, 005 Delete Entries/Games, 006 Game Details, 007 Journal Index & Bookmarks, 008 Language Selector | Completada |
-| 3 — Backend Integration | API Express, persistencia en MongoDB, autenticación, proveedor de juegos y capturas | 009 base del backend (`apps/api` con MongoDB, con un usuario fijo; ADR-003), 010 conectar el frontend a la API, 011 autenticación, 012 proveedor externo de juegos, 013 subida de capturas | En curso (009, 010 y 011 implementadas) |
+| 3 — Backend Integration | API Express, persistencia en MongoDB, autenticación, proveedor de juegos y capturas | 009 base del backend (`apps/api` con MongoDB, con un usuario fijo; ADR-003), 010 conectar el frontend a la API, 011 autenticación, 012 proveedor externo de juegos, 013 subida de capturas | En curso (009, 010 y 011 implementadas; 012 en implementación) |
 | 4 — Personalized Discovery | My Taste y recomendaciones | Por definir | Después del MVP |
 
 Condiciones para pasar de fase:

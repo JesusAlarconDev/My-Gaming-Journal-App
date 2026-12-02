@@ -25,19 +25,49 @@ Restricción: **una única `JournalEntry` por par (`userId`, `gameId`)**, editab
 
 ## Game
 
+Es un juego **de la colección de un jugador** (feature 012, ADR-005). Esto es lo que necesitan las listas (Colección, Diario); la ficha añade `details`.
+
 | Campo | Tipo | Notas |
 |---|---|---|
 | id | string | Identificador interno |
 | title | string | |
-| coverUrl? | string | Placeholder local en mock |
-| platforms | string[] | |
-| genres | string[] | |
-| releaseYear? | number | Solo el año; la fecha completa llegará con el proveedor |
-| developer? | string | Añadido en la feature 006 (ficha del juego) |
-| description? | string | Añadido en la feature 006. Texto en el idioma de los datos, sin traducir |
-| externalId? / source? | string | Reservado para proveedor externo (feature 012) |
+| source | `GameSource` | `igdb` (añadido del catálogo) o `custom` (creado escribiendo su título). No se guarda: es `igdb` si hay `igdbId` |
+| igdbId? | number | Id del juego en IGDB |
+| coverUrl? | string | Imagen de IGDB (`https://images.igdb.com/…`); placeholder local en el mock |
+| platforms | string[] | Nombres propios; no se traducen |
+| genres | `GameTag[]` | `GameTag = { slug?, name }`. `slug` solo en juegos de IGDB: se traduce en la web; sin traducción, `name` |
+| releaseYear? | number | Para las tarjetas y el orden |
 
-Los campos exactos de `Game` se refinarán al elegir proveedor.
+### GameWithDetails
+
+`Game & { details: GameDetails }`: lo que devuelve `GET /games/:id`.
+
+| Campo de `GameDetails` | Tipo | Notas |
+|---|---|---|
+| releaseDate? | `{ date, precision }` | `date` en `YYYY-MM-DD`; `precision`: `day`, `month`, `quarter` o `year`. Sin fecha = "Por anunciar" |
+| summary? / storyline? | string | En inglés (idioma del catálogo); se muestran tal cual |
+| themes / gameModes | `GameTag[]` | Temas y modos de juego |
+| developers / publishers | string[] | |
+| franchise? | string | Serie o franquicia |
+| ratings | `{ critics?, players? }` | Cada una `{ score, count }` |
+| ageRatings | `{ organization, rating }[]` | PEGI, ESRB… |
+| timeToBeat? | `{ hastily?, normally?, completely? }` | En segundos |
+| screenshots | string[] | URLs de IGDB, hasta 6 |
+| videos | `{ name, youtubeId }[]` | Tráileres, como enlaces |
+| stores | `{ store, url }[]` | Web oficial y tiendas (`https:`) |
+| dlcs / expansions / similarGames | `CatalogRef[]` | `{ igdbId, title, coverUrl? }` |
+
+Un juego **propio** tiene `platforms`, `genres` y las listas de `details` vacías (salvo lo que traiga de antes de la 012).
+
+### Catálogo frente a colección (feature 012)
+
+- El **catálogo** es el de IGDB: se busca y se consulta, no se guarda. Sus formas son `CatalogSearchHit` (resultado de búsqueda) y `CatalogGame` (ficha), las dos con `collectionGameId?` si el jugador ya lo tiene.
+- La **colección** son los juegos del jugador. Al añadir uno del catálogo se guarda una **copia** de sus datos (`details`, con la fecha de la copia, interna de la API), que se actualiza al abrir su ficha si tiene más de 7 días.
+- Tener un juego en la colección y tener su entrada en el diario son cosas distintas: añadirlo desde la Colección no crea entrada; elegir un juego del catálogo al escribir una entrada lo añade y crea la entrada en la misma operación.
+- Solo se pueden añadir juegos principales (con remakes, remasterizaciones y juegos ampliados); DLC y expansiones son información de la ficha.
+- **Unicidad en la colección:** los juegos de IGDB, por `igdbId` (dos juegos distintos pueden compartir título); los propios, por título entre los propios. Un juego propio puede llamarse igual que uno de IGDB.
+- "Eliminar un juego" es **quitarlo de mi colección** (junto con su entrada y su marcapáginas, con deshacer). El juego sigue en el catálogo.
+- Los juegos guardados antes de la 012 se leen tal cual como propios, sin migración: sus géneros en texto son `{ name }` y su `developer`/`description` pasan a `details`.
 
 Cambios de la feature 009 (API con MongoDB; ADR-003): cada `Game` pertenece a un usuario. La base de datos guarda su `userId`, pero el tipo `Game` de `contracts` no cambia: el frontend no lo ve. Los campos de persistencia (`normalizedTitle`, `deletedAt` y la marca de "eliminado con su juego") son internos de la API y no aparecen en las respuestas. Los juegos y entradas eliminados se guardan con `deletedAt` y se borran definitivamente a los 7 días. Los marcapáginas se borran del todo.
 
@@ -67,7 +97,7 @@ Cambio de la feature 002: `likedAspects`/`dislikedAspects` (listas de cadenas) s
 
 Cambios de la feature 003 (sin campos nuevos): las entradas se crean y editan desde el libro. `loggedAt` es el momento del guardado y no cambia al editar. `startedAt` y `completedAt` son días (medianoche UTC) que no pueden ser futuros; `playtimeMinutes` se guarda como minutos totales. Un juego creado por el usuario es un `Game` con `platforms` y `genres` vacíos y sin `coverUrl`. El servicio hace cumplir la unicidad (`userId`, `gameId`). En la fase de frontend se guardan en `localStorage` (ADR-002).
 
-Cambios de la feature 005 (sin campos nuevos): se pueden **eliminar** entradas y juegos, y deshacerlo durante unos segundos. Eliminar una entrada **no** toca su juego, que vuelve a ser un juego "sin entrada". Eliminar un juego, de ejemplo o propio, **elimina también su entrada** como una sola operación (una entrada no sobrevive a su juego). Deshacer devuelve lo eliminado tal cual, con el mismo `id` y la misma `loggedAt`; el servicio lo rechaza si ya hay otra entrada para el juego (`duplicate_entry`) o si ya existe un juego con el mismo título (`duplicate_game`). En el mock, la instantánea guardada gana un campo opcional `removedGameIds` (los juegos de ejemplo eliminados) y lo eliminado que aún se puede deshacer vive solo en memoria (ADR-002). Con el proveedor externo de juegos, "eliminar un juego" pasará a significar "quitarlo de mi colección".
+Cambios de la feature 005 (sin campos nuevos): se pueden **eliminar** entradas y juegos, y deshacerlo durante unos segundos. Eliminar una entrada **no** toca su juego, que vuelve a ser un juego "sin entrada". Eliminar un juego, de ejemplo o propio, **elimina también su entrada** como una sola operación (una entrada no sobrevive a su juego). Deshacer devuelve lo eliminado tal cual, con el mismo `id` y la misma `loggedAt`; el servicio lo rechaza si ya hay otra entrada para el juego (`duplicate_entry`) o si ya existe un juego con el mismo título (`duplicate_game`). En el mock, la instantánea guardada gana un campo opcional `removedGameIds` (los juegos de ejemplo eliminados) y lo eliminado que aún se puede deshacer vive solo en memoria (ADR-002). Desde la 012, "eliminar un juego" es "quitarlo de mi colección".
 
 ## JournalEntryInput
 
@@ -86,6 +116,8 @@ Lo que el usuario escribe al crear o editar una entrada; el servicio añade `id`
 El servicio valida estas reglas y rechaza con un error identificable un valor que las incumpla o una segunda entrada para el mismo juego. Desde la feature 009, estas reglas son esquemas de Zod en `contracts`, junto con `normalizeTitle`, `TITLE_MAX` (120) y `TEXT_MAX` (2000). La API aplica además dos reglas que antes solo comprobaba el formulario: `review`, `likedText` y `dislikedText` tienen como mucho 2000 caracteres, y `startedAt`/`completedAt` no pueden ser días futuros (con un día de margen por las zonas horarias).
 
 Cambio de la feature 008: `User` gana `preferences` con el idioma de la interfaz (`locale?`). Se lee y se guarda a través de `UserService`; restaurar los datos de ejemplo la conserva.
+
+Desde la 012, al escribir una entrada con un juego del catálogo que no está en la colección, la web envía `igdbId` en lugar de `gameId` (`POST /entries/from-catalog`): la API añade el juego y crea la entrada en una sola operación.
 
 ## Bookmark (feature 007)
 
@@ -123,11 +155,7 @@ Nueva entidad interna de la API, **`Session`** (no está en `contracts`):
 
 Preferencias calculadas del usuario (géneros, aspectos valorados, etc.) derivadas de sus entradas. Se define en la fase 4.
 
-## Pendiente de confirmar
+## Decidido en la 012
 
-- Qué significa "My Collection" respecto al Journal (¿juegos con entrada? ¿incluye juegos sin jugar?). La 004 cerró la **navegación** entre ambos (desde una tarjeta se escribe o se abre la entrada) sin cambiar el modelo, pero el contenido de la Colección (todo el catálogo, con o sin entrada) sigue siendo provisional hasta elegir el proveedor externo de juegos.
-  - **Situación desde la 011:** los juegos son de cada jugador (no hay catálogo común). Una cuenta nueva empieza **vacía**: la única forma de crear un juego es escribir una entrada en el Diario y elegir "Añadir «título» como juego nuevo"; la cuenta de demostración tiene juegos porque los carga la semilla. La Colección no tiene "añadir juego".
-  - **Propuesta del agente para la 012** (revisión del usuario, 2026-12-01; se decide en esa spec): el **catálogo** viene del proveedor y es común a todos (se busca, no se posee); **mi colección** son los juegos que el jugador añade, buscando en el catálogo ("Añadir a mi colección", que crea su entrada con un estado, p. ej. "Pendiente") o escribiendo una entrada desde el Diario (que lo añade solo); cada juego de la colección tiene su entrada, y lo que hoy es "juego sin entrada" pasa a ser una entrada con estado y sin texto; los juegos que no estén en el catálogo se siguen creando por título. Así una cuenta nueva no está vacía de sentido: la Colección invita a buscar en el catálogo.
-- **Idioma de los datos de los juegos** (pendiente de implementar; surge en la 008). La interfaz está en español e inglés, pero los datos de los juegos no se traducen: los géneros, las descripciones y las reseñas de ejemplo se ven en español con la interfaz en inglés. Se decide e implementa en la feature del proveedor externo de juegos, porque cambia `Game`. Propuesta:
-  - **Géneros y plataformas** (lista cerrada): guardar un identificador estable (`genres: ['rpg', 'simulation']`) en lugar del nombre, y traducirlo en la interfaz con `t('genre.<id>')` en `es.ts` y `en.ts`, como los estados. Un identificador sin traducción se muestra con el nombre que trae el proveedor. Hay que migrar los datos mock y los juegos guardados en `localStorage`, y el filtro de género de la Colección pasa a trabajar con identificadores.
-  - **Descripción y demás texto libre**: viene en el idioma del proveedor. Si el proveedor acepta un idioma (p. ej. la tienda de Steam), se pide en el idioma activo; si no (IGDB y RAWG dan casi siempre solo inglés), se muestra tal cual. La traducción automática queda fuera, como feature aparte si se quiere.
+- **Qué es "My Collection":** los juegos que el jugador añade (del catálogo o por título), tengan o no entrada (ver "Catálogo frente a colección"). Una cuenta nueva empieza vacía e invita a buscar.
+- **Idioma de los datos de los juegos:** géneros, temas y modos de los juegos de IGDB se guardan con su `slug` y se traducen en la web; plataformas, compañías y franquicias no se traducen; la descripción se muestra en inglés. La traducción automática y las descripciones en español (p. ej. desde la tienda de Steam) quedan para otra feature.

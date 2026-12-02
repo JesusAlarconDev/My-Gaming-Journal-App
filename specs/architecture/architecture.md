@@ -54,6 +54,8 @@ game-journal/
 
 11. **Autenticación (feature 011, ADR-004)**: cuentas con email y contraseña (hash Argon2id). Access token JWT de 15 minutos, solo en memoria en la web y enviado en `Authorization: Bearer`; refresh token opaco en cookie `httpOnly`/`Secure`/`SameSite=Strict` con `Path=/api/v1/auth`, de 7 días, rotado en cada renovación y guardado con hash en una colección de sesiones. La API comprueba la sesión en cada petición autenticada, así que cerrar sesión o cambiar la contraseña invalidan los tokens al momento. Rutas públicas: `health` y `auth/register|login|refresh|logout`; en la web, `/login` y `/register`. Sin usuario por defecto: la semilla crea una cuenta de demostración.
 
+12. **Catálogo de juegos (feature 012, ADR-005)**: la API consulta **IGDB** a través de un puerto `GameCatalogProvider` (`services/catalog/`), con un adaptador (token de Twitch en memoria, cola de 4 peticiones por segundo y 8 abiertas, timeout) y un proveedor falso para los tests. `GET /api/v1/catalog/search` y `/catalog/:igdbId` consultan en vivo; `POST /games` con `{ igdbId }` y `POST /entries/from-catalog` añaden el juego guardando una copia de sus datos, que se actualiza al abrir su ficha si tiene más de 7 días. Un fallo del proveedor es `provider_unavailable` (503) y no afecta al resto de la API.
+
 ## 4. Flujo de datos
 
 ```
@@ -67,7 +69,7 @@ La Fase 3 se entrega en este orden (ver PRD §7), cada feature con su spec aprob
 1. **009 Base del backend:** `apps/api` (Express 5 + TypeScript + Mongoose), MongoDB (en desarrollo, local en Docker como replica set; Atlas como alternativa), validación con Zod en `contracts`, endpoints con su validación y semilla de desarrollo, con un usuario fijo. Su arquitectura está en ADR-003.
 2. **010 Conectar el frontend:** servicios HTTP en el frontend (el mock queda solo para los tests), proxy de Vite, sin `SandboxService` en la app y sin CORS en la API. La web y la API se arrancan con dos comandos (`npm run dev` y `npm run dev:api`). Cierra el ADR-001.
 3. **011 Autenticación:** registro, inicio y cierre de sesión con JWT y refresh token rotado (ADR-004), `userId` real y aislamiento de datos por usuario, cambiar contraseña, cerrar todas las sesiones, límite de intentos y cuenta de demostración en la semilla.
-4. **012 Proveedor externo de juegos:** a través de la API, para no exponer claves en el navegador. Aquí se refinan los campos de `Game` y el contenido de la Colección (ver `data-model.md`, "Pendiente de confirmar").
+4. **012 Catálogo de juegos:** IGDB a través de la API (ADR-005), sin claves en el navegador. Refina `Game`, convierte la Colección en lo que el jugador añade y permite elegir un juego del catálogo al escribir en el diario.
 5. **013 Subida de capturas:** subida y almacenamiento de las imágenes de cada entrada.
 
 ## 5. Dependencias iniciales (solo las necesarias para 001)
@@ -83,7 +85,7 @@ Dependencias de la API (feature 009, justificadas en su plan): `express` 5, `mon
 | 1 | Tipografías (editorial + moderna + manuscrita) | **Delegado al agente:** Fraunces (editorial), DM Sans (UI), Caveat (manuscrita, solo acentos), vía `@fontsource` (sin CDN) | Plan 001 |
 | 2 | Idioma de la UI | **Decidido:** español e inglés. Textos centralizados; el selector llega en la feature 008, en el perfil, con el idioma del navegador como valor inicial (inglés si no es `es` ni `en`) | — |
 | 3 | Imágenes mock (portadas) | **Delegado al agente:** placeholders locales (SVG/gradiente), sin hotlinking | Plan 001 |
-| 4 | Proveedor de datos de juegos | Evaluar IGDB, RAWG, etc., consumidos desde la API | Feature 012 |
+| 4 | Proveedor de datos de juegos | **Decidido (spec 012, ADR-005):** IGDB, consultado solo desde la API | — |
 | 5 | Librería de iconos | **Decidido:** `lucide-react` | — |
 | 6 | Validación en contracts | **Decidido (ADR-003):** Zod; esquemas compartidos por la API y el frontend, de los que se obtienen los tipos | — |
 | 7 | Caché de datos del servidor en el frontend | **Decidido (spec 010):** se mantiene `useAsync`; TanStack Query solo si aparece una necesidad real | — |
@@ -97,6 +99,6 @@ Dependencias de la API (feature 009, justificadas en su plan): `express` 5, `mon
 - **Estética vs. usabilidad/accesibilidad**: texturas, rotaciones y manuscrita pueden dañar contraste y legibilidad. Mitigación: tokens con contraste AA verificado, manuscrita solo en acentos.
 - **Derivar el modelo mock del modelo real**: mock con forma distinta a la futura API obliga a reescribir. Mitigación: mock tipado con `contracts`.
 - **Sobreingeniería de contracts/monorepo**: mantener `contracts` solo con tipos en fase 1.
-- **Dependencia de datos externos**: licencias/límites de APIs de videojuegos. Se difiere la decisión.
+- **Dependencia de datos externos** (IGDB): límites y condiciones de uso (no comercial, atribución). Mitigación (012): copia de los juegos de la colección, proveedor detrás de un puerto, cola de peticiones y límite por jugador; si el proyecto pasa a ser comercial, hay que pedir un acuerdo a IGDB.
 - **Rendimiento de efectos visuales** en móvil (sombras, texturas). Mitigación: texturas ligeras (CSS/SVG), probar en móvil.
 - **Autenticación tardía**: el modelo ya incluye `userId` en las entradas; el mock usará un usuario fijo.
