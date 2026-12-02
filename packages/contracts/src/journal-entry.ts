@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type {
+  catalogEntryInputSchema,
   categoryRatingsSchema,
   journalEntryInputSchema,
   journalEntrySchema,
@@ -24,3 +25,6 @@ export type JournalEntry = z.infer<typeof journalEntrySchema>;
 
 /** Fields the player writes. The service adds `id`, `userId`, `loggedAt` and `images`. */
 export type JournalEntryInput = z.infer<typeof journalEntryInputSchema>;
+
+/** The same, for a catalogue game given by its id instead of the player's game. */
+export type CatalogEntryInput = z.infer<typeof catalogEntryInputSchema>;

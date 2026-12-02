@@ -330,7 +330,7 @@ describe('Collection: undoing the removal of a game', () => {
 
     fireEvent.click(undo());
     await waitFor(() => expect(titles()).toContain('Mi juego raro'));
-    expect(await fast.games.getGame(own.id)).toEqual(own);
+    expect(await fast.games.getGame(own.id)).toMatchObject(own);
     expect(screen.getByText('«Mi juego raro» restaurado en tu colección')).toBeInTheDocument();
   });
 

@@ -1,9 +1,26 @@
-import { useLibrary } from './useLibrary';
+import { useCallback } from 'react';
+import type { GameWithDetails } from '@game-journal/contracts';
+import type { CollectionItem } from '@/lib/library';
+import { services } from '@/services';
+import { useAsync } from './useAsync';
+import { loadLibrary } from './useLibrary';
 
-/** The game with that id and its entry, from the library; `undefined` once loaded means there is none. */
+/** A game of the collection with its page, and its entry when it has one. */
+export type GameDetailItem = CollectionItem & { game: GameWithDetails };
+
+/**
+ * The game with that id, its page and its entry; once loaded, an `undefined` item means there is no
+ * such game. The page is asked apart from the list, which is when an old copy is brought up to date.
+ */
 export function useGameDetail(gameId: string | undefined) {
-  const library = useLibrary();
-  if (library.status !== 'success') return library;
-  const item = gameId ? library.data.collection.find(({ game }) => game.id === gameId) : undefined;
-  return { ...library, item };
+  const load = useCallback(async (): Promise<GameDetailItem | undefined> => {
+    const [library, game] = await Promise.all([
+      loadLibrary(),
+      gameId ? services.games.getGame(gameId) : undefined,
+    ]);
+    const item = library.collection.find((candidate) => candidate.game.id === gameId);
+    return item && game ? { ...item, game } : undefined;
+  }, [gameId]);
+  const state = useAsync(load);
+  return state.status === 'success' ? { ...state, item: state.data } : state;
 }

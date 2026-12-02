@@ -18,6 +18,8 @@ export interface RateLimitSettings {
   refresh: Limit;
   /** Password changes of one player. */
   password: Limit;
+  /** Catalogue requests of one player, so that nobody uses up the provider's allowance. */
+  catalog: Limit;
 }
 
 const MINUTE = 60_000;
@@ -28,6 +30,7 @@ export const DEFAULT_RATE_LIMITS: RateLimitSettings = {
   register: { windowMs: 60 * MINUTE, limit: 10 },
   refresh: { windowMs: 15 * MINUTE, limit: 120 },
   password: { windowMs: 15 * MINUTE, limit: 5 },
+  catalog: { windowMs: MINUTE, limit: 60 },
 };
 
 export interface RateLimits {
@@ -35,6 +38,7 @@ export interface RateLimits {
   register: RequestHandler;
   refresh: RequestHandler;
   password: RequestHandler;
+  catalog: RequestHandler;
 }
 
 /*
@@ -77,5 +81,6 @@ export function createRateLimits(settings: RateLimitSettings = DEFAULT_RATE_LIMI
     refresh: limiter(settings.refresh),
     // After `authenticate`: counted per player.
     password: limiter(settings.password, { keyGenerator: (req) => req.userId }),
+    catalog: limiter(settings.catalog, { keyGenerator: (req) => req.userId }),
   };
 }

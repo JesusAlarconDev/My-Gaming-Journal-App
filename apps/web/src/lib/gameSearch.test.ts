@@ -2,7 +2,13 @@ import type { Game, JournalEntry } from '@game-journal/contracts';
 import { searchGames } from './gameSearch';
 import type { CollectionItem } from './library';
 
-const game = (id: string, title: string): Game => ({ id, title, platforms: [], genres: [] });
+const game = (id: string, title: string): Game => ({
+  id,
+  title,
+  source: 'custom',
+  platforms: [],
+  genres: [],
+});
 const entry = (gameId: string): JournalEntry => ({
   id: `e-${gameId}`,
   userId: 'u1',

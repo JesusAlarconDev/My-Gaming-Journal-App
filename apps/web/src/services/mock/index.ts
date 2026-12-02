@@ -2,8 +2,12 @@ import {
   BOOKMARK_COLORS,
   BOOKMARK_LIMIT,
   BOOKMARK_STYLES,
+  CATALOG_QUERY_MAX,
+  CATALOG_QUERY_MIN,
   TITLE_MAX,
+  cleanCatalogQuery,
   cleanTitle,
+  emptyGameDetails,
   isLocale,
   isValidEmail,
   normalizeEmail,
@@ -11,6 +15,8 @@ import {
   passwordProblems,
   type Bookmark,
   type BookmarkLook,
+  type CatalogGame,
+  type CatalogSearchHit,
   type Game,
   type JournalEntry,
   type JournalEntryInput,
@@ -20,6 +26,7 @@ import {
 import { validateEntryInput } from '@/lib/entryInput';
 import { ServiceError } from '../errors';
 import type { Services } from '../types';
+import { MOCK_CATALOG } from './data/catalog';
 import { MOCK_PASSWORD, MOCK_USER } from './data/users';
 import { perform } from './delay';
 import { newId } from './ids';
@@ -58,6 +65,18 @@ function assertValid(input: JournalEntryInput): void {
   if (problems.length > 0) throw new ServiceError('invalid', problems.join('; '));
 }
 
+/** What a search says of a game: its page without the genres and details. */
+function toHit(game: CatalogGame): CatalogSearchHit {
+  const { igdbId, title, coverUrl, releaseYear, platforms } = game;
+  return {
+    igdbId,
+    title,
+    platforms,
+    ...(coverUrl ? { coverUrl } : {}),
+    ...(releaseYear ? { releaseYear } : {}),
+  };
+}
+
 /** Only the known preferences, so nothing else the caller sent ends up stored. */
 function validPreferences(changes: UserPreferences): UserPreferences {
   const valid: UserPreferences = {};
@@ -85,6 +104,8 @@ export type MockServices = Services & {
   resetSampleData(): Promise<void>;
   /** Ends the session as if it could not be renewed, and tells whoever listens. */
   expireSession(): void;
+  /** While true, the catalogue does not answer. `resetSampleData` brings it back. */
+  failCatalog(down: boolean): void;
 };
 
 export function createMockServices({
@@ -100,8 +121,54 @@ export function createMockServices({
   const expiredListeners = new Set<() => void>();
   const sessionUser = (): User | undefined => (signedIn === 'mock' ? currentUser() : signedIn);
 
+  let catalogDown = false;
+  const failCatalog = (down: boolean) => {
+    catalogDown = down;
+  };
+  const askCatalog = () => {
+    if (catalogDown) {
+      throw new ServiceError('provider_unavailable', 'The game catalogue is not answering');
+    }
+    return MOCK_CATALOG;
+  };
+  const owned = (igdbId: number): Game | undefined =>
+    store.games().find((game) => game.igdbId === igdbId);
+  const marked = <T extends { igdbId: number }>(game: T): T & { collectionGameId?: string } => {
+    const mine = owned(game.igdbId);
+    return mine ? { ...game, collectionGameId: mine.id } : game;
+  };
+  const ownGame = (title: string): Game | undefined =>
+    store
+      .games()
+      .find(
+        (game) => game.source === 'custom' && normalizeTitle(game.title) === normalizeTitle(title),
+      );
+
+  /** The catalogue game as it would be in the collection; nothing is stored yet. */
+  const fromCatalog = (igdbId: number) => {
+    const found = askCatalog().find((game) => game.igdbId === igdbId);
+    if (!found) throw new ServiceError('not_found', `The catalogue has no game ${igdbId}`);
+    const { details, ...summary } = found;
+    const game: Game = { ...summary, id: newId('game-igdb'), source: 'igdb' };
+    return { game, details };
+  };
+
+  const newEntry = (gameId: string, fields: WrittenFields): JournalEntry => ({
+    id: newId('entry'),
+    userId: MOCK_USER.id,
+    gameId,
+    ...writtenFields(fields),
+    loggedAt: new Date().toISOString(),
+    images: [],
+  });
+  const hasEntry = (gameId: string) =>
+    store.entries().some((entry) => entry.userId === MOCK_USER.id && entry.gameId === gameId);
+  const duplicateEntry = () =>
+    new ServiceError('duplicate_entry', 'There is already an entry for this game');
+
   const resetSampleData = async () => {
     store.reset();
+    catalogDown = false;
     signedIn = 'mock';
     password = MOCK_PASSWORD;
   };
@@ -111,18 +178,54 @@ export function createMockServices({
   };
 
   return {
+    catalog: {
+      search: (text) =>
+        perform(() => {
+          const clean = cleanCatalogQuery(text);
+          if (clean.length < CATALOG_QUERY_MIN || clean.length > CATALOG_QUERY_MAX) {
+            throw new ServiceError('invalid', 'The search is too short or too long');
+          }
+          const needle = normalizeTitle(clean);
+          return askCatalog()
+            .filter((game) => normalizeTitle(game.title).includes(needle))
+            .map((game) => marked(toHit(game)));
+        }, delayMs),
+      getGame: (igdbId) =>
+        perform(() => {
+          const found = askCatalog().find((game) => game.igdbId === igdbId);
+          return found ? marked(found) : undefined;
+        }, delayMs),
+    },
     games: {
       listGames: () => perform(() => store.games(), delayMs),
-      getGame: (id) => perform(() => store.games().find((game) => game.id === id), delayMs),
+      getGame: (id) =>
+        perform(() => {
+          const game = store.games().find((candidate) => candidate.id === id);
+          return game && { ...game, details: store.details(id) ?? emptyGameDetails() };
+        }, delayMs),
+      addFromCatalog: (igdbId) =>
+        perform((): Game => {
+          if (owned(igdbId)) {
+            throw new ServiceError('duplicate_game', 'The game is already in the collection');
+          }
+          const { game, details } = fromCatalog(igdbId);
+          store.addGame(game, details);
+          return game;
+        }, delayMs),
       createGame: (title) =>
         perform((): Game => {
           const clean = cleanTitle(title);
           if (clean === '') throw new ServiceError('invalid', 'The title is empty');
           if (clean.length > TITLE_MAX) throw new ServiceError('invalid', 'The title is too long');
-          const key = normalizeTitle(clean);
-          const existing = store.games().find((game) => normalizeTitle(game.title) === key);
+          const existing = ownGame(clean);
           if (existing) return existing;
-          const game: Game = { id: newId('game-custom'), title: clean, platforms: [], genres: [] };
+          const game: Game = {
+            id: newId('game-custom'),
+            title: clean,
+            source: 'custom',
+            platforms: [],
+            genres: [],
+          };
           store.addGame(game);
           return game;
         }, delayMs),
@@ -135,9 +238,9 @@ export function createMockServices({
           const trashed = store.trashedGame(id);
           if (!trashed)
             throw new ServiceError('not_found', `There is nothing to restore for ${id}`);
-          const key = normalizeTitle(trashed.game.title);
-          if (store.games().some((game) => normalizeTitle(game.title) === key)) {
-            throw new ServiceError('duplicate_game', 'There is already a game with this title');
+          const { igdbId, title } = trashed.game;
+          if (igdbId ? owned(igdbId) : ownGame(title)) {
+            throw new ServiceError('duplicate_game', 'There is already a game in its place');
           }
           store.restoreGame(id);
           return trashed.game;
@@ -155,22 +258,23 @@ export function createMockServices({
           if (!store.games().some((game) => game.id === input.gameId)) {
             throw new ServiceError('not_found', `There is no game ${input.gameId}`);
           }
-          const duplicate = store
-            .entries()
-            .some((entry) => entry.userId === MOCK_USER.id && entry.gameId === input.gameId);
-          if (duplicate) {
-            throw new ServiceError('duplicate_entry', 'There is already an entry for this game');
-          }
-          const entry: JournalEntry = {
-            id: newId('entry'),
-            userId: MOCK_USER.id,
-            gameId: input.gameId,
-            ...writtenFields(input),
-            loggedAt: new Date().toISOString(),
-            images: [],
-          };
+          if (hasEntry(input.gameId)) throw duplicateEntry();
+          const entry = newEntry(input.gameId, input);
           store.addEntry(entry);
           return entry;
+        }, delayMs),
+      createEntryFromCatalog: (igdbId, fields) =>
+        perform(() => {
+          // Checked before adding anything, so a refused entry leaves no game behind.
+          assertValid({ ...fields, gameId: 'new' });
+          const mine = owned(igdbId);
+          if (mine && hasEntry(mine.id)) throw duplicateEntry();
+          const added = mine ? undefined : fromCatalog(igdbId);
+          const game = mine ?? added!.game;
+          if (added) store.addGame(game, added.details);
+          const entry = newEntry(game.id, fields);
+          store.addEntry(entry);
+          return { game, entry };
         }, delayMs),
       updateEntry: (id, input) =>
         perform((): JournalEntry => {
@@ -316,5 +420,6 @@ export function createMockServices({
     },
     resetSampleData,
     expireSession,
+    failCatalog,
   };
 }

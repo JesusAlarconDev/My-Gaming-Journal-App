@@ -11,6 +11,7 @@ export const API_ERROR_CODES = [
   'invalid_credentials',
   'email_taken',
   'rate_limited',
+  'provider_unavailable',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

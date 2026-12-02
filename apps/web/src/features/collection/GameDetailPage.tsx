@@ -10,13 +10,12 @@ import { LoadingState } from '@/components/ui/LoadingState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { UndoNotice } from '@/components/ui/UndoNotice';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { useGameDetail } from '@/hooks/useGameDetail';
+import { useGameDetail, type GameDetailItem } from '@/hooks/useGameDetail';
 import { useJournalActions } from '@/hooks/useJournalActions';
 import { useUndoNotice } from '@/hooks/useUndoNotice';
 import { collectionParams, collectionPath } from '@/lib/collectionLinks';
 import { useT } from '@/lib/i18n';
 import { journalTargetState } from '@/lib/journalTarget';
-import type { CollectionItem } from '@/lib/library';
 import { removedGameState } from '@/lib/removedGame';
 import { gameRemovalTexts } from './gameRemovalTexts';
 
@@ -57,7 +56,7 @@ export function GameDetailPage() {
   );
 }
 
-function GameDetail({ item, backTo }: { item: CollectionItem; backTo: string }) {
+function GameDetail({ item, backTo }: { item: GameDetailItem; backTo: string }) {
   const t = useT();
   const navigate = useNavigate();
   const actions = useJournalActions();
@@ -129,15 +128,15 @@ function GameDetail({ item, backTo }: { item: CollectionItem; backTo: string }) 
 
         <div className="min-w-0 space-y-6">
           <dl className="space-y-4">
-            <Fact label={t('gameDetail.developer')}>{game.developer}</Fact>
+            <Fact label={t('gameDetail.developer')}>{game.details.developers.join(', ')}</Fact>
             <Fact label={t('gameDetail.releaseYear')}>{game.releaseYear}</Fact>
             <Fact label={t('gameDetail.genres')}>
-              <Tags values={game.genres} />
+              <Tags values={game.genres.map((genre) => genre.name)} />
             </Fact>
             <Fact label={t('gameDetail.platforms')}>
               <Tags values={game.platforms} />
             </Fact>
-            <Fact label={t('gameDetail.description')}>{game.description}</Fact>
+            <Fact label={t('gameDetail.description')}>{game.details.summary}</Fact>
           </dl>
 
           <Link

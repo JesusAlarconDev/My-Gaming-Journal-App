@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { createApp } from '../app';
-import { TEST_JWT_SECRET, TEST_RATE_LIMITS } from '../test/api';
+import { TEST_JWT_SECRET, TEST_RATE_LIMITS, testCatalog } from '../test/api';
 import { withTestDatabase } from '../test/db';
 import { TEST_PASSWORD, insertUser } from '../test/factories';
 import { DEFAULT_RATE_LIMITS } from './rateLimits';
@@ -15,7 +15,7 @@ function login(app: ReturnType<typeof createApp>, email: string, password: strin
 
 describe('rate limits with the real settings', () => {
   it('lets 5 failed sign-ins for one email through and refuses the 6th with Retry-After (CA 12)', async () => {
-    const app = createApp({ jwtSecret: TEST_JWT_SECRET });
+    const app = createApp({ jwtSecret: TEST_JWT_SECRET, catalog: testCatalog });
     await insertUser({ email: 'robin@example.com' });
     expect(DEFAULT_RATE_LIMITS.loginFailures).toEqual({ windowMs: 15 * 60_000, limit: 5 });
 
@@ -33,7 +33,7 @@ describe('rate limits with the real settings', () => {
   });
 
   it('does not count sign-ins that work', async () => {
-    const app = createApp({ jwtSecret: TEST_JWT_SECRET });
+    const app = createApp({ jwtSecret: TEST_JWT_SECRET, catalog: testCatalog });
     await insertUser({ email: 'robin@example.com' });
     for (let i = 0; i < 8; i += 1) {
       expect((await login(app, 'robin@example.com', TEST_PASSWORD)).status).toBe(200);
@@ -45,6 +45,7 @@ describe('rate limits with the real settings', () => {
     expect(DEFAULT_RATE_LIMITS.password.limit).toBe(5);
     const app = createApp({
       jwtSecret: TEST_JWT_SECRET,
+      catalog: testCatalog,
       rateLimits: { ...TEST_RATE_LIMITS, register: { windowMs: 60_000, limit: 2 } },
     });
     const register = (n: number) =>
@@ -62,6 +63,7 @@ describe('the window', () => {
   it('lets the attempts through again once it is over; no account stays locked (CA 12)', async () => {
     const app = createApp({
       jwtSecret: TEST_JWT_SECRET,
+      catalog: testCatalog,
       rateLimits: { ...TEST_RATE_LIMITS, loginFailures: { windowMs: 1000, limit: 1 } },
     });
     await insertUser({ email: 'robin@example.com' });

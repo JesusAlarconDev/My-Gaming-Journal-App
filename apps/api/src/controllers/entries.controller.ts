@@ -1,5 +1,6 @@
-import type { JournalEntryInput } from '@game-journal/contracts';
+import type { CatalogEntryInput, JournalEntryInput } from '@game-journal/contracts';
 import type { RequestHandler } from 'express';
+import type { GameCatalogProvider } from '../services/catalog/provider';
 import * as entries from '../services/entries.service';
 import { param } from './params';
 
@@ -24,3 +25,11 @@ export const removeEntry: RequestHandler = async (req, res) => {
 export const restoreEntry: RequestHandler = async (req, res) => {
   res.json(await entries.restoreEntry(req.userId, param(req, 'id')));
 };
+
+/** 201 with the entry and its game, which may have just been added to the collection. */
+export function createEntryFromCatalog(catalog: GameCatalogProvider): RequestHandler {
+  return async (req, res) => {
+    const input = req.body as CatalogEntryInput;
+    res.status(201).json(await entries.createEntryFromCatalog(catalog, req.userId, input));
+  };
+}

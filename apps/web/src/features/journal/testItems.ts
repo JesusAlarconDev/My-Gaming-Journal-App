@@ -4,7 +4,7 @@ import type { JournalItem } from '@/lib/library';
 /** Builders for journal book tests. They never touch the mock data of the services. */
 export function makeItem(entry: Partial<JournalEntry> = {}, game: Partial<Game> = {}): JournalItem {
   return {
-    game: { id: 'g1', title: 'Hades', platforms: [], genres: [], ...game },
+    game: { id: 'g1', title: 'Hades', source: 'custom', platforms: [], genres: [], ...game },
     entry: {
       id: 'e1',
       userId: 'u1',

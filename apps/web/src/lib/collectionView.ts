@@ -54,7 +54,7 @@ export function availableGenres(
 ): string[] {
   const byKey = new Map<string, string>();
   for (const { game } of collection) {
-    for (const genre of game.genres) {
+    for (const { name: genre } of game.genres) {
       const key = normalizeTitle(genre);
       if (key !== '' && !byKey.has(key)) byKey.set(key, genre);
     }
@@ -119,7 +119,7 @@ function matches(item: CollectionItem, query: CollectionQuery): boolean {
   }
   if (query.genre !== '') {
     const wanted = normalizeTitle(query.genre);
-    if (!item.game.genres.some((genre) => normalizeTitle(genre) === wanted)) return false;
+    if (!item.game.genres.some((genre) => normalizeTitle(genre.name) === wanted)) return false;
   }
   return true;
 }

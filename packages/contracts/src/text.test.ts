@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanTitle, normalizeTitle } from './text';
+import { cleanCatalogQuery, cleanTitle, normalizeTitle } from './text';
 
 describe('normalizeTitle', () => {
   it('lower-cases', () => {
@@ -36,5 +36,23 @@ describe('cleanTitle', () => {
 
   it('returns an empty string for blank input', () => {
     expect(cleanTitle('   ')).toBe('');
+  });
+});
+
+describe('cleanCatalogQuery', () => {
+  it('turns quotes, backslashes and semicolons into spaces', () => {
+    expect(cleanCatalogQuery('"; where id = 1;')).toBe('where id = 1');
+    expect(cleanCatalogQuery('a\\"b')).toBe('a b');
+  });
+
+  it('turns control characters into spaces and collapses them', () => {
+    expect(cleanCatalogQuery('Hollow\t\nKnight\u0000')).toBe('Hollow Knight');
+    expect(cleanCatalogQuery('  Disco   Elysium  ')).toBe('Disco Elysium');
+  });
+
+  it('keeps accents, apostrophes, punctuation and emojis', () => {
+    expect(cleanCatalogQuery("Tom Clancy's: Pokémon 2 (ñ) 🎮")).toBe(
+      "Tom Clancy's: Pokémon 2 (ñ) 🎮",
+    );
   });
 });

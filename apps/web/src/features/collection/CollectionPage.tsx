@@ -82,7 +82,11 @@ export function CollectionPage() {
     if (!cameRemoved || offered.current) return;
     offered.current = true;
     const { gameId, title, hadEntry } = cameRemoved;
-    const texts = gameRemovalTexts(t, { id: gameId, title, platforms: [], genres: [] }, hadEntry);
+    const texts = gameRemovalTexts(
+      t,
+      { id: gameId, title, source: 'custom', platforms: [], genres: [] },
+      hadEntry,
+    );
     offer({
       restore: () => actions.restoreGame(gameId),
       removedMessage: texts.removedMessage,
@@ -229,7 +233,7 @@ function CollectionView({ collection, focusRequest, onAskRemove }: CollectionVie
                 <PolaroidCard
                   title={game.title}
                   coverUrl={game.coverUrl}
-                  subtitle={game.genres.join(' · ')}
+                  subtitle={game.genres.map((genre) => genre.name).join(' · ')}
                   status={entry?.status}
                   rating={entry?.rating}
                   tilt={TILTS[index % TILTS.length]}

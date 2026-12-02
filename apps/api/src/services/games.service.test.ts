@@ -4,14 +4,18 @@ import { GameModel } from '../models/Game.model';
 import { JournalEntryModel } from '../models/JournalEntry.model';
 import { withTestDatabase } from '../test/db';
 import { insertBookmark, insertEntry, insertGame, insertUser } from '../test/factories';
+import { createFakeCatalog } from '../test/fakeCatalog';
 import { createGame, getGame, listGames, removeGame, restoreGame } from './games.service';
 
 withTestDatabase();
+
+const catalog = createFakeCatalog();
 
 let userId: Types.ObjectId;
 let user: string;
 
 beforeEach(async () => {
+  catalog.reset();
   userId = (await insertUser())._id;
   user = userId.toString();
 });
@@ -33,10 +37,10 @@ describe('listGames', () => {
 describe('getGame', () => {
   it('answers not_found for removed and unknown games', async () => {
     const removed = await insertGame(userId, { deletedAt: new Date() });
-    await expect(getGame(user, removed._id.toString())).rejects.toMatchObject({
+    await expect(getGame(catalog, user, removed._id.toString())).rejects.toMatchObject({
       code: 'not_found',
     });
-    await expect(getGame(user, 'abc')).rejects.toMatchObject({ code: 'not_found' });
+    await expect(getGame(catalog, user, 'abc')).rejects.toMatchObject({ code: 'not_found' });
   });
 });
 
@@ -44,7 +48,13 @@ describe('createGame', () => {
   it('creates a game with no platforms, genres or cover', async () => {
     const { game, created } = await createGame(user, 'Hollow Knight');
     expect(created).toBe(true);
-    expect(game).toEqual({ id: game.id, title: 'Hollow Knight', platforms: [], genres: [] });
+    expect(game).toEqual({
+      id: game.id,
+      title: 'Hollow Knight',
+      source: 'custom',
+      platforms: [],
+      genres: [],
+    });
   });
 
   it('returns the live game that has the same title (CA-10)', async () => {

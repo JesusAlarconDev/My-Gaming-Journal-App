@@ -5,7 +5,13 @@ import { emptyDraft, type EntryDraft } from '@/lib/entryDraft';
 import type { CollectionItem } from '@/lib/library';
 import { EditSpread } from './EditSpread';
 
-const game = (id: string, title: string): Game => ({ id, title, platforms: [], genres: [] });
+const game = (id: string, title: string): Game => ({
+  id,
+  title,
+  source: 'custom',
+  platforms: [],
+  genres: [],
+});
 const collection: CollectionItem[] = [{ game: game('hollow', 'Hollow Knight') }];
 
 function setup(layout: BookLayout, side: BookSide = 'first', draft: EntryDraft = emptyDraft()) {

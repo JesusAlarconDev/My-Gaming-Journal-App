@@ -13,7 +13,13 @@ const NEW_ENTRY: JournalEntry = {
   images: [],
 };
 
-const NEW_GAME: Game = { id: 'game-custom-1', title: 'Mi juego', platforms: [], genres: [] };
+const NEW_GAME: Game = {
+  id: 'game-custom-1',
+  title: 'Mi juego',
+  source: 'custom',
+  platforms: [],
+  genres: [],
+};
 
 describe('createStore', () => {
   describe('without storage', () => {
@@ -449,6 +455,7 @@ describe('createStore', () => {
         'bookmarks',
         'customGames',
         'entries',
+        'gameDetails',
         'removedGameIds',
         'version',
       ]);

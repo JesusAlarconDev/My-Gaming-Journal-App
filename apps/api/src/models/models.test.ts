@@ -149,14 +149,18 @@ describe('conversion to contracts', () => {
   });
 
   it('turns a game into a Game, without its player', async () => {
-    const doc = await insertGame(newId(), { title: 'Hades', genres: ['Roguelike'] });
+    const doc = await insertGame(newId(), {
+      title: 'Hades',
+      genres: [{ name: 'Roguelike' }],
+    });
     const game = toGame(doc);
     expectContract(game, gameSchema);
     expect(game).toEqual({
       id: doc._id.toString(),
       title: 'Hades',
+      source: 'custom',
       platforms: [],
-      genres: ['Roguelike'],
+      genres: [{ name: 'Roguelike' }],
     });
     expect(game).not.toHaveProperty('userId');
   });
@@ -197,5 +201,44 @@ describe('conversion to contracts', () => {
     expectContract(bookmark, bookmarkSchema);
     expect(bookmark.style).toBe('washi');
     expect(await BookmarkModel.countDocuments()).toBe(1);
+  });
+});
+
+describe('game indexes (012 RF-13)', () => {
+  it('makes catalogue games unique by id and the player’s own by title', async () => {
+    const userId = newId();
+    await insertGame(userId, { title: 'Doom' });
+    await insertGame(userId, { title: 'Doom', igdbId: 102 });
+    await insertGame(userId, { title: 'Doom', igdbId: 103 });
+    expect(
+      isDuplicateKeyError(await duplicateError(() => insertGame(userId, { title: 'doom' }))),
+    ).toBe(true);
+    expect(
+      isDuplicateKeyError(
+        await duplicateError(() => insertGame(userId, { title: 'Other', igdbId: 102 })),
+      ),
+    ).toBe(true);
+    await insertGame(userId, { title: 'Doom', igdbId: 104, deletedAt: new Date() });
+    await insertGame(newId(), { title: 'Doom', igdbId: 102 });
+  });
+
+  it('replaces the title index from before the catalogue when connecting', async () => {
+    await GameModel.collection.dropIndex('games_live_title_unique');
+    await GameModel.collection.createIndex(
+      { userId: 1, normalizedTitle: 1 },
+      {
+        name: 'games_live_title_unique',
+        unique: true,
+        partialFilterExpression: { deletedAt: { $type: 'null' } },
+      },
+    );
+    await GameModel.syncIndexes();
+    const indexes = await GameModel.listIndexes();
+    expect(indexes.find((index) => index.name === 'games_live_title_unique')?.key).toEqual({
+      userId: 1,
+      normalizedTitle: 1,
+      igdbId: 1,
+    });
+    expect(indexes.find((index) => index.name === 'games_live_igdb_unique')?.unique).toBe(true);
   });
 });

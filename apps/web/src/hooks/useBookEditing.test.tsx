@@ -304,7 +304,13 @@ describe('useBookEditing: saving', () => {
     const order: string[] = [];
     const createGame = vi.spyOn(services.games, 'createGame').mockImplementationOnce(async () => {
       order.push('game');
-      return { id: 'game-custom-9', title: 'Mi juego', platforms: [], genres: [] };
+      return {
+        id: 'game-custom-9',
+        title: 'Mi juego',
+        source: 'custom',
+        platforms: [],
+        genres: [],
+      };
     });
     const create = vi.spyOn(services.journal, 'createEntry').mockImplementationOnce(async () => {
       order.push('entry');
@@ -467,9 +473,13 @@ describe('useBookEditing: saving', () => {
     });
 
     it('reuses the game it already created when the entry failed and the player retries', async () => {
-      const createGame = vi
-        .spyOn(services.games, 'createGame')
-        .mockResolvedValue({ id: 'game-custom-9', title: 'Mi juego', platforms: [], genres: [] });
+      const createGame = vi.spyOn(services.games, 'createGame').mockResolvedValue({
+        id: 'game-custom-9',
+        title: 'Mi juego',
+        source: 'custom',
+        platforms: [],
+        genres: [],
+      });
       const create = vi
         .spyOn(services.journal, 'createEntry')
         .mockRejectedValueOnce(new Error('boom'))

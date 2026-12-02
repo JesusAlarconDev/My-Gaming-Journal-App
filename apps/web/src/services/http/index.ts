@@ -3,7 +3,16 @@
  * relative paths and `@game-journal/contracts`, never `@/`: the contract test of the API
  * (`apps/api/src/contract/`) runs these same services against the real API.
  */
-import type { AuthResponse, Bookmark, Game, JournalEntry, User } from '@game-journal/contracts';
+import type {
+  AuthResponse,
+  Bookmark,
+  CatalogGame,
+  CatalogSearchHit,
+  Game,
+  GameWithDetails,
+  JournalEntry,
+  User,
+} from '@game-journal/contracts';
 import { isServiceError } from '../errors';
 import type { Services } from '../types';
 import { REFRESH_PATH, createClient, type Fetch } from './client';
@@ -29,6 +38,16 @@ export function createHttpServices({
   const signedIn = ({ accessToken, user }: AuthResponse): User => {
     session.setToken(accessToken);
     return user;
+  };
+
+  /** What the API has under that address; `undefined` when it answers `not_found`. */
+  const optional = async <T>(path: string): Promise<T | undefined> => {
+    try {
+      return await request<T>('GET', path);
+    } catch (error) {
+      if (isServiceError(error, 'not_found')) return undefined;
+      throw error;
+    }
   };
 
   return {
@@ -62,16 +81,14 @@ export function createHttpServices({
       },
       onSessionExpired: (listener) => session.onExpired(listener),
     },
+    catalog: {
+      search: (text) => request<CatalogSearchHit[]>('GET', `/catalog/search?q=${id(text)}`),
+      getGame: (igdbId) => optional<CatalogGame>(`/catalog/${igdbId}`),
+    },
     games: {
       listGames: () => request<Game[]>('GET', '/games'),
-      getGame: async (gameId) => {
-        try {
-          return await request<Game>('GET', `/games/${id(gameId)}`);
-        } catch (error) {
-          if (isServiceError(error, 'not_found')) return undefined;
-          throw error;
-        }
-      },
+      getGame: (gameId) => optional<GameWithDetails>(`/games/${id(gameId)}`),
+      addFromCatalog: (igdbId) => request<Game>('POST', '/games', { igdbId }),
       createGame: (title) => request<Game>('POST', '/games', { title }),
       deleteGame: (gameId) => request<void>('DELETE', `/games/${id(gameId)}`),
       restoreGame: (gameId) => request<Game>('POST', `/games/${id(gameId)}/restore`),
@@ -79,6 +96,11 @@ export function createHttpServices({
     journal: {
       listEntries: () => request<JournalEntry[]>('GET', '/entries'),
       createEntry: (input) => request<JournalEntry>('POST', '/entries', input),
+      createEntryFromCatalog: (igdbId, fields) =>
+        request<{ game: Game; entry: JournalEntry }>('POST', '/entries/from-catalog', {
+          ...fields,
+          igdbId,
+        }),
       updateEntry: (entryId, input) =>
         request<JournalEntry>('PUT', `/entries/${id(entryId)}`, input),
       deleteEntry: (entryId) => request<void>('DELETE', `/entries/${id(entryId)}`),

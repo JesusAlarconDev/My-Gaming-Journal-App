@@ -13,6 +13,7 @@ export const ERROR_STATUS: Record<ApiErrorCode, number> = {
   invalid_credentials: 401,
   email_taken: 409,
   rate_limited: 429,
+  provider_unavailable: 503,
 };
 
 /** An error the API answers with on purpose. Services throw it; `errorHandler` turns it into a response. */

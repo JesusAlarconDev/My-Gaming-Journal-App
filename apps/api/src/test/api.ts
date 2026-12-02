@@ -8,6 +8,7 @@ import { toUser } from '../models/User.model';
 import { createAuthService } from '../services/auth.service';
 import { createTokens } from '../services/tokens';
 import { insertUser } from './factories';
+import { createFakeCatalog } from './fakeCatalog';
 
 /** The `JWT_SECRET` of every test app. */
 export const TEST_JWT_SECRET = 'a-test-secret-that-is-long-enough-123';
@@ -21,9 +22,17 @@ export const TEST_RATE_LIMITS: RateLimitSettings = {
   register: UNLIMITED,
   refresh: UNLIMITED,
   password: UNLIMITED,
+  catalog: UNLIMITED,
 };
 
-const app = createApp({ jwtSecret: TEST_JWT_SECRET, rateLimits: TEST_RATE_LIMITS });
+/** The catalogue of the test app. Tests may take it down; `withTestPlayer` resets it. */
+export const testCatalog = createFakeCatalog();
+
+const app = createApp({
+  jwtSecret: TEST_JWT_SECRET,
+  rateLimits: TEST_RATE_LIMITS,
+  catalog: testCatalog,
+});
 
 /** Opens sessions straight through the service, as signing in would, without hashing again. */
 export const testAuth = createAuthService(createTokens(TEST_JWT_SECRET));
@@ -67,6 +76,7 @@ let player: SignedInUser | undefined;
  */
 export function withTestPlayer(): void {
   beforeEach(async () => {
+    testCatalog.reset();
     player = await signedInUser();
   });
   afterEach(() => {

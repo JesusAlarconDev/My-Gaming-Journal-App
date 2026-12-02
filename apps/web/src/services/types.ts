@@ -4,20 +4,39 @@ import type {
   ChangePasswordInput,
   LoginInput,
   RegisterInput,
+  CatalogGame,
+  CatalogSearchHit,
   Game,
+  GameWithDetails,
   JournalEntry,
   JournalEntryInput,
   User,
   UserPreferences,
 } from '@game-journal/contracts';
 
-export interface GameService {
-  /** The catalogue followed by the games the player created. */
-  listGames(): Promise<Game[]>;
-  getGame(id: string): Promise<Game | undefined>;
+export interface CatalogService {
   /**
-   * Creates a game with that title. If a game already has it (ignoring case, accents and extra
-   * spaces) that game is returned and nothing is created.
+   * Games of the catalogue whose name matches, saying which ones the player has. Raises `invalid`,
+   * `rate_limited` and `provider_unavailable`.
+   */
+  search(text: string): Promise<CatalogSearchHit[]>;
+  /** A catalogue game's page, or `undefined` when there is none. Raises `provider_unavailable`. */
+  getGame(igdbId: number): Promise<CatalogGame | undefined>;
+}
+
+export interface GameService {
+  /** The games of the player's collection. */
+  listGames(): Promise<Game[]>;
+  /** A game of the collection with its page. */
+  getGame(id: string): Promise<GameWithDetails | undefined>;
+  /**
+   * Adds a catalogue game to the collection, without an entry. Raises `duplicate_game` when it is
+   * already there, `not_found` and `provider_unavailable`.
+   */
+  addFromCatalog(igdbId: number): Promise<Game>;
+  /**
+   * Creates a game of the player's own with that title. If one of theirs already has it (ignoring
+   * case, accents and extra spaces) that game is returned and nothing is created.
    */
   createGame(title: string): Promise<Game>;
   /**
@@ -42,6 +61,14 @@ export interface JournalService {
    * breaks the model.
    */
   createEntry(input: JournalEntryInput): Promise<JournalEntry>;
+  /**
+   * Writes the entry of a catalogue game, adding the game to the collection first when it is not
+   * there; both happen or neither. Raises as `createEntry`, and `provider_unavailable`.
+   */
+  createEntryFromCatalog(
+    igdbId: number,
+    fields: Omit<JournalEntryInput, 'gameId'>,
+  ): Promise<{ game: Game; entry: JournalEntry }>;
   /**
    * Replaces what the player wrote in an entry. The `id`, the game, the logged date and the
    * images stay as they were. Raises `not_found` for an unknown entry and `invalid` for bad data.
@@ -109,6 +136,7 @@ export interface AuthService {
 
 export interface Services {
   auth: AuthService;
+  catalog: CatalogService;
   games: GameService;
   journal: JournalService;
   bookmarks: BookmarkService;

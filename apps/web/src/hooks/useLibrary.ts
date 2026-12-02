@@ -2,7 +2,7 @@ import { buildLibrary } from '@/lib/library';
 import { services } from '@/services';
 import { useAsync } from './useAsync';
 
-async function loadLibrary() {
+export async function loadLibrary() {
   const [games, entries] = await Promise.all([
     services.games.listGames(),
     services.journal.listEntries(),

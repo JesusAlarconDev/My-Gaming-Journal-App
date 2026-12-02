@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { GAME_STATUSES, RATING_CATEGORIES } from '../journal-entry';
 import { TEXT_MAX } from '../text';
+import { igdbIdSchema } from './game';
 
 const DAY_MS = 86_400_000;
 
@@ -76,6 +77,11 @@ export const journalEntryFieldsSchema = z.object(writtenShape).superRefine(check
 /** Fields the player writes. The service adds `id`, `userId`, `loggedAt` and `images`. */
 export const journalEntryInputSchema = z
   .object({ gameId: z.string().min(1), ...writtenShape })
+  .superRefine(checkDates);
+
+/** An entry for a catalogue game that may not be in the collection yet: it is added with it. */
+export const catalogEntryInputSchema = z
+  .object({ igdbId: igdbIdSchema, ...writtenShape })
   .superRefine(checkDates);
 
 /** One entry per (userId, gameId). Dates are ISO 8601 strings. */

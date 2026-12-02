@@ -20,7 +20,13 @@ const celeste = makeItem(
   { ...COMPLETE_ENTRY, id: 'e2', gameId: 'g2', loggedAt: '2026-02-01T00:00:00.000Z' },
   { id: 'g2', title: 'Celeste' },
 );
-const hollow: Game = { id: 'g3', title: 'Hollow Knight', platforms: [], genres: [] };
+const hollow: Game = {
+  id: 'g3',
+  title: 'Hollow Knight',
+  source: 'custom',
+  platforms: [],
+  genres: [],
+};
 const ITEMS = [hades, celeste];
 const COLLECTION: CollectionItem[] = [...ITEMS, { game: hollow }];
 
@@ -86,7 +92,7 @@ function mockWrites() {
       return { ...found.entry, ...input };
     });
   const createGame = vi.spyOn(services.games, 'createGame').mockImplementation(async (title) => {
-    const game: Game = { id: 'custom-1', title, platforms: [], genres: [] };
+    const game: Game = { id: 'custom-1', title, source: 'custom', platforms: [], genres: [] };
     createdGames.push(game);
     return game;
   });

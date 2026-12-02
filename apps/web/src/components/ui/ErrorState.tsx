@@ -6,6 +6,7 @@ import { isServiceError } from '@/services/errors';
 function messageKey(error: unknown): TranslationKey {
   if (isServiceError(error, 'internal')) return 'common.serverError';
   if (isServiceError(error, 'network')) return 'common.networkError';
+  if (isServiceError(error, 'provider_unavailable')) return 'common.catalogError';
   return 'common.error';
 }
 

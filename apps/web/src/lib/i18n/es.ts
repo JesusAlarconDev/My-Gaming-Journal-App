@@ -27,6 +27,7 @@ export const es = {
     error: 'No se pudo cargar la información. Inténtalo de nuevo más tarde.',
     serverError: 'Error de servidor. Inténtalo de nuevo más tarde.',
     networkError: 'No se puede conectar con el servidor. Inténtalo de nuevo más tarde.',
+    catalogError: 'El catálogo de juegos no responde ahora mismo. Inténtalo de nuevo más tarde.',
   },
   format: {
     minutes: '{minutes} min',

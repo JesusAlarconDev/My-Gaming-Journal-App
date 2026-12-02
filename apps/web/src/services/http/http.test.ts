@@ -50,7 +50,7 @@ async function expectCode(promise: Promise<unknown>, code: ServiceErrorCode) {
   expect(isServiceError(await failure(promise), code)).toBe(true);
 }
 
-const GAME: Game = { id: 'g1', title: 'Hades', platforms: [], genres: [] };
+const GAME: Game = { id: 'g1', title: 'Hades', source: 'custom', platforms: [], genres: [] };
 const INPUT: JournalEntryInput = { gameId: 'g1', status: 'playing', rating: 4 };
 
 describe('the client', () => {
@@ -508,5 +508,42 @@ describe('renewing the session (RF-19)', () => {
     services.auth.onSessionExpired(expired);
     await expectCode(services.games.listGames(), 'network');
     expect(expired).not.toHaveBeenCalled();
+  });
+});
+
+describe('the catalogue over HTTP (012)', () => {
+  const services = (answer: () => Response) => {
+    const { fetch, calls } = fakeFetch(answer);
+    return { api: createHttpServices({ baseUrl: '/api/v1', fetch }), calls };
+  };
+
+  it('searches and reads a catalogue game', async () => {
+    const { api, calls } = services(() => json(200, []));
+    await api.catalog.search('tom & jerry?');
+    await api.catalog.getGame(101);
+    expect(calls.map((call) => [call.method, call.url])).toEqual([
+      ['GET', '/api/v1/catalog/search?q=tom%20%26%20jerry%3F'],
+      ['GET', '/api/v1/catalog/101'],
+    ]);
+  });
+
+  it('answers undefined for a catalogue game that is not there', async () => {
+    const { api } = services(() => apiError(404, 'not_found'));
+    expect(await api.catalog.getGame(999)).toBeUndefined();
+  });
+
+  it('adds a game and writes the entry of a catalogue game', async () => {
+    const { api, calls } = services(() => json(201, GAME));
+    await api.games.addFromCatalog(101);
+    await api.journal.createEntryFromCatalog(102, { status: 'playing', rating: 4 });
+    expect(calls.map((call) => [call.method, call.url, call.body])).toEqual([
+      ['POST', '/api/v1/games', { igdbId: 101 }],
+      ['POST', '/api/v1/entries/from-catalog', { igdbId: 102, status: 'playing', rating: 4 }],
+    ]);
+  });
+
+  it('keeps provider_unavailable, although it is a 503', async () => {
+    const { api } = services(() => apiError(503, 'provider_unavailable'));
+    await expectCode(api.catalog.search('doom'), 'provider_unavailable');
   });
 });

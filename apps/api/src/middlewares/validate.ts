@@ -11,17 +11,22 @@ function details(error: z.ZodError): ApiErrorDetail[] {
   }));
 }
 
+/** The value as the schema reads it; otherwise `invalid`, naming the fields that failed. */
+export function parse<T extends z.ZodType>(schema: T, value: unknown): z.output<T> {
+  const result = schema.safeParse(value);
+  if (!result.success) {
+    throw new ApiError('invalid', 'The request is not valid', details(result.error));
+  }
+  return result.data;
+}
+
 /**
  * Checks the body against a schema and replaces it with the result, so fields the schema does not
  * know never reach the controller.
  */
 export function validateBody(schema: z.ZodType): RequestHandler {
   return (req, _res, next) => {
-    const result = schema.safeParse(req.body);
-    if (!result.success) {
-      throw new ApiError('invalid', 'The request is not valid', details(result.error));
-    }
-    req.body = result.data;
+    req.body = parse(schema, req.body);
     next();
   };
 }

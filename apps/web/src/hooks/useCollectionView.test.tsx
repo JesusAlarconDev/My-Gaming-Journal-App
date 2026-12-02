@@ -12,7 +12,7 @@ function item(
 ): CollectionItem {
   const id = `g-${title}`;
   return {
-    game: { id, title, platforms: [], genres },
+    game: { id, title, source: 'custom', platforms: [], genres: genres.map((name) => ({ name })) },
     entry: status
       ? {
           id: `e-${id}`,

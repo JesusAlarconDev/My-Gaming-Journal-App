@@ -21,3 +21,15 @@ export function normalizeTitle(value: string): string {
 export function cleanTitle(value: string): string {
   return value.trim().replace(/\s+/g, ' ');
 }
+
+/** The shortest and the longest text that is worth sending to the game catalogue. */
+export const CATALOG_QUERY_MIN = 2;
+export const CATALOG_QUERY_MAX = 100;
+
+/**
+ * A catalogue search as it is sent: quotes, backslashes, semicolons and control characters become
+ * spaces, so the text can never end the provider's query string and add its own clauses.
+ */
+export function cleanCatalogQuery(value: string): string {
+  return cleanTitle(value.replace(/[\p{Cc}"\\;]/gu, ' '));
+}

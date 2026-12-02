@@ -1,11 +1,18 @@
-import type { JournalEntry, JournalEntryInput } from '@game-journal/contracts';
+import type {
+  CatalogEntryInput,
+  Game,
+  JournalEntry,
+  JournalEntryInput,
+} from '@game-journal/contracts';
 import { ApiError } from '../errors/ApiError';
 import { isDuplicateKeyError } from '../errors/mongoErrors';
 import { BookmarkModel } from '../models/Bookmark.model';
 import { isObjectId } from '../models/fields';
-import { GameModel } from '../models/Game.model';
+import { GameModel, catalogCopy, toGame } from '../models/Game.model';
 import { JournalEntryModel, toEntry, type JournalEntryDoc } from '../models/JournalEntry.model';
 import { inTransaction } from '../models/transaction';
+import { fromCatalog } from './catalog/fromCatalog';
+import type { CatalogGameData, GameCatalogProvider } from './catalog/provider';
 
 type WrittenFields = Omit<JournalEntryInput, 'gameId'>;
 
@@ -91,6 +98,60 @@ export async function createEntry(userId: string, input: JournalEntryInput): Pro
       images: [],
     });
     return toEntry(doc.toObject());
+  } catch (error) {
+    if (isDuplicateKeyError(error)) throw duplicateEntry();
+    throw error;
+  }
+}
+
+/** In one transaction: the catalogue game in the collection (added when missing) and its entry. */
+async function addWithEntry(
+  userId: string,
+  igdbId: number,
+  data: CatalogGameData | undefined,
+  fields: WrittenFields,
+): Promise<{ game: Game; entry: JournalEntry }> {
+  return inTransaction(async (session) => {
+    let game = await GameModel.findOne({ userId, igdbId, deletedAt: null }, null, {
+      session,
+    }).lean();
+    if (!game) {
+      if (!data) throw new ApiError('not_found', `The catalogue has no game ${igdbId}`);
+      const [created] = await GameModel.create([{ userId, ...catalogCopy(data) }], { session });
+      game = created!.toObject();
+    }
+    const gameId = game._id;
+    if (await JournalEntryModel.exists({ userId, gameId, deletedAt: null }).session(session)) {
+      throw duplicateEntry();
+    }
+    const [entry] = await JournalEntryModel.create(
+      [{ userId, gameId, ...writtenFields(fields), loggedAt: new Date(), images: [] }],
+      { session },
+    );
+    return { game: toGame(game), entry: toEntry(entry!.toObject()) };
+  });
+}
+
+/**
+ * Writes the entry of a catalogue game, adding the game to the collection first when it is not
+ * there. Both happen or neither does. A game already added is used as it is.
+ */
+export async function createEntryFromCatalog(
+  catalog: GameCatalogProvider,
+  userId: string,
+  { igdbId, ...fields }: CatalogEntryInput,
+): Promise<{ game: Game; entry: JournalEntry }> {
+  // Asked before the transaction, which must not wait for another server.
+  const owned = await GameModel.exists({ userId, igdbId, deletedAt: null });
+  const data = owned ? undefined : await fromCatalog(() => catalog.getGame(igdbId));
+  try {
+    return await addWithEntry(userId, igdbId, data, fields);
+  } catch (error) {
+    if (!isDuplicateKeyError(error)) throw error;
+  }
+  // Another request added the game, or wrote its entry, a moment ago: once more with what is there.
+  try {
+    return await addWithEntry(userId, igdbId, data, fields);
   } catch (error) {
     if (isDuplicateKeyError(error)) throw duplicateEntry();
     throw error;

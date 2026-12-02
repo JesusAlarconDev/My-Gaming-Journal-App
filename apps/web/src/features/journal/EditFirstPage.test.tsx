@@ -7,6 +7,7 @@ import { EditFirstPage } from './EditFirstPage';
 const game = (id: string, title: string, coverUrl?: string): Game => ({
   id,
   title,
+  source: 'custom',
   platforms: [],
   genres: [],
   coverUrl,

@@ -4,7 +4,13 @@ import type { Game, JournalEntry } from '@game-journal/contracts';
 import type { CollectionItem } from '@/lib/library';
 import { GameSearchCombobox } from './GameSearchCombobox';
 
-const game = (id: string, title: string): Game => ({ id, title, platforms: [], genres: [] });
+const game = (id: string, title: string): Game => ({
+  id,
+  title,
+  source: 'custom',
+  platforms: [],
+  genres: [],
+});
 const hadesEntry: JournalEntry = {
   id: 'entry-hades',
   userId: 'u1',

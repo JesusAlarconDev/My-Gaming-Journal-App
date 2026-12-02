@@ -2,7 +2,7 @@ import type { Game, JournalEntry } from '@game-journal/contracts';
 import { formatDate, formatPlaytime } from './format';
 import { buildLibrary, chronological, computeStats } from './library';
 
-const game = (id: string): Game => ({ id, title: id, platforms: [], genres: [] });
+const game = (id: string): Game => ({ id, title: id, source: 'custom', platforms: [], genres: [] });
 const entry = (id: string, gameId: string, extra: Partial<JournalEntry> = {}): JournalEntry => ({
   id,
   userId: 'u',

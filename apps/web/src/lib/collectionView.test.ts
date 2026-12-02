@@ -23,7 +23,13 @@ interface Options {
 function item(title: string, options: Options = {}): CollectionItem {
   const id = options.id ?? `g-${title}`;
   return {
-    game: { id, title, platforms: [], genres: options.genres ?? [] },
+    game: {
+      id,
+      title,
+      source: 'custom',
+      platforms: [],
+      genres: (options.genres ?? []).map((name) => ({ name })),
+    },
     entry: options.status
       ? ({
           id: `e-${id}`,

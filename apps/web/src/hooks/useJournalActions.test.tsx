@@ -11,7 +11,7 @@ const ENTRY: JournalEntry = {
   loggedAt: '2026-01-01T00:00:00.000Z',
   images: [],
 };
-const GAME: Game = { id: 'g1', title: 'Hades', platforms: [], genres: [] };
+const GAME: Game = { id: 'g1', title: 'Hades', source: 'custom', platforms: [], genres: [] };
 
 describe('useJournalActions', () => {
   afterEach(() => {

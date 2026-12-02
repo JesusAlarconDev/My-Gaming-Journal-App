@@ -1,4 +1,4 @@
-import type { JournalEntryInput } from '@game-journal/contracts';
+import { emptyGameDetails, type JournalEntryInput } from '@game-journal/contracts';
 import { createFakeStorage } from '@/test/fakeStorage';
 import { isServiceError } from './errors';
 import { MOCK_ENTRIES } from './mock/data/entries';
@@ -229,7 +229,7 @@ describe('createGame', () => {
     const games = await services.games.listGames();
     expect(games).toHaveLength(MOCK_GAMES.length + 1);
     expect(games.at(-1)).toEqual(game);
-    expect(await services.games.getGame(game.id)).toEqual(game);
+    expect(await services.games.getGame(game.id)).toEqual({ ...game, details: emptyGameDetails() });
   });
 
   it('returns the same game for a title that differs only in case, accents or spaces', async () => {
@@ -431,7 +431,7 @@ describe('deleteGame and restoreGame', () => {
     await services.games.deleteGame(own.id);
 
     expect(await services.games.restoreGame(own.id)).toEqual(own);
-    expect(await services.games.getGame(own.id)).toEqual(own);
+    expect(await services.games.getGame(own.id)).toEqual({ ...own, details: emptyGameDetails() });
     expect(await services.journal.listEntries()).toContainEqual(entry);
   });
 

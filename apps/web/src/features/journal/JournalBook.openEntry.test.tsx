@@ -75,7 +75,9 @@ describe('JournalBook opened on an entry (from the Collection)', () => {
   it('writes the new entry if it was asked for as well', () => {
     const collection = [
       ...items,
-      { game: { id: 'g4', title: 'Journey', platforms: [], genres: [] } },
+      {
+        game: { id: 'g4', title: 'Journey', source: 'custom' as const, platforms: [], genres: [] },
+      },
     ];
     render(
       <JournalBook

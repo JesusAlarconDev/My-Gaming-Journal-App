@@ -1,5 +1,13 @@
-import { journalEntrySchema, TEXT_MAX } from '@game-journal/contracts';
-import { api, testPlayer, errorCode, expectNoInternalFields, withTestPlayer } from '../test/api';
+import { gameSchema, journalEntrySchema, TEXT_MAX } from '@game-journal/contracts';
+import { GameModel } from '../models/Game.model';
+import {
+  api,
+  errorCode,
+  expectNoInternalFields,
+  testCatalog,
+  testPlayer,
+  withTestPlayer,
+} from '../test/api';
 import { withTestDatabase } from '../test/db';
 import { insertGame } from '../test/factories';
 
@@ -135,5 +143,37 @@ describe('DELETE /api/v1/entries/:id and POST /api/v1/entries/:id/restore', () =
     const clash = await api().post(`/api/v1/entries/${created.body.id}/restore`);
     expect(clash.status).toBe(409);
     expect(errorCode(clash)).toBe('duplicate_entry');
+  });
+});
+
+describe('POST /api/v1/entries/from-catalog (012 CA 23, CA 24)', () => {
+  const send = (body: object) => api().post('/api/v1/entries/from-catalog').send(body);
+
+  it('answers 201 with the game, now in the collection, and its entry', async () => {
+    const response = await send({ igdbId: 101, status: 'playing', rating: 4 });
+    expect(response.status).toBe(201);
+    gameSchema.parse(response.body.game);
+    journalEntrySchema.parse(response.body.entry);
+    expect(response.body.entry.gameId).toBe(response.body.game.id);
+    expectNoInternalFields(response);
+
+    const again = await send({ igdbId: 101, status: 'playing' });
+    expect(again.status).toBe(409);
+    expect(errorCode(again)).toBe('duplicate_entry');
+  });
+
+  it('adds nothing when a value is not valid', async () => {
+    for (const body of [
+      { igdbId: 101, status: 'playing', rating: 9 },
+      { igdbId: 101 },
+      { status: 'playing' },
+      { igdbId: 101, status: 'playing', startedAt: dayFromToday(5) },
+    ]) {
+      const response = await send(body);
+      expect(response.status).toBe(400);
+      expect(errorCode(response)).toBe('invalid');
+    }
+    expect(testCatalog.calls).toEqual([]);
+    expect(await GameModel.countDocuments({ igdbId: 101 })).toBe(0);
   });
 });

@@ -32,6 +32,16 @@ describe('ErrorState', () => {
     ],
     ['es', new Error('boom'), 'No se pudo cargar la información. Inténtalo de nuevo más tarde.'],
     ['es', undefined, 'No se pudo cargar la información. Inténtalo de nuevo más tarde.'],
+    [
+      'es',
+      new ServiceError('provider_unavailable', 'down'),
+      'El catálogo de juegos no responde ahora mismo. Inténtalo de nuevo más tarde.',
+    ],
+    [
+      'en',
+      new ServiceError('provider_unavailable', 'down'),
+      'The game catalogue is not answering right now. Please try again later.',
+    ],
     ['en', new ServiceError('internal', 'boom'), 'Server error. Please try again later.'],
     [
       'en',

@@ -58,7 +58,7 @@ describe('the web services against the API: reading', () => {
     const hades = await insertGame(userId, {
       title: 'Hades',
       platforms: ['PC'],
-      genres: ['Roguelike'],
+      genres: [{ name: 'Roguelike' }],
     });
     const entry = await insertEntry(userId, hades._id, { status: 'completed', rating: 5 });
 
@@ -70,7 +70,13 @@ describe('the web services against the API: reading', () => {
       createdAt: expect.any(String),
     });
     expect(await services.games.listGames()).toEqual([
-      { id: hades._id.toString(), title: 'Hades', platforms: ['PC'], genres: ['Roguelike'] },
+      {
+        id: hades._id.toString(),
+        title: 'Hades',
+        source: 'custom',
+        platforms: ['PC'],
+        genres: [{ name: 'Roguelike' }],
+      },
     ]);
     expect(await services.journal.listEntries()).toEqual([
       {
@@ -337,5 +343,55 @@ describe('the web services against the API: accounts and sessions (CA 23)', () =
   it('without signing in, nothing is answered', async () => {
     await expectCode(services.games.listGames(), 'unauthorized');
     await expectCode(services.users.getCurrentUser(), 'unauthorized');
+  });
+});
+
+describe('the web services against the API: the catalogue (012)', () => {
+  beforeEach(async () => {
+    web.catalog.reset();
+    await browser.signUp();
+  });
+
+  it('searches, reads a page and adds the game, once', async () => {
+    const hits = await services.catalog.search('hollow');
+    expect(hits).toEqual([
+      expect.objectContaining({ igdbId: 101, title: 'Hollow Knight', releaseYear: 2017 }),
+    ]);
+    expect(await services.catalog.getGame(101)).toMatchObject({ title: 'Hollow Knight' });
+    expect(await services.catalog.getGame(999)).toBeUndefined();
+
+    const game = await services.games.addFromCatalog(101);
+    expect(game).toMatchObject({ source: 'igdb', igdbId: 101 });
+    await expectCode(services.games.addFromCatalog(101), 'duplicate_game');
+    expect(await services.games.listGames()).toEqual([game]);
+    expect((await services.games.getGame(game.id))?.details.developers).toEqual(['Team Cherry']);
+    expect((await services.catalog.getGame(101))?.collectionGameId).toBe(game.id);
+    expect((await services.catalog.search('hollow'))[0]?.collectionGameId).toBe(game.id);
+  });
+
+  it('writes the entry of a catalogue game, adding it', async () => {
+    const { game, entry } = await services.journal.createEntryFromCatalog(103, {
+      status: 'playing',
+      rating: 4,
+    });
+    expect(entry.gameId).toBe(game.id);
+    expect(await services.games.listGames()).toEqual([game]);
+    expect(await services.journal.listEntries()).toEqual([entry]);
+    await expectCode(
+      services.journal.createEntryFromCatalog(103, { status: 'playing' }),
+      'duplicate_entry',
+    );
+  });
+
+  it('says when the catalogue does not answer, and the collection still works', async () => {
+    web.catalog.down = true;
+    await expectCode(services.catalog.search('doom'), 'provider_unavailable');
+    await expectCode(services.catalog.getGame(101), 'provider_unavailable');
+    await expectCode(services.games.addFromCatalog(101), 'provider_unavailable');
+    expect(await services.games.listGames()).toEqual([]);
+  });
+
+  it('refuses a search that is too short', async () => {
+    await expectCode(services.catalog.search('a'), 'invalid');
   });
 });

@@ -12,7 +12,7 @@ import {
 import type { JournalItem } from './library';
 
 const item = (n: number): JournalItem => ({
-  game: { id: `g${n}`, title: `Juego ${n}`, platforms: [], genres: [] },
+  game: { id: `g${n}`, title: `Juego ${n}`, source: 'custom', platforms: [], genres: [] },
   entry: {
     id: `e${n}`,
     userId: 'u1',

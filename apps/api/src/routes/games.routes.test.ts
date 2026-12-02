@@ -1,4 +1,5 @@
-import { gameSchema, TITLE_MAX } from '@game-journal/contracts';
+import { gameSchema, gameWithDetailsSchema, TITLE_MAX } from '@game-journal/contracts';
+import { GameModel } from '../models/Game.model';
 import { api, testPlayer, errorCode, expectNoInternalFields, withTestPlayer } from '../test/api';
 import { withTestDatabase } from '../test/db';
 import { insertEntry, insertGame } from '../test/factories';
@@ -12,7 +13,7 @@ describe('GET /api/v1/games', () => {
   it('answers the games in alphabetical order', async () => {
     const userId = await testPlayer();
     await insertGame(userId, { title: 'Zelda' });
-    await insertGame(userId, { title: 'Celeste', genres: ['Plataformas'] });
+    await insertGame(userId, { title: 'Celeste', genres: [{ name: 'Plataformas' }] });
     const response = await api().get('/api/v1/games');
     expect(response.status).toBe(200);
     expect(response.body.map((game: { title: string }) => game.title)).toEqual([
@@ -52,6 +53,7 @@ describe('POST /api/v1/games', () => {
       title: 'Hollow Knight',
       platforms: [],
       genres: [],
+      source: 'custom',
     });
   });
 
@@ -110,5 +112,70 @@ describe('DELETE /api/v1/games/:id and POST /api/v1/games/:id/restore', () => {
     const response = await api().post(`/api/v1/games/${game._id.toString()}/restore`);
     expect(response.status).toBe(409);
     expect(errorCode(response)).toBe('duplicate_game');
+  });
+});
+
+describe('the catalogue and the collection (012 CA 10, CA 11, CA 12)', () => {
+  it('adds a catalogue game with 201 and answers duplicate_game the second time', async () => {
+    const added = await api().post('/api/v1/games').send({ igdbId: 101 });
+    expect(added.status).toBe(201);
+    gameSchema.parse(added.body);
+    expect(added.body).toMatchObject({ source: 'igdb', igdbId: 101 });
+    expectNoInternalFields(added);
+
+    const again = await api().post('/api/v1/games').send({ igdbId: 101 });
+    expect(again.status).toBe(409);
+    expect(errorCode(again)).toBe('duplicate_game');
+  });
+
+  it('answers the details only for one game', async () => {
+    const { body } = await api().post('/api/v1/games').send({ igdbId: 101 });
+    const list = await api().get('/api/v1/games');
+    expect(list.body[0]).not.toHaveProperty('details');
+    const page = await api().get(`/api/v1/games/${body.id}`);
+    gameWithDetailsSchema.parse(page.body);
+    expect(page.body.details.developers).toEqual(['Team Cherry']);
+    expect(page.body).not.toHaveProperty('catalogFetchedAt');
+    expectNoInternalFields(page);
+  });
+
+  it('answers invalid for a title and an id at once, or an id that is not one', async () => {
+    for (const body of [{ title: 'Hades', igdbId: 101 }, { igdbId: 'abc' }, { igdbId: -1 }, {}]) {
+      const response = await api().post('/api/v1/games').send(body);
+      expect(response.status).toBe(400);
+      expect(errorCode(response)).toBe('invalid');
+    }
+  });
+
+  it('reads a game saved before the catalogue (012 CA 27)', async () => {
+    const userId = await testPlayer();
+    const { insertedId } = await GameModel.collection.insertOne({
+      userId,
+      title: 'Antiguo',
+      normalizedTitle: 'antiguo',
+      platforms: ['PC'],
+      genres: ['Plataformas'],
+      developer: 'Estudio',
+      description: 'Un juego de antes.',
+      deletedAt: null,
+      createdAt: new Date(),
+    });
+    const list = await api().get('/api/v1/games');
+    expect(list.body).toEqual([
+      {
+        id: insertedId.toString(),
+        title: 'Antiguo',
+        source: 'custom',
+        platforms: ['PC'],
+        genres: [{ name: 'Plataformas' }],
+      },
+    ]);
+    const page = await api().get(`/api/v1/games/${insertedId.toString()}`);
+    gameWithDetailsSchema.parse(page.body);
+    expect(page.body.details).toMatchObject({
+      developers: ['Estudio'],
+      summary: 'Un juego de antes.',
+      stores: [],
+    });
   });
 });
