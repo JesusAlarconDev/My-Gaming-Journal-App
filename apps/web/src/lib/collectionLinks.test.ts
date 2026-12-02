@@ -1,4 +1,9 @@
-import { collectionPath, collectionParams, gameDetailPath } from './collectionLinks';
+import {
+  collectionPath,
+  collectionParams,
+  gameDetailPath,
+  catalogGamePath,
+} from './collectionLinks';
 
 describe('collectionParams', () => {
   it('keeps the four parameters of the Collection and drops the rest', () => {
@@ -40,5 +45,14 @@ describe('collectionPath', () => {
   it('goes to the Collection, with its query if there is one', () => {
     expect(collectionPath()).toBe('/collection');
     expect(collectionPath(new URLSearchParams({ sort: 'rating' }))).toBe('/collection?sort=rating');
+  });
+});
+
+describe('the catalogue search in the address (012 CA 14)', () => {
+  it('is kept with the Collection’s query and carried to a catalogue game', () => {
+    const params = collectionParams(new URLSearchParams('catalog=hollow&sort=rating&utm=1'));
+    expect(params.toString()).toBe('sort=rating&catalog=hollow');
+    expect(catalogGamePath(101, params)).toBe('/collection/catalog/101?sort=rating&catalog=hollow');
+    expect(catalogGamePath(101)).toBe('/collection/catalog/101');
   });
 });

@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router-dom';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { RegisterPage } from '@/features/auth/RegisterPage';
+import { CatalogGamePage } from '@/features/collection/CatalogGamePage';
 import { CollectionPage } from '@/features/collection/CollectionPage';
 import { GameDetailPage } from '@/features/collection/GameDetailPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
@@ -29,6 +30,7 @@ export const routes: RouteObject[] = [
           { index: true, element: <DashboardPage /> },
           { path: 'journal', element: <JournalPage /> },
           { path: 'collection', element: <CollectionPage /> },
+          { path: 'collection/catalog/:igdbId', element: <CatalogGamePage /> },
           { path: 'collection/:gameId', element: <GameDetailPage /> },
           { path: 'profile', element: <ProfilePage /> },
           { path: '*', element: <NotFoundPage /> },

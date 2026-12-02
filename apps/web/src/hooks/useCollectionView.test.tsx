@@ -55,7 +55,7 @@ function View() {
       </ul>
       <p data-testid="info">
         {view.activeFilters}|{view.isDefault ? 'default' : 'changed'}|{view.total}|
-        {view.genres.join(',')}
+        {view.genres.map((genre) => genre.label).join(',')}
       </p>
     </>
   );

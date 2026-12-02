@@ -3,7 +3,7 @@ import { GameMenu } from './GameMenu';
 
 const button = (title = 'Hades') =>
   screen.getByRole('button', { name: `Más acciones de ${title}` });
-const option = () => screen.getByRole('menuitem', { name: 'Eliminar juego' });
+const option = () => screen.getByRole('menuitem', { name: 'Quitar de mi colección' });
 const press = (element: HTMLElement, key: string) => fireEvent.keyDown(element, { key });
 
 describe('GameMenu', () => {

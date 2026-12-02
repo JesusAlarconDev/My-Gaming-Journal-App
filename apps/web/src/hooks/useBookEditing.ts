@@ -152,10 +152,16 @@ export function useBookEditing({
     try {
       let entry: JournalEntry;
       if (session.mode === 'new') {
-        // A title the player typed becomes a game only now, so discarding leaves nothing behind.
-        const gameId =
-          game.kind === 'existing' ? game.gameId : (await actions.createGame(game.title)).id;
-        entry = await actions.createEntry(draftToInput(draft, gameId));
+        // A typed title or a catalogue game becomes the player's only now, so discarding leaves
+        // nothing behind.
+        if (game.kind === 'catalog') {
+          const saved = await actions.createEntryFromCatalog(game.igdbId, draftToFields(draft));
+          entry = saved.entry;
+        } else {
+          const gameId =
+            game.kind === 'existing' ? game.gameId : (await actions.createGame(game.title)).id;
+          entry = await actions.createEntry(draftToInput(draft, gameId));
+        }
       } else {
         entry = await actions.updateEntry(session.entryId, draftToFields(draft));
       }

@@ -10,7 +10,7 @@ export const MOCK_CATALOG: Omit<CatalogGame, 'collectionGameId'>[] = [
     coverUrl: '/mock/covers/hollow.svg',
     releaseYear: 2017,
     platforms: ['PC', 'Switch'],
-    genres: [{ slug: 'platform', name: 'Metroidvania' }],
+    genres: [{ slug: 'metroidvania', name: 'Metroidvania' }],
     details: MOCK_GAME_DETAILS['game-hollow']!,
   },
   {

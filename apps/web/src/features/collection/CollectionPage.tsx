@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Library, SearchX } from 'lucide-react';
 import { Button, buttonStyles } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -16,12 +16,13 @@ import { useLibrary } from '@/hooks/useLibrary';
 import { useRemoval } from '@/hooks/useRemoval';
 import { useUndoNotice } from '@/hooks/useUndoNotice';
 import { useT } from '@/lib/i18n';
-import { gameDetailPath } from '@/lib/collectionLinks';
+import { CATALOG_PARAM, gameDetailPath } from '@/lib/collectionLinks';
 import { collectionQueryToParams } from '@/lib/collectionView';
 import { journalTargetState } from '@/lib/journalTarget';
 import type { CollectionItem } from '@/lib/library';
 import { readRemovedGame } from '@/lib/removedGame';
 import { neighbourId } from '@/lib/removal';
+import { CatalogSearch } from './CatalogSearch';
 import { CollectionFilters } from './CollectionFilters';
 import { GameMenu } from './GameMenu';
 import { gameRemovalTexts } from './gameRemovalTexts';
@@ -68,6 +69,7 @@ export function CollectionPage() {
   const [removing, setRemoving] = useState<Removing | null>(null);
   const [focusRequest, setFocusRequest] = useState<FocusRequest>({ n: 0 });
   const emptyRef = useRef<HTMLDivElement>(null);
+  const catalogRef = useRef<HTMLInputElement>(null);
   const offered = useRef(false);
   const isEmpty = library.status === 'success' && library.data.collection.length === 0;
 
@@ -123,22 +125,40 @@ export function CollectionPage() {
       <PageHeader title={t('nav.collection')} description={t('collection.description')} />
       {library.status === 'loading' && <LoadingState />}
       {library.status === 'error' && <ErrorState error={library.error} />}
-      {library.status === 'success' &&
-        (isEmpty ? (
-          <div ref={emptyRef} tabIndex={-1} className="outline-none">
-            <EmptyState
-              icon={<Library size={32} />}
-              title={t('collection.emptyTitle')}
-              description={t('collection.emptyDescription')}
-            />
-          </div>
-        ) : (
-          <CollectionView
+      {library.status === 'success' && (
+        <>
+          <CatalogSearch
             collection={library.data.collection}
-            focusRequest={focusRequest}
-            onAskRemove={(item, focusId) => setRemoving({ item, focusId })}
+            onAdded={library.reload}
+            inputRef={catalogRef}
           />
-        ))}
+          <section aria-labelledby="my-games">
+            <h2 id="my-games" className="mb-4 font-display text-2xl">
+              {t('catalog.myGames')}
+            </h2>
+            {isEmpty ? (
+              <div ref={emptyRef} tabIndex={-1} className="outline-none">
+                <EmptyState
+                  icon={<Library size={32} />}
+                  title={t('collection.emptyTitle')}
+                  description={t('collection.emptyDescription')}
+                  action={
+                    <Button onClick={() => catalogRef.current?.focus()}>
+                      {t('collection.emptyAction')}
+                    </Button>
+                  }
+                />
+              </div>
+            ) : (
+              <CollectionView
+                collection={library.data.collection}
+                focusRequest={focusRequest}
+                onAskRemove={(item, focusId) => setRemoving({ item, focusId })}
+              />
+            )}
+          </section>
+        </>
+      )}
       <ConfirmDialog
         open={removing !== null}
         destructive
@@ -160,7 +180,7 @@ export function CollectionPage() {
 interface CollectionViewProps {
   collection: CollectionItem[];
   focusRequest: FocusRequest;
-  /** The player chose "Eliminar juego" on a card; `focusId` is the card that would get the focus. */
+  /** The player chose "Quitar de mi colección" on a card; `focusId` is the card that would get the focus. */
   onAskRemove: (item: CollectionItem, focusId: string | undefined) => void;
 }
 
@@ -168,6 +188,7 @@ interface CollectionViewProps {
 function CollectionView({ collection, focusRequest, onAskRemove }: CollectionViewProps) {
   const t = useT();
   const view = useCollectionView(collection);
+  const [params] = useSearchParams();
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
@@ -188,6 +209,10 @@ function CollectionView({ collection, focusRequest, onAskRemove }: CollectionVie
   }, [focusRequest]);
 
   const visibleIds = view.results.map(({ game }) => game.id);
+  // What a game's page needs to come back to this same view, the catalogue search too.
+  const back = collectionQueryToParams(view.query);
+  const catalogText = params.get(CATALOG_PARAM);
+  if (catalogText) back.set(CATALOG_PARAM, catalogText);
 
   return (
     <>
@@ -237,7 +262,7 @@ function CollectionView({ collection, focusRequest, onAskRemove }: CollectionVie
                   status={entry?.status}
                   rating={entry?.rating}
                   tilt={TILTS[index % TILTS.length]}
-                  href={gameDetailPath(game.id, collectionQueryToParams(view.query))}
+                  href={gameDetailPath(game.id, back)}
                   // One main action per card: write the entry of a game that has none, or go to the
                   // one it has. The title (and the picture, for the mouse) lead to the game's page. The menu holds the
                   // other thing that can be done to the game.

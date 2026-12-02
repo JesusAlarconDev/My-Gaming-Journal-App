@@ -50,6 +50,8 @@ const query = (patch: Partial<CollectionQuery>): CollectionQuery => ({
 });
 const titles = (items: CollectionItem[]) => items.map(({ game }) => game.title);
 
+const labels = (options: { label: string }[]) => options.map((option) => option.label);
+
 describe('availableGenres', () => {
   it('lists each genre once, in alphabetical order', () => {
     const collection = [
@@ -57,8 +59,18 @@ describe('availableGenres', () => {
       item('B', { genres: ['Aventura', 'RPG'] }),
       item('C', { genres: ['Plataformas'] }),
     ];
-    expect(availableGenres(collection)).toEqual(['Acción', 'Aventura', 'Plataformas', 'RPG']);
-    expect(availableGenres(collection, 'en')).toEqual(['Acción', 'Aventura', 'Plataformas', 'RPG']);
+    expect(labels(availableGenres(collection))).toEqual([
+      'Acción',
+      'Aventura',
+      'Plataformas',
+      'RPG',
+    ]);
+    expect(labels(availableGenres(collection, 'en'))).toEqual([
+      'Acción',
+      'Aventura',
+      'Plataformas',
+      'RPG',
+    ]);
   });
 
   it('treats the same genre with other capitals or accents as one, keeping the first spelling', () => {
@@ -68,16 +80,16 @@ describe('availableGenres', () => {
       item('C', { genres: ['Exploración'] }),
       item('D', { genres: ['EXPLORACION'] }),
     ];
-    expect(availableGenres(collection)).toEqual(['Exploración', 'Plataformas']);
+    expect(labels(availableGenres(collection))).toEqual(['Exploración', 'Plataformas']);
   });
 
   it('is empty when no game has genres, and for an empty collection', () => {
-    expect(availableGenres([item('A'), item('B', { genres: [] })])).toEqual([]);
-    expect(availableGenres([])).toEqual([]);
+    expect(labels(availableGenres([item('A'), item('B', { genres: [] })]))).toEqual([]);
+    expect(labels(availableGenres([]))).toEqual([]);
   });
 
   it('ignores blank genres', () => {
-    expect(availableGenres([item('A', { genres: ['', '  ', 'RPG'] })])).toEqual(['RPG']);
+    expect(labels(availableGenres([item('A', { genres: ['', '  ', 'RPG'] })]))).toEqual(['RPG']);
   });
 });
 
@@ -111,7 +123,7 @@ describe('activeFilterCount', () => {
 });
 
 describe('parseCollectionQuery', () => {
-  const genres = ['Acción', 'Mundo abierto'];
+  const genres = ['Acción', 'Mundo abierto'].map((name) => ({ value: name, label: name }));
   const parse = (search: string) => parseCollectionQuery(new URLSearchParams(search), genres);
 
   it('gives the default query for an address without parameters', () => {
@@ -198,7 +210,8 @@ describe('collectionQueryToParams', () => {
       sort: 'title-asc',
     };
     const params = new URLSearchParams(collectionQueryToParams(original).toString());
-    expect(parseCollectionQuery(params, ['Mundo abierto'])).toEqual(original);
+    const genres = [{ value: 'Mundo abierto', label: 'Mundo abierto' }];
+    expect(parseCollectionQuery(params, genres)).toEqual(original);
   });
 });
 
@@ -502,5 +515,46 @@ describe('applyCollectionQuery: order', () => {
         'B',
       ]);
     });
+  });
+});
+
+describe('genres of catalogue games (012 CA 16)', () => {
+  const tagged = (title: string, genres: { slug?: string; name: string }[]): CollectionItem => ({
+    game: { id: title, title, source: 'custom', platforms: [], genres },
+  });
+  const collection = [
+    tagged('Celeste', [{ name: 'Plataformas' }]),
+    tagged('Ori', [{ slug: 'platform', name: 'Platform' }]),
+    tagged('Odd', [{ slug: 'new-genre', name: 'New Genre' }]),
+  ];
+  const filtered = (genre: string, locale: 'es' | 'en') =>
+    titles(applyCollectionQuery(collection, query({ genre }), locale));
+
+  it('offers each genre once by what the player reads, with the slug as its value', () => {
+    expect(availableGenres(collection, 'es')).toEqual([
+      { value: 'new-genre', label: 'New Genre' },
+      { value: 'platform', label: 'Plataformas' },
+    ]);
+    expect(availableGenres(collection, 'en').map((option) => option.label)).toEqual([
+      'New Genre',
+      'Plataformas',
+      'Platform',
+    ]);
+  });
+
+  it('filters by slug and by the translated text', () => {
+    expect(filtered('platform', 'es')).toEqual(['Celeste', 'Ori']);
+    expect(filtered('platform', 'en')).toEqual(['Ori']);
+    expect(filtered('Plataformas', 'en')).toEqual(['Celeste']);
+    expect(filtered('new-genre', 'es')).toEqual(['Odd']);
+  });
+
+  it('reads the address by slug or by label, and ignores a genre that is not there', () => {
+    const genres = availableGenres(collection, 'es');
+    const parse = (genre: string) =>
+      parseCollectionQuery(new URLSearchParams({ genre }), genres).genre;
+    expect(parse('platform')).toBe('platform');
+    expect(parse('plataformas')).toBe('platform');
+    expect(parse('shooter')).toBe('');
   });
 });

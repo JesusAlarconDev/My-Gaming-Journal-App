@@ -179,7 +179,7 @@ describe('useRemoval', () => {
 
   it.each([
     ['duplicate_entry', 'No se puede deshacer: ya hay una entrada para ese juego.'],
-    ['duplicate_game', 'No se puede deshacer: ya existe un juego con ese título.'],
+    ['duplicate_game', 'No se puede deshacer: ese juego ya vuelve a estar en tu colección.'],
     ['not_found', 'Ya no se puede deshacer.'],
   ] as const)('explains why it cannot undo (%s)', async (code, message) => {
     const { result, calls, spec } = setup();

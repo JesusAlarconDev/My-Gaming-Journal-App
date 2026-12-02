@@ -8,6 +8,7 @@ import {
   type CollectionQuery,
   type CollectionSort,
   type StatusFilter,
+  type GenreOption,
 } from '@/lib/collectionView';
 import { cx } from '@/lib/cx';
 import { useT, type TranslationKey } from '@/lib/i18n';
@@ -33,7 +34,7 @@ const SORT_LABELS: Record<CollectionSort, TranslationKey> = {
 interface CollectionFiltersProps {
   query: CollectionQuery;
   /** The genres of the collection, for the select. */
-  genres: readonly string[];
+  genres: readonly GenreOption[];
   /** How many games fit the query, and how many there are in all. */
   shown: number;
   total: number;
@@ -157,8 +158,8 @@ export function CollectionFilters({
             >
               <option value="">{t('collection.genre.all')}</option>
               {genres.map((genre) => (
-                <option key={genre} value={genre}>
-                  {genre}
+                <option key={genre.value} value={genre.value}>
+                  {genre.label}
                 </option>
               ))}
             </select>

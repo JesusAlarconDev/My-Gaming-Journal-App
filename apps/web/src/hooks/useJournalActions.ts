@@ -5,6 +5,11 @@ export interface JournalActions {
   createEntry(input: JournalEntryInput): Promise<JournalEntry>;
   updateEntry(id: string, input: Omit<JournalEntryInput, 'gameId'>): Promise<JournalEntry>;
   createGame(title: string): Promise<Game>;
+  /** Adds the catalogue game, when it is not in the collection, and writes its entry: both or none. */
+  createEntryFromCatalog(
+    igdbId: number,
+    fields: Omit<JournalEntryInput, 'gameId'>,
+  ): Promise<{ game: Game; entry: JournalEntry }>;
   deleteEntry(id: string): Promise<void>;
   restoreEntry(id: string): Promise<JournalEntry>;
   deleteGame(id: string): Promise<void>;
@@ -16,6 +21,8 @@ const actions: JournalActions = {
   createEntry: (input) => services.journal.createEntry(input),
   updateEntry: (id, input) => services.journal.updateEntry(id, input),
   createGame: (title) => services.games.createGame(title),
+  createEntryFromCatalog: (igdbId, fields) =>
+    services.journal.createEntryFromCatalog(igdbId, fields),
   deleteEntry: (id) => services.journal.deleteEntry(id),
   restoreEntry: (id) => services.journal.restoreEntry(id),
   deleteGame: (id) => services.games.deleteGame(id),

@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, SearchX, Trash2 } from 'lucide-react';
+import { GameSheet } from '@/components/GameSheet';
 import { buttonStyles } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { CoverPlaceholder } from '@/components/ui/CoverPlaceholder';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingState } from '@/components/ui/LoadingState';
@@ -13,7 +13,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useGameDetail, type GameDetailItem } from '@/hooks/useGameDetail';
 import { useJournalActions } from '@/hooks/useJournalActions';
 import { useUndoNotice } from '@/hooks/useUndoNotice';
-import { collectionParams, collectionPath } from '@/lib/collectionLinks';
+import { catalogGamePath, collectionParams, collectionPath } from '@/lib/collectionLinks';
 import { useT } from '@/lib/i18n';
 import { journalTargetState } from '@/lib/journalTarget';
 import { removedGameState } from '@/lib/removedGame';
@@ -62,6 +62,7 @@ function GameDetail({ item, backTo }: { item: GameDetailItem; backTo: string }) 
   const actions = useJournalActions();
   const notices = useUndoNotice();
   const { game, entry } = item;
+  const [searchParams] = useSearchParams();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const texts = gameRemovalTexts(t, game, entry !== undefined);
@@ -110,35 +111,16 @@ function GameDetail({ item, backTo }: { item: GameDetailItem; backTo: string }) 
       </div>
       <PageHeader title={game.title} />
 
-      <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:items-start">
-        <div className="mx-auto w-full max-w-xs rounded-sm bg-paper p-3 pb-4 shadow-paper ring-1 ring-cocoa/5 md:mx-0 motion-safe:-rotate-1">
-          {/* The covers are 3:4: the whole picture is shown here, unlike on the square cards. */}
-          <div className="aspect-3/4 overflow-hidden bg-cream">
-            {game.coverUrl ? (
-              <img
-                src={game.coverUrl}
-                alt={t('game.coverAlt', { title: game.title })}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <CoverPlaceholder title={game.title} />
-            )}
-          </div>
-        </div>
-
-        <div className="min-w-0 space-y-6">
-          <dl className="space-y-4">
-            <Fact label={t('gameDetail.developer')}>{game.details.developers.join(', ')}</Fact>
-            <Fact label={t('gameDetail.releaseYear')}>{game.releaseYear}</Fact>
-            <Fact label={t('gameDetail.genres')}>
-              <Tags values={game.genres.map((genre) => genre.name)} />
-            </Fact>
-            <Fact label={t('gameDetail.platforms')}>
-              <Tags values={game.platforms} />
-            </Fact>
-            <Fact label={t('gameDetail.description')}>{game.details.summary}</Fact>
-          </dl>
-
+      <GameSheet
+        title={game.title}
+        source={game.source}
+        coverUrl={game.coverUrl}
+        releaseYear={game.releaseYear}
+        platforms={game.platforms}
+        genres={game.genres}
+        details={game.details}
+        catalogHref={(igdbId) => catalogGamePath(igdbId, collectionParams(searchParams))}
+        actions={
           <Link
             to="/journal"
             state={journalTargetState({ kind: entry ? 'open' : 'new', gameId: game.id })}
@@ -146,8 +128,8 @@ function GameDetail({ item, backTo }: { item: GameDetailItem; backTo: string }) 
           >
             {t(entry ? 'collection.viewEntry' : 'collection.writeEntry')}
           </Link>
-        </div>
-      </div>
+        }
+      />
 
       <ConfirmDialog
         open={asking}
@@ -164,38 +146,5 @@ function GameDetail({ item, backTo }: { item: GameDetailItem; backTo: string }) 
       />
       <UndoNotice notice={notices.notice} onDismiss={notices.dismiss} />
     </>
-  );
-}
-
-/** One piece of information; what is missing says so, as the label is never left out. */
-function Fact({ label, children }: { label: string; children?: ReactNode }) {
-  const t = useT();
-  const missing = children === undefined || children === null || children === '';
-  return (
-    <div>
-      <dt className="text-sm font-semibold text-cocoa-soft">{label}</dt>
-      <dd className="mt-1 break-words">
-        {missing ? (
-          <span className="text-cocoa-soft">{t('gameDetail.unspecified')}</span>
-        ) : (
-          children
-        )}
-      </dd>
-    </div>
-  );
-}
-
-function Tags({ values }: { values: readonly string[] }) {
-  const t = useT();
-  if (values.length === 0)
-    return <span className="text-cocoa-soft">{t('gameDetail.unspecified')}</span>;
-  return (
-    <ul className="flex flex-wrap gap-2">
-      {values.map((value) => (
-        <li key={value} className="rounded-full bg-paper px-3 py-1 text-sm ring-1 ring-cocoa/15">
-          {value}
-        </li>
-      ))}
-    </ul>
   );
 }

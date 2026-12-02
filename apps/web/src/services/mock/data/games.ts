@@ -69,7 +69,7 @@ export const MOCK_GAMES: Game[] = [
     igdbId: 101,
     coverUrl: '/mock/covers/hollow.svg',
     platforms: ['PC', 'Switch'],
-    genres: [{ slug: 'platform', name: 'Metroidvania' }],
+    genres: [{ slug: 'metroidvania', name: 'Metroidvania' }],
     releaseYear: 2017,
   },
   {

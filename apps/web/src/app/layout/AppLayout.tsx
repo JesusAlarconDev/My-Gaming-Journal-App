@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useT } from '@/lib/i18n';
+import { AppFooter } from './AppFooter';
 import { Header } from './Header';
 import { MobileNav } from './MobileNav';
 import { Sidebar } from './Sidebar';
@@ -31,14 +32,10 @@ export function AppLayout() {
       <Sidebar />
       <div className="flex min-w-0 flex-col">
         <Header />
-        <main
-          id="main"
-          ref={mainRef}
-          tabIndex={-1}
-          className="flex-1 p-6 pb-24 outline-none md:p-10 md:pb-10"
-        >
+        <main id="main" ref={mainRef} tabIndex={-1} className="flex-1 p-6 outline-none md:p-10">
           <Outlet />
         </main>
+        <AppFooter />
       </div>
       <MobileNav />
     </div>

@@ -4,6 +4,7 @@ import {
   type GameStatus,
   type Locale,
 } from '@game-journal/contracts';
+import { tagLabel } from './gameTags';
 import { DEFAULT_LOCALE, LOCALE_TAGS } from './i18n';
 import type { CollectionItem } from './library';
 
@@ -16,7 +17,7 @@ export interface CollectionQuery {
   /** What was typed in the search box, as typed. */
   q: string;
   status: StatusFilter;
-  /** One genre as the data spells it; empty means every genre. */
+  /** A genre: the catalogue's `slug`, or the name as the data spells it; empty means every genre. */
   genre: string;
   sort: CollectionSort;
 }
@@ -47,19 +48,34 @@ function collatorFor(locale: Locale): Intl.Collator {
   return collator;
 }
 
-/** The genres of the collection, once each, in alphabetical order. */
+export interface GenreOption {
+  /** What the address and the query hold. */
+  value: string;
+  /** What the player reads, in their language. */
+  label: string;
+}
+
+/**
+ * The genres of the collection, once each by what the player reads (a typed "Plataformas" and the
+ * catalogue's platform genre are one in Spanish), in alphabetical order.
+ */
 export function availableGenres(
   collection: readonly CollectionItem[],
   locale: Locale = DEFAULT_LOCALE,
-): string[] {
-  const byKey = new Map<string, string>();
+): GenreOption[] {
+  const byKey = new Map<string, GenreOption>();
   for (const { game } of collection) {
-    for (const { name: genre } of game.genres) {
-      const key = normalizeTitle(genre);
-      if (key !== '' && !byKey.has(key)) byKey.set(key, genre);
+    for (const genre of game.genres) {
+      const label = tagLabel(locale, 'genres', genre);
+      const key = normalizeTitle(label);
+      // The catalogue's slug is preferred: it means the same in every language.
+      if (key !== '' && (genre.slug || !byKey.has(key))) {
+        byKey.set(key, { value: genre.slug ?? genre.name, label });
+      }
     }
   }
-  return [...byKey.values()].sort(collatorFor(locale).compare);
+  const compare = collatorFor(locale).compare;
+  return [...byKey.values()].sort((a, b) => compare(a.label, b.label));
 }
 
 /** True when nothing narrows or reorders the collection (a search of only spaces counts as nothing). */
@@ -84,7 +100,7 @@ export function activeFilterCount(query: CollectionQuery): number {
 /** Reads the query out of the address. Anything unknown, empty or repeated falls back to its default. */
 export function parseCollectionQuery(
   params: URLSearchParams,
-  genres: readonly string[],
+  genres: readonly GenreOption[],
 ): CollectionQuery {
   const status = params.get('status');
   const sort = params.get('sort');
@@ -93,9 +109,9 @@ export function parseCollectionQuery(
     q: params.get('q') ?? DEFAULT_QUERY.q,
     status: STATUS_FILTERS.find((candidate) => candidate === status) ?? DEFAULT_QUERY.status,
     genre:
-      genre === ''
-        ? DEFAULT_QUERY.genre
-        : (genres.find((candidate) => normalizeTitle(candidate) === genre) ?? DEFAULT_QUERY.genre),
+      genres.find(
+        ({ value, label }) => normalizeTitle(value) === genre || normalizeTitle(label) === genre,
+      )?.value ?? DEFAULT_QUERY.genre,
     sort: COLLECTION_SORTS.find((candidate) => candidate === sort) ?? DEFAULT_QUERY.sort,
   };
 }
@@ -110,18 +126,25 @@ export function collectionQueryToParams(query: CollectionQuery): URLSearchParams
   return params;
 }
 
-function matches(item: CollectionItem, query: CollectionQuery): boolean {
+/** Whether a game has the genre of the query, by its slug or by what the player reads. */
+function hasGenre(item: CollectionItem, genre: string, locale: Locale): boolean {
+  const wanted = normalizeTitle(genre);
+  const label = normalizeTitle(tagLabel(locale, 'genres', { slug: genre, name: genre }));
+  return item.game.genres.some(
+    (tag) =>
+      tag.slug === genre ||
+      [wanted, label].includes(normalizeTitle(tagLabel(locale, 'genres', tag))),
+  );
+}
+
+function matches(item: CollectionItem, query: CollectionQuery, locale: Locale): boolean {
   const needle = normalizeTitle(query.q);
   if (needle !== '' && !normalizeTitle(item.game.title).includes(needle)) return false;
   if (query.status === 'none' && item.entry) return false;
   if (query.status !== 'all' && query.status !== 'none' && item.entry?.status !== query.status) {
     return false;
   }
-  if (query.genre !== '') {
-    const wanted = normalizeTitle(query.genre);
-    if (!item.game.genres.some((genre) => normalizeTitle(genre.name) === wanted)) return false;
-  }
-  return true;
+  return query.genre === '' || hasGenre(item, query.genre, locale);
 }
 
 type Compare = (a: CollectionItem, b: CollectionItem) => number;
@@ -164,7 +187,7 @@ export function applyCollectionQuery(
   query: CollectionQuery,
   locale: Locale = DEFAULT_LOCALE,
 ): CollectionItem[] {
-  const result = collection.filter((item) => matches(item, query));
+  const result = collection.filter((item) => matches(item, query, locale));
   const sorter = sorterFor(query.sort, locale);
   return sorter ? result.sort(sorter) : result;
 }

@@ -59,7 +59,8 @@ export function PolaroidCard({
           src={coverUrl}
           alt={t('game.coverAlt', { title })}
           loading="lazy"
-          className="h-full w-full object-cover"
+          // Catalogue covers are 3:4: the top, where the title usually is, stays in the square.
+          className="h-full w-full object-cover object-top"
         />
       ) : (
         <CoverPlaceholder title={title} />

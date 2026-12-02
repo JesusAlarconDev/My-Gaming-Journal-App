@@ -17,11 +17,11 @@ async function openAt(path: string) {
   return router;
 }
 
-const removeButton = () => screen.findByRole('button', { name: 'Eliminar juego' });
+const removeButton = () => screen.findByRole('button', { name: 'Quitar de mi colección' });
 const dialog = () => screen.queryByRole('dialog');
 /** The button of the question, not the one of the page (the page is inert while it is open). */
 const confirm = () =>
-  screen.getAllByRole('button', { name: 'Eliminar juego', hidden: true }).at(-1)!;
+  screen.getAllByRole('button', { name: 'Quitar de mi colección', hidden: true }).at(-1)!;
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -32,7 +32,7 @@ describe('Game page: remove the game', () => {
     useFastServices();
     await openAt('/collection/game-hades');
     const button = await removeButton();
-    expect(button).toHaveAttribute('title', 'Eliminar juego');
+    expect(button).toHaveAttribute('title', 'Quitar de mi colección');
     expect(button).not.toHaveTextContent(/\S/);
     const back = screen.getByRole('link', { name: 'Volver a la Colección' });
     // Same row as the way back, ahead of the title, the data and the main action.
@@ -49,7 +49,7 @@ describe('Game page: remove the game', () => {
     await openAt(`/collection/${id}`);
     fireEvent.click(await removeButton());
     const question = await screen.findByRole('dialog');
-    expect(question).toHaveAccessibleName(/^¿Eliminar .+ de tu colección\?$/);
+    expect(question).toHaveAccessibleName(/^¿Quitar .+ de tu colección\?$/);
     expect(question).toHaveTextContent(text);
     expect(question).not.toHaveTextContent(/Restaurar datos de ejemplo/);
   });
@@ -91,7 +91,7 @@ describe('Game page: remove the game', () => {
     fireEvent.click(confirm());
 
     expect(
-      await screen.findByText('No se pudo eliminar el juego. Inténtalo de nuevo.'),
+      await screen.findByText('No se pudo quitar el juego. Inténtalo de nuevo.'),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/collection/game-hades');
     expect(dialog()).toBeNull();
@@ -118,7 +118,7 @@ describe('Game page: "Deshacer" in the Collection', () => {
     expect(screen.queryByRole('heading', { level: 3, name: 'Hades' })).toBeNull();
     expect(screen.getAllByRole('article')).toHaveLength(18);
     expect(
-      await screen.findByText('«Hades» eliminado de tu colección, con su entrada'),
+      await screen.findByText('«Hades» quitado de tu colección, con su entrada'),
     ).toBeVisible();
     expect(undo()).toBeVisible();
     // Only once: the history no longer carries it.
@@ -130,7 +130,7 @@ describe('Game page: "Deshacer" in the Collection', () => {
     useFastServices();
     const router = await openAt('/collection/game-elden-ring');
     await removeFromItsPage(router);
-    expect(await screen.findByText('«Elden Ring» eliminado de tu colección')).toBeVisible();
+    expect(await screen.findByText('«Elden Ring» quitado de tu colección')).toBeVisible();
   });
 
   it('brings back the game and its entry, announces it and puts the focus on its card', async () => {

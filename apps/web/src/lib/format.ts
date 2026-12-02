@@ -1,8 +1,10 @@
-import type { Locale } from '@game-journal/contracts';
+import type { Locale, ReleaseDate } from '@game-journal/contracts';
 import { getLocale, LOCALE_TAGS, t } from './i18n';
 
 const dateFormats = new Map<Locale, Intl.DateTimeFormat>();
 const numberFormats = new Map<Locale, Intl.NumberFormat>();
+const releaseDayFormats = new Map<Locale, Intl.DateTimeFormat>();
+const releaseMonthFormats = new Map<Locale, Intl.DateTimeFormat>();
 
 function cached<T>(cache: Map<Locale, T>, create: (tag: string) => T): T {
   const locale = getLocale();
@@ -45,4 +47,26 @@ export function formatDecimal(value: number): string {
     numberFormats,
     (tag) => new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }),
   ).format(value);
+}
+
+/** A release date with as much of it as is known: "24 de febrero de 2017", "T3 2027", "2027". */
+export function formatReleaseDate({ date, precision }: ReleaseDate): string {
+  const day = new Date(`${date}T00:00:00.000Z`);
+  const year = day.getUTCFullYear();
+  if (precision === 'year') return String(year);
+  if (precision === 'quarter') {
+    return t('format.quarter', { quarter: Math.floor(day.getUTCMonth() / 3) + 1, year });
+  }
+  const [cache, parts] =
+    precision === 'month'
+      ? [releaseMonthFormats, { month: 'long', year: 'numeric' } as const]
+      : [releaseDayFormats, { day: 'numeric', month: 'long', year: 'numeric' } as const];
+  return cached(cache, (tag) => new Intl.DateTimeFormat(tag, { ...parts, timeZone: 'UTC' })).format(
+    day,
+  );
+}
+
+/** A duration in seconds as whole hours, at least one: "27 h". */
+export function formatHours(seconds: number): string {
+  return t('format.hours', { hours: Math.max(1, Math.round(seconds / 3600)) });
 }

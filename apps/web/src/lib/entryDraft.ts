@@ -13,7 +13,11 @@ import type { TranslateParams, TranslationKey } from './i18n';
 export const MINUTES_MAX = 59;
 
 /** The game of a draft: one that exists, or a title the player typed that becomes a new game on save. */
-export type DraftGame = { kind: 'existing'; gameId: string } | { kind: 'new'; title: string };
+export type DraftGame =
+  | { kind: 'existing'; gameId: string }
+  | { kind: 'new'; title: string }
+  /** A catalogue game the player does not have: it is added when the entry is saved. */
+  | { kind: 'catalog'; igdbId: number; title: string; coverUrl?: string };
 
 /**
  * What the form holds while the player writes. Dates are `YYYY-MM-DD` and numbers are text,

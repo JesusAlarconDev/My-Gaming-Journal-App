@@ -41,11 +41,9 @@ export function EditSpread({
   const isSpread = layout === 'spread';
   const chosen = draft.game;
   const title =
-    chosen?.kind === 'new'
-      ? chosen.title
-      : chosen
-        ? collection.find((item) => item.game.id === chosen.gameId)?.game.title
-        : undefined;
+    chosen?.kind === 'existing'
+      ? collection.find((item) => item.game.id === chosen.gameId)?.game.title
+      : chosen?.title;
 
   const first = (
     <EditFirstPage

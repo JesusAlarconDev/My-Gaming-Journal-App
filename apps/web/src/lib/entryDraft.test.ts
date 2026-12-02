@@ -307,3 +307,14 @@ describe('todayLocal', () => {
     expect(todayLocal(new Date(2026, 10, 9, 0, 5))).toBe('2026-11-09');
   });
 });
+
+describe('a catalogue game in the draft (012)', () => {
+  it('is a valid game to save', () => {
+    const draft = {
+      ...emptyDraft(),
+      status: 'playing' as const,
+      game: { kind: 'catalog' as const, igdbId: 104, title: 'Hollow Knight: Silksong' },
+    };
+    expect(validateDraft(draft, '2026-12-02')).toEqual({});
+  });
+});

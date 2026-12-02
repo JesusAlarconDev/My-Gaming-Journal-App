@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { DEFAULT_QUERY, type CollectionQuery } from '@/lib/collectionView';
 import { CollectionFilters } from './CollectionFilters';
 
-const GENRES = ['Acción', 'RPG'];
+const GENRES = ['Acción', 'RPG'].map((name) => ({ value: name, label: name }));
 
 function setup(props: Partial<React.ComponentProps<typeof CollectionFilters>> = {}) {
   const handlers = {

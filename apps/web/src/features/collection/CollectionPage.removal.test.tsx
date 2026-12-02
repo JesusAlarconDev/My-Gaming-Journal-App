@@ -23,14 +23,14 @@ const mainActionOf = (title: string) =>
     'link',
     { name: /Escribir entrada|Ver en el diario/ },
   );
-const confirm = () => screen.getByRole('button', { name: 'Eliminar juego' });
+const confirm = () => screen.getByRole('button', { name: 'Quitar de mi colección' });
 const undo = () => screen.getByRole('button', { name: 'Deshacer' });
 const dialog = () => screen.queryByRole('dialog');
 
-/** Chooses "Eliminar juego" in the menu of a card; the question stays open. */
+/** Chooses "Quitar de mi colección" in the menu of a card; the question stays open. */
 function ask(title: string) {
   fireEvent.click(menuOf(title));
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Eliminar juego' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Quitar de mi colección' }));
 }
 /** Removes a game the way the player does: menu, option, and agree. */
 function remove(title: string) {
@@ -71,12 +71,12 @@ describe('Collection: the menu of a card', () => {
     expect(picture).toHaveAttribute('href', '/collection/game-hades');
   });
 
-  it('opens a menu with "Eliminar juego" and closes it with Escape', async () => {
+  it('opens a menu with "Quitar de mi colección" and closes it with Escape', async () => {
     useFastServices();
     renderApp(pages, '/collection');
     await loaded();
     fireEvent.click(menuOf('Hades'));
-    const option = screen.getByRole('menuitem', { name: 'Eliminar juego' });
+    const option = screen.getByRole('menuitem', { name: 'Quitar de mi colección' });
     expect(option).toHaveFocus();
     fireEvent.keyDown(option, { key: 'Escape' });
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
@@ -91,7 +91,7 @@ describe('Collection: asking before removing a game', () => {
     await loaded();
     ask('Elden Ring');
 
-    const question = screen.getByRole('dialog', { name: '¿Eliminar Elden Ring de tu colección?' });
+    const question = screen.getByRole('dialog', { name: '¿Quitar Elden Ring de tu colección?' });
     expect(question).toHaveAccessibleDescription(/El juego se quitará de tu colección/);
     expect(question).toHaveAccessibleDescription(/Podrás deshacerlo durante unos segundos/);
     expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus();
@@ -154,7 +154,7 @@ describe('Collection: removing a game', () => {
     expect(titles()).toHaveLength(18);
     expect(count()).toBe('18 de 18 juegos');
     expect(dialog()).not.toBeInTheDocument();
-    expect(screen.getByText('«Hades» eliminado de tu colección, con su entrada')).toBeVisible();
+    expect(screen.getByText('«Hades» quitado de tu colección, con su entrada')).toBeVisible();
     expect(undo()).toBeInTheDocument();
     expect(await fast.games.getGame('game-hades')).toBeUndefined();
     expect((await fast.journal.listEntries()).map((entry) => entry.gameId)).not.toContain(
@@ -167,7 +167,7 @@ describe('Collection: removing a game', () => {
     renderApp(pages, '/collection');
     await loaded();
     remove('Elden Ring');
-    expect(await screen.findByText('«Elden Ring» eliminado de tu colección')).toBeVisible();
+    expect(await screen.findByText('«Elden Ring» quitado de tu colección')).toBeVisible();
   });
 
   it('keeps the search, filters and order of the address, and the focus on the next card', async () => {
@@ -250,7 +250,7 @@ describe('Collection: removing a game', () => {
     remove('Hades');
 
     expect(
-      await screen.findByText('No se pudo eliminar el juego. Inténtalo de nuevo.'),
+      await screen.findByText('No se pudo quitar el juego. Inténtalo de nuevo.'),
     ).toBeVisible();
     expect(dialog()).not.toBeInTheDocument();
     expect(titles()).toHaveLength(19);
@@ -272,7 +272,8 @@ describe('Collection: removing a game', () => {
     remove('Journey');
 
     expect(await screen.findByText('Tu colección está vacía')).toBeVisible();
-    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    // The catalogue search stays; the one of the player's own games has nothing to search.
+    expect(screen.queryByRole('searchbox', { name: 'Buscar por título' })).not.toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByText('Tu colección está vacía').closest('[tabindex="-1"]')).toHaveFocus(),
     );
@@ -287,14 +288,14 @@ describe('Collection: removing a game', () => {
     const { router } = renderApp(pages, '/collection');
     await loaded();
     remove('Elden Ring');
-    await screen.findByText('«Elden Ring» eliminado de tu colección');
+    await screen.findByText('«Elden Ring» quitado de tu colección');
 
     // Wait for the other view to be on screen, so the Collection really goes away and comes back.
     await act(() => router.navigate('/profile'));
     await screen.findByRole('region', { name: 'Tus números' });
     await act(() => router.navigate('/collection'));
     await loaded();
-    expect(screen.queryByText('«Elden Ring» eliminado de tu colección')).not.toBeInTheDocument();
+    expect(screen.queryByText('«Elden Ring» quitado de tu colección')).not.toBeInTheDocument();
     expect(titles()).not.toContain('Elden Ring');
   });
 });
@@ -358,7 +359,7 @@ describe('Collection: undoing the removal of a game', () => {
     await waitFor(() => expect(titles()).not.toContain('Elden Ring'));
     remove('Hades');
     await waitFor(() => expect(titles()).not.toContain('Hades'));
-    expect(screen.queryByText('«Elden Ring» eliminado de tu colección')).not.toBeInTheDocument();
+    expect(screen.queryByText('«Elden Ring» quitado de tu colección')).not.toBeInTheDocument();
 
     fireEvent.click(undo());
     await waitFor(() => expect(titles()).toContain('Hades'));
@@ -376,7 +377,7 @@ describe('Collection: undoing the removal of a game', () => {
     fireEvent.click(undo());
 
     expect(
-      await screen.findByText('No se puede deshacer: ya existe un juego con ese título.'),
+      await screen.findByText('No se puede deshacer: ese juego ya vuelve a estar en tu colección.'),
     ).toBeVisible();
     expect(
       (await fast.games.listGames()).filter((game) => game.title === 'Elden Ring'),

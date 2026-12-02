@@ -316,7 +316,8 @@ describe('Collection: with no games', () => {
     vi.spyOn(services.games, 'listGames').mockResolvedValue([]);
     renderApp(pages, '/collection');
     expect(await screen.findByText('Tu colección está vacía')).toBeInTheDocument();
-    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    // The catalogue search stays; the one of the player's own games has nothing to search.
+    expect(screen.queryByRole('searchbox', { name: 'Buscar por título' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /filtros/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });

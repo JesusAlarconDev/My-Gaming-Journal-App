@@ -58,7 +58,8 @@ export function EditFirstPage({
     chosen?.kind === 'existing'
       ? collection.find((item) => item.game.id === chosen.gameId)?.game
       : undefined;
-  const title = chosen?.kind === 'new' ? chosen.title : known?.title;
+  const title = chosen && chosen.kind !== 'existing' ? chosen.title : known?.title;
+  const coverUrl = chosen?.kind === 'catalog' ? chosen.coverUrl : known?.coverUrl;
   const gameError = message(errors.game);
 
   useEffect(() => {
@@ -110,6 +111,9 @@ export function EditFirstPage({
             </button>
           )}
           {gameError && <FieldError id={gameErrorId}>{gameError}</FieldError>}
+          {chosen?.kind === 'catalog' && (
+            <p className="text-sm text-cocoa-soft">{t('book.search.willAddNote')}</p>
+          )}
         </div>
       ) : (
         <div className="space-y-3">
@@ -127,7 +131,7 @@ export function EditFirstPage({
       )}
 
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-        {title && <GameCover game={{ title, coverUrl: known?.coverUrl }} />}
+        {title && <GameCover game={{ title, coverUrl }} />}
         <RatingInput
           name="entry-rating"
           legend={t('book.fields.ratingGroup')}

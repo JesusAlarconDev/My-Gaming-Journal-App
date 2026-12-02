@@ -75,15 +75,15 @@ describe('GameSearchCombobox', () => {
       const list = screen.getByRole('listbox');
       expect(box).toHaveAttribute('aria-expanded', 'true');
       expect(box).toHaveAttribute('aria-controls', list.id);
-      expect(within(list).getByRole('option', { name: 'Hollow Knight' })).toBeInTheDocument();
+      expect(within(list).getByRole('option', { name: /^Hollow Knight/ })).toBeInTheDocument();
     });
 
     it('filters ignoring case and accents', () => {
       const { type } = setup();
       type('POKEMON');
-      expect(screen.getByRole('option', { name: 'Pokémon Rojo' })).toBeInTheDocument();
+      expect(screen.getByRole('option', { name: /^Pokémon Rojo/ })).toBeInTheDocument();
       type('hollow');
-      expect(screen.queryByRole('option', { name: 'Pokémon Rojo' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('option', { name: /^Pokémon Rojo/ })).not.toBeInTheDocument();
     });
 
     it('stays closed for blank text', () => {
@@ -122,7 +122,7 @@ describe('GameSearchCombobox', () => {
       const option = screen.getByRole('option', { name: /Hades/ });
       expect(option).toHaveTextContent('Ya está en tu diario · Ir a su entrada');
       type('hollow');
-      expect(screen.getByRole('option', { name: 'Hollow Knight' })).not.toHaveTextContent(
+      expect(screen.getByRole('option', { name: /^Hollow Knight/ })).not.toHaveTextContent(
         'Ya está en tu diario',
       );
     });
@@ -252,7 +252,7 @@ describe('GameSearchCombobox', () => {
     it('reports an existing game of the catalogue', () => {
       const { type, onSelect } = setup();
       type('disco');
-      fireEvent.click(screen.getByRole('option', { name: 'Disco Elysium' }));
+      fireEvent.click(screen.getByRole('option', { name: /^Disco Elysium/ }));
       expect(onSelect).toHaveBeenCalledWith({ kind: 'existing', gameId: 'disco' });
     });
 
@@ -282,7 +282,7 @@ describe('GameSearchCombobox', () => {
     it('empties the field and closes the list once something is chosen', () => {
       const { box, type, onSelect } = setup();
       type('disco');
-      fireEvent.click(screen.getByRole('option', { name: 'Disco Elysium' }));
+      fireEvent.click(screen.getByRole('option', { name: /^Disco Elysium/ }));
       expect(onSelect).toHaveBeenCalledTimes(1);
       expect(box).toHaveValue('');
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
@@ -291,7 +291,7 @@ describe('GameSearchCombobox', () => {
     it('keeps the focus in the field when an option is pressed', () => {
       const { type } = setup();
       type('disco');
-      const option = screen.getByRole('option', { name: 'Disco Elysium' });
+      const option = screen.getByRole('option', { name: /^Disco Elysium/ });
       const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
       option.dispatchEvent(press);
       expect(press.defaultPrevented).toBe(true);
@@ -336,5 +336,58 @@ describe('GameSearchCombobox', () => {
     type('Algo');
     expect(screen.getAllByRole('option')).toHaveLength(1);
     expect(screen.getByRole('option')).toHaveTextContent('Añadir «Algo» como juego nuevo');
+  });
+});
+
+describe('GameSearchCombobox with the catalogue (012)', () => {
+  it('moves with the keyboard through both groups and chooses a catalogue game', async () => {
+    const { box, type, key, onSelect } = setup();
+    type('hollow');
+    await screen.findByRole('option', { name: /Silksong/ });
+
+    // The player's own "Hollow Knight" comes first; then the catalogue's two.
+    key('ArrowDown');
+    key('ArrowDown');
+    key('ArrowDown');
+    const chosen = screen.getAllByRole('option')[2]!;
+    expect(box).toHaveAttribute('aria-activedescendant', chosen.id);
+    expect(chosen).toHaveTextContent('Silksong');
+    key('Enter');
+    expect(onSelect).toHaveBeenCalledWith({
+      kind: 'catalog',
+      igdbId: 104,
+      title: 'Hollow Knight: Silksong',
+    });
+  });
+
+  it('keeps the highlighted option when the results arrive above it', async () => {
+    const { box, type, key } = setup();
+    type('silk');
+    key('ArrowDown');
+    const create = screen.getByRole('option', { name: /como juego nuevo/ });
+    expect(box).toHaveAttribute('aria-activedescendant', create.id);
+    await screen.findByRole('option', { name: /Silksong/ });
+    expect(box).toHaveAttribute('aria-activedescendant', create.id);
+  });
+
+  it('lists a game of the collection once, when the catalogue finds it too', async () => {
+    const mine: CollectionItem = {
+      game: { ...game('doom', 'Doom'), source: 'igdb', igdbId: 102 },
+    };
+    const { type } = setup({ collection: [mine] });
+    type('doom');
+    // The other "Doom" of the catalogue is a different game.
+    await screen.findByRole('option', { name: /Doom \(2016\)/ });
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+    expect(screen.queryByRole('option', { name: /1993/ })).not.toBeInTheDocument();
+  });
+
+  it('announces the search and its results', async () => {
+    const { type } = setup();
+    type('silk');
+    const live = document.querySelector('[aria-live="polite"]')!;
+    expect(live).toHaveTextContent('Buscando en el catálogo…');
+    await screen.findByRole('option', { name: /Silksong/ });
+    expect(live).toHaveTextContent('1 resultado en el catálogo');
   });
 });
