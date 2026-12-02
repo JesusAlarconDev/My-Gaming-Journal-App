@@ -6,6 +6,11 @@ export const en: Translations = {
     tagline: 'Your personal journal of the worlds you have played',
     skipToContent: 'Skip to content',
     greeting: 'Hi, {name}',
+    accountMenu: {
+      label: 'Account menu',
+      profile: 'My profile',
+      logout: 'Sign out',
+    },
   },
   nav: {
     label: 'Main navigation',
@@ -286,7 +291,6 @@ export const en: Translations = {
     account: {
       title: 'Account',
       email: 'Email',
-      logout: 'Sign out',
       logoutAll: 'Sign out everywhere',
       logoutAllTitle: 'Sign out everywhere?',
       logoutAllConfirm: 'You will be signed out on all your devices, this one too.',
@@ -297,9 +301,11 @@ export const en: Translations = {
       currentPassword: 'Current password',
       newPassword: 'New password',
       confirmPassword: 'Repeat the new password',
-      changePasswordSubmit: 'Change password',
-      changingPassword: 'Changing…',
+      changePasswordSubmit: 'Save password',
+      changingPassword: 'Saving…',
       passwordChanged: 'Password changed. Your other sessions were closed.',
+      passwordTitle: 'Password',
+      cancel: 'Cancel',
     },
   },
   status: {
@@ -341,6 +347,8 @@ export const en: Translations = {
     },
     password: {
       requirements: 'The password needs:',
+      summary:
+        'At least 12 characters, with an upper-case letter, a lower-case letter and a symbol.',
       met: '(done)',
       unmet: '(missing)',
       rule: {

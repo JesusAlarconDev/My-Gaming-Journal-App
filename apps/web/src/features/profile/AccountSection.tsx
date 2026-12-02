@@ -1,14 +1,30 @@
-import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useSession } from '@/hooks/useSession';
+import { cx } from '@/lib/cx';
 import { useT } from '@/lib/i18n';
 import { ChangePasswordForm } from './ChangePasswordForm';
 
-/** The player's account: their email, the password, and signing out (RF-23). */
+/**
+ * The account in the profile (RF-30), in two cards: the account (email, signing out everywhere)
+ * and the password, whose form opens on demand. Signing out of this browser is in the header's
+ * account menu.
+ */
 export function AccountSection() {
+  return (
+    <>
+      <AccountCard />
+      <PasswordCard />
+    </>
+  );
+}
+
+function AccountCard() {
   const t = useT();
-  const { session, logout, logoutAll } = useSession();
+  const { session, logoutAll } = useSession();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -25,32 +41,28 @@ export function AccountSection() {
   };
 
   return (
-    <section aria-labelledby="profile-account-title" className="space-y-8">
-      <h2 id="profile-account-title" className="font-display text-2xl">
-        {t('profile.account.title')}
-      </h2>
-      {session.status === 'signedIn' && (
-        <dl>
-          <dt className="text-sm font-semibold">{t('profile.account.email')}</dt>
-          <dd className="break-all">{session.user.email}</dd>
-        </dl>
-      )}
-      <div>
-        <div className="flex flex-wrap gap-3">
-          <Button variant="secondary" onClick={() => void logout()}>
-            {t('profile.account.logout')}
-          </Button>
+    <section aria-labelledby="profile-account-title">
+      <Card className="space-y-5">
+        <h2 id="profile-account-title" className="font-display text-2xl">
+          {t('profile.account.title')}
+        </h2>
+        {session.status === 'signedIn' && (
+          <dl>
+            <dt className="text-sm font-semibold">{t('profile.account.email')}</dt>
+            <dd className="break-all">{session.user.email}</dd>
+          </dl>
+        )}
+        <div>
           <Button variant="danger" onClick={() => setConfirming(true)}>
             {t('profile.account.logoutAll')}
           </Button>
+          {failed && (
+            <p role="alert" className="mt-3 text-sm font-semibold text-rose-deep">
+              {t('profile.account.logoutAllError')}
+            </p>
+          )}
         </div>
-        {failed && (
-          <p role="alert" className="mt-3 text-sm font-semibold text-rose-deep">
-            {t('profile.account.logoutAllError')}
-          </p>
-        )}
-      </div>
-      <ChangePasswordForm />
+      </Card>
       <ConfirmDialog
         open={confirming}
         title={t('profile.account.logoutAllTitle')}
@@ -62,6 +74,58 @@ export function AccountSection() {
         destructive
         busy={busy}
       />
+    </section>
+  );
+}
+
+function PasswordCard() {
+  const t = useT();
+  const formId = useId();
+  const toggle = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [changed, setChanged] = useState(false);
+
+  const close = (wasChanged: boolean) => {
+    setOpen(false);
+    setChanged(wasChanged);
+    toggle.current?.focus();
+  };
+
+  return (
+    <section aria-labelledby="profile-password-title">
+      <Card>
+        <h2 id="profile-password-title" className="mb-4 font-display text-2xl">
+          {t('profile.account.passwordTitle')}
+        </h2>
+        <Button
+          ref={toggle}
+          variant="secondary"
+          aria-expanded={open}
+          aria-controls={open ? formId : undefined}
+          onClick={() => {
+            setChanged(false);
+            setOpen((current) => !current);
+          }}
+        >
+          {t('profile.account.changePassword')}
+          <ChevronDown
+            aria-hidden="true"
+            size={18}
+            className={cx('motion-safe:transition-transform', open && 'rotate-180')}
+          />
+        </Button>
+        {open && (
+          <ChangePasswordForm
+            id={formId}
+            onChanged={() => close(true)}
+            onCancel={() => close(false)}
+          />
+        )}
+        {/* Always there, so the change is announced. */}
+        <p aria-live="polite" className="mt-3 text-sm text-cocoa-soft empty:mt-0">
+          {changed ? t('profile.account.passwordChanged') : ''}
+        </p>
+      </Card>
     </section>
   );
 }

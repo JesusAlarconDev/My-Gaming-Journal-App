@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { PasswordRequirements } from '@/components/PasswordRequirements';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
@@ -18,28 +18,35 @@ const EMPTY: Record<PasswordChangeField, string> = {
   confirmPassword: '',
 };
 
-/** Changes the password; the other sessions are closed and this one stays open (RF-4). */
-export function ChangePasswordForm() {
+interface ChangePasswordFormProps {
+  id: string;
+  /** The password changed: the other sessions are closed and this one stays open (RF-4). */
+  onChanged: () => void;
+  onCancel: () => void;
+}
+
+/** The fields to change the password, shown when the player asks for them (RF-30). */
+export function ChangePasswordForm({ id, onChanged, onCancel }: ChangePasswordFormProps) {
   const t = useT();
   const { changePassword } = useSession();
   const requirementsId = useId();
-  const [changed, setChanged] = useState(false);
 
   const form = useAuthForm({
     fields: FIELDS,
     initial: EMPTY,
     validate: validatePasswordChange,
-    send: ({ currentPassword, newPassword }) => {
-      setChanged(false);
-      return changePassword({ currentPassword, newPassword });
-    },
+    send: ({ currentPassword, newPassword }) => changePassword({ currentPassword, newPassword }),
     focusOnError: 'currentPassword',
-    onSuccess: () => setChanged(true),
+    onSuccess: onChanged,
   });
 
+  const cancel = () => {
+    form.reset();
+    onCancel();
+  };
+
   return (
-    <form noValidate onSubmit={form.submit} className="max-w-md space-y-5">
-      <h3 className="font-display text-xl">{t('profile.account.changePassword')}</h3>
+    <form id={id} noValidate onSubmit={form.submit} className="mt-4 max-w-md space-y-4">
       <TextField
         {...form.field('currentPassword')}
         label={t('profile.account.currentPassword')}
@@ -67,15 +74,16 @@ export function ChangePasswordForm() {
           {form.formError}
         </p>
       )}
-      {/* Always there, so the change is announced. */}
-      <p aria-live="polite" className="text-sm text-cocoa-soft">
-        {changed ? t('profile.account.passwordChanged') : ''}
-      </p>
-      <Button type="submit" variant="secondary" disabled={form.busy}>
-        {form.busy
-          ? t('profile.account.changingPassword')
-          : t('profile.account.changePasswordSubmit')}
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" disabled={form.busy}>
+          {form.busy
+            ? t('profile.account.changingPassword')
+            : t('profile.account.changePasswordSubmit')}
+        </Button>
+        <Button variant="ghost" onClick={cancel} disabled={form.busy}>
+          {t('profile.account.cancel')}
+        </Button>
+      </div>
     </form>
   );
 }

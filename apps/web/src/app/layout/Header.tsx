@@ -1,5 +1,6 @@
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useT } from '@/lib/i18n';
+import { AccountMenu } from './AccountMenu';
 import { Brand } from './Brand';
 
 export function Header() {
@@ -12,9 +13,7 @@ export function Header() {
         <Brand />
       </div>
       <p className="hidden font-hand text-2xl text-cocoa-soft md:block">{t('app.tagline')}</p>
-      {user.status === 'success' && (
-        <p className="font-hand text-2xl">{t('app.greeting', { name: user.data.displayName })}</p>
-      )}
+      {user.status === 'success' && <AccountMenu name={user.data.displayName} />}
     </header>
   );
 }

@@ -35,7 +35,7 @@ export function LoginPage() {
           {t('auth.sessionExpired')}
         </p>
       )}
-      <form noValidate onSubmit={form.submit} className="space-y-5">
+      <form noValidate onSubmit={form.submit} className="space-y-4">
         <TextField
           {...form.field('email')}
           label={t('auth.field.email')}

@@ -74,7 +74,7 @@ La Fase 3 se entrega en este orden (ver PRD §7), cada feature con su spec aprob
 
 `react`, `react-dom`, `react-router-dom`, `tailwindcss`, `vite`, `typescript`, `vitest`, `@testing-library/react`, `eslint`, `prettier`. Nada de backend, auth ni librerías de UI/animación hasta que se justifiquen.
 
-Dependencias de la API (feature 009, justificadas en su plan): `express` 5, `mongoose`, `helmet` y `zod` (también en `contracts`); en desarrollo, `tsx`, `supertest` y `mongodb-memory-server`. Las variables de entorno las carga Node (`--env-file-if-exists`), sin `dotenv`. La 010 quitó `cors` (la web llega por el proxy de Vite) y no añadió dependencias: los servicios HTTP usan el `fetch` de la plataforma.
+Dependencias de la API (feature 009, justificadas en su plan): `express` 5, `mongoose`, `helmet` y `zod` (también en `contracts`); en desarrollo, `tsx`, `supertest` y `mongodb-memory-server`. Las variables de entorno las carga Node (`--env-file-if-exists`), sin `dotenv`. La 010 quitó `cors` (la web llega por el proxy de Vite) y no añadió dependencias: los servicios HTTP usan el `fetch` de la plataforma. La 011 añadió a la API `argon2` (hash Argon2id, nativa con binarios precompilados), `jose` (JWT, sin dependencias) y `express-rate-limit` (límite de intentos, en memoria); la cookie se lee sin `cookie-parser` y la aleatoriedad y los SHA-256 vienen de `node:crypto`. La web no añadió nada.
 
 ## 6. Decisiones pendientes
 

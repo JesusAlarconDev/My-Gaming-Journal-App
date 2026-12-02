@@ -40,12 +40,16 @@ describe('RegisterPage', () => {
     expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/login');
   });
 
-  it('shows the password rules, read with the field, and marks them as the player types', () => {
+  it('sums up the password rules, then marks them as the player types, read with the field (CA 26)', () => {
     openRegister();
     expect(password()).toHaveAccessibleDescription(
-      expect.stringContaining('Al menos 12 caracteres (pendiente)'),
+      'Mínimo 12 caracteres, con mayúscula, minúscula y un símbolo.',
     );
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
     fill({ password: 'cozy-journal' });
+    expect(password()).toHaveAccessibleDescription(
+      expect.stringContaining('Al menos 12 caracteres (cumplido)'),
+    );
     expect(rules()).toEqual([
       'Al menos 12 caracteres (cumplido)',
       'Una letra mayúscula (pendiente)',

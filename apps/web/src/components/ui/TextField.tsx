@@ -46,7 +46,7 @@ export function TextField({
         {...input}
       />
       {hint && (
-        <p id={hintId} className="mt-1 text-sm text-cocoa-soft">
+        <p id={hintId} className="mt-0.5 text-xs text-cocoa-soft">
           {hint}
         </p>
       )}

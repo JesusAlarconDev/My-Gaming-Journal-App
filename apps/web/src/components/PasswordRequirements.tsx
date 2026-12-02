@@ -13,17 +13,26 @@ interface PasswordRequirementsProps {
 }
 
 /**
- * What a new password still needs, updated as the player types. Each rule says in words whether it
- * is met (not only with its colour or icon), and nothing is announced on every key press: the field
- * reads the list when it gets the focus.
+ * What a new password needs. Before typing, one line sums the rules up (the instructions come
+ * first); once the player types, each rule says in words whether it is met (not only with its
+ * colour or icon). Nothing is announced on every key press: the field reads this when it gets the
+ * focus.
  */
 export function PasswordRequirements({ password, id }: PasswordRequirementsProps) {
   const t = useT();
   const problems = passwordProblems(password);
   const rules = problems.includes('max_length') ? [...LISTED, 'max_length' as const] : LISTED;
 
+  if (password === '') {
+    return (
+      <p id={id} className="mt-0.5 text-xs text-cocoa-soft">
+        {t('auth.password.summary')}
+      </p>
+    );
+  }
+
   return (
-    <div id={id} className="mt-2 text-sm">
+    <div id={id} className="mt-1 text-sm">
       <p className="text-cocoa-soft">{t('auth.password.requirements')}</p>
       <ul className="mt-1 space-y-1">
         {rules.map((rule) => {

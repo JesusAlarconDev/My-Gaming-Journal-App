@@ -6,13 +6,21 @@ const items = () => within(screen.getByRole('list')).getAllByRole('listitem');
 const texts = () => items().map((item) => item.textContent);
 
 describe('PasswordRequirements', () => {
-  it('lists the four rules, all missing at first', () => {
-    render(<PasswordRequirements id="rules" password="" />);
+  it('sums the rules up in one line before anything is typed (CA 26)', () => {
+    const { container } = render(<PasswordRequirements id="rules" password="" />);
+    expect(container.querySelector('#rules')).toHaveTextContent(
+      'Mínimo 12 caracteres, con mayúscula, minúscula y un símbolo.',
+    );
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  it('lists the four rules once something is typed (CA 26)', () => {
+    render(<PasswordRequirements id="rules" password="a" />);
     expect(screen.getByText('La contraseña necesita:')).toBeInTheDocument();
     expect(texts()).toEqual([
       'Al menos 12 caracteres (pendiente)',
       'Una letra mayúscula (pendiente)',
-      'Una letra minúscula (pendiente)',
+      'Una letra minúscula (cumplido)',
       'Un símbolo (por ejemplo ! # €) (pendiente)',
     ]);
   });

@@ -234,3 +234,24 @@ Preguntas abiertas: ninguna.
 - **`data-model.md`:** `User` gana `email` y, internos de la API, `passwordHash`; nueva entidad `Session` (usuario, hash del refresh token, caducidad, fecha de creación); las reglas de unicidad son por usuario.
 - **`architecture.md`:** §3 (autenticación y rutas públicas), §4 punto 3 de la Fase 3 y §6 #9 decidido.
 - **CLAUDE.md** (al verificar): sin usuario por defecto, `JWT_SECRET`, cuenta de demostración y helpers de tests con sesión.
+
+## 11. Cambios tras la revisión del usuario (2026-12-01)
+
+Tras probar la implementación, el usuario pidió estos cambios de interfaz. Sustituyen lo que digan RF-20 y RF-23 en lo que se contradigan; el resto de la spec no cambia.
+
+**RF-27 Requisitos de la contraseña, en dos tiempos.** En el registro y en el cambio de contraseña, mientras el campo de la contraseña nueva está vacío se muestra **una sola línea** de resumen ("Mínimo 12 caracteres, con mayúscula, minúscula y un símbolo"); en cuanto se escribe algo, la lista con cada regla y su marca de cumplida o pendiente (como hasta ahora: con texto, no solo con color, y sin anunciarse en cada pulsación). El campo sigue descrito por lo que se vea en cada momento. Motivo: no mostrar la lista entera antes de tiempo, sin dejar de dar las instrucciones antes de escribir (WCAG 3.3.2).
+
+**RF-28 Formularios más compactos.** Las pistas bajo un campo (p. ej. "Así te saludará tu diario.") no añaden tanta separación entre campos. Es un ajuste de estilo que verifica el usuario.
+
+**RF-29 Menú de la cuenta en el header.** El saludo del header ("Hola, Alex") pasa a ser un botón con una flecha que abre un menú con "Mi perfil" y "Cerrar sesión". Se comporta **igual que el menú "⋯" de las tarjetas de la Colección** (`GameMenu`, menú ARIA): Enter, Espacio o la flecha abajo lo abren con el foco en la primera opción, las flechas recorren las opciones, Escape lo cierra y devuelve el foco al botón, y Tab, un clic fuera o elegir una opción lo cierran. Está en escritorio y en móvil. "Cerrar sesión" desaparece del Perfil.
+
+**RF-30 Perfil en tarjetas separadas.** La parte de la cuenta del Perfil se divide en dos tarjetas: **"Cuenta"** (el email y "Cerrar todas las sesiones", con su confirmación) y **"Contraseña"**, con un botón "Cambiar contraseña" (`aria-expanded`) que despliega el formulario; el formulario tiene "Cancelar", que lo pliega y vacía los campos. Al cambiarla con éxito, el formulario se pliega, el mensaje de éxito se anuncia y el foco vuelve al botón.
+
+Criterios de aceptación añadidos:
+
+26. Con el campo de la contraseña nueva vacío se ve la línea de resumen y no la lista; al escribir aparece la lista con sus marcas, y el campo queda descrito por lo que se ve (tests).
+27. El botón del saludo abre y cierra el menú con ratón y teclado (flechas incluidas), Escape lo cierra devolviendo el foco, y "Cerrar sesión" lleva a `/login`; "Mi perfil" lleva al Perfil (tests).
+28. El Perfil no tiene "Cerrar sesión"; "Cuenta" y "Contraseña" son tarjetas separadas; el formulario de contraseña está plegado hasta pulsar "Cambiar contraseña", "Cancelar" lo pliega y vacía, y tras cambiarla se pliega con el mensaje de éxito (tests).
+29. El registro, el menú y las tarjetas se ven bien a 360 px y en escritorio, y las pistas no separan de más los campos (revisión visual del usuario).
+
+**Fuera de alcance (decidido en la revisión):** la lógica de la Colección (¿hay catálogo común?, ¿cómo llega un juego a "mi colección"?) se define en la spec de la **012** (proveedor externo de juegos). La propuesta del agente queda anotada en `data-model.md`, "Pendiente de confirmar".

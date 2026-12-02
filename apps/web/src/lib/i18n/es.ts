@@ -4,6 +4,11 @@ export const es = {
     tagline: 'Tu diario personal de los mundos que has jugado',
     skipToContent: 'Saltar al contenido',
     greeting: 'Hola, {name}',
+    accountMenu: {
+      label: 'Menú de la cuenta',
+      profile: 'Mi perfil',
+      logout: 'Cerrar sesión',
+    },
   },
   nav: {
     label: 'Navegación principal',
@@ -284,7 +289,6 @@ export const es = {
     account: {
       title: 'Cuenta',
       email: 'Email',
-      logout: 'Cerrar sesión',
       logoutAll: 'Cerrar todas las sesiones',
       logoutAllTitle: '¿Cerrar todas las sesiones?',
       logoutAllConfirm: 'Se cerrará la sesión en todos tus dispositivos, también en este.',
@@ -295,9 +299,11 @@ export const es = {
       currentPassword: 'Contraseña actual',
       newPassword: 'Contraseña nueva',
       confirmPassword: 'Repite la contraseña nueva',
-      changePasswordSubmit: 'Cambiar contraseña',
-      changingPassword: 'Cambiando…',
+      changePasswordSubmit: 'Guardar contraseña',
+      changingPassword: 'Guardando…',
       passwordChanged: 'Contraseña cambiada. Las demás sesiones se han cerrado.',
+      passwordTitle: 'Contraseña',
+      cancel: 'Cancelar',
     },
   },
   status: {
@@ -339,6 +345,7 @@ export const es = {
     },
     password: {
       requirements: 'La contraseña necesita:',
+      summary: 'Mínimo 12 caracteres, con mayúscula, minúscula y un símbolo.',
       met: '(cumplido)',
       unmet: '(pendiente)',
       rule: {

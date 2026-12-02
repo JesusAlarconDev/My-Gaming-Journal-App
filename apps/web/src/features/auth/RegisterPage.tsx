@@ -31,7 +31,7 @@ export function RegisterPage() {
 
   return (
     <AuthLayout title={t('auth.register.title')} description={t('auth.register.description')}>
-      <form noValidate onSubmit={form.submit} className="space-y-5">
+      <form noValidate onSubmit={form.submit} className="space-y-4">
         <TextField
           {...form.field('displayName')}
           label={t('auth.field.displayName')}

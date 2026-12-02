@@ -68,6 +68,12 @@ export function useAuthForm<Field extends string>({
     busy,
     formError: formError && t(formError),
     submit: (event: FormEvent) => void submit(event),
+    /** Back to empty, without problems: what "Cancel" does. */
+    reset: () => {
+      setValues(initial);
+      setProblems({});
+      setFormError(undefined);
+    },
     /** The props of the field's input. */
     field: (name: Field) => ({
       ref: (element: HTMLInputElement | null) => {
