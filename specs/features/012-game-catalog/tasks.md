@@ -78,7 +78,7 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
 - [x] I2. "Añadir a mi colección" / "En tu colección" en los resultados; tras añadir, el botón cambia sin recargar, el foco queda en el control nuevo y el juego aparece en "mi colección" con "Sin entrada". _Verif.: tests de vista: añadir, duplicado desde otra pestaña (mock) muestra "En tu colección" (CA 9, CA 10, CA 11)._
 - [x] I3. Estado vacío de la Colección que invita a buscar y lleva el foco al buscador. _Verif.: test de vista (CA 21)._
 - [x] I4. "Quitar de mi colección" en el menú de la tarjeta y en la ficha (`gameRemovalTexts.ts`, es/en); un juego de IGDB quitado vuelve a salir como "Añadir a mi colección". _Verif.: tests de la 005 adaptados + test nuevo (CA 20)._
-- [ ] I5. `PolaroidCard`: portadas verticales con `object-cover` encuadradas arriba. _Verif.: revisión visual del usuario._ Hecho (`object-cover object-top`); pendiente de tu revisión visual.
+- [ ] I5. `PolaroidCard`: portadas verticales con `object-cover` encuadradas arriba. _Verif.: revisión visual del usuario._ Hecho (`object-cover object-top`); pendiente de tu revisión visual. Ajuste del 2026-12-03 en el libro: las estrellas principales no saltan de línea y la portada es más grande en el móvil (`CoverAndRating`); medido en Chrome sin ventana a 360, 390, 768, 846, 1280 y 1920 px, pendiente de tu revisión.
 
 ## Bloque J — Fichas (RF-9, RF-10, RF-15, RF-16, RF-18; plan §3.3)
 

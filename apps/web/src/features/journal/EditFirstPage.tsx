@@ -11,6 +11,7 @@ import {
 import { useT } from '@/lib/i18n';
 import type { CollectionItem } from '@/lib/library';
 import { CaptureFrame } from './CaptureFrame';
+import { CoverAndRating } from './CoverAndRating';
 import { FieldError } from './FieldError';
 import { GameCover } from './GameCover';
 import { GameSearchCombobox } from './GameSearchCombobox';
@@ -130,7 +131,7 @@ export function EditFirstPage({
         </div>
       )}
 
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+      <CoverAndRating>
         {title && <GameCover game={{ title, coverUrl }} />}
         <RatingInput
           name="entry-rating"
@@ -138,9 +139,9 @@ export function EditFirstPage({
           value={draft.rating}
           onChange={(value: Rating | undefined) => onChange('rating', value)}
           variant="sticker"
-          className="min-w-52 flex-1"
+          className="sm:@min-[18rem]:flex-1"
         />
-      </div>
+      </CoverAndRating>
 
       <div role="group" aria-label={t('book.captures')} className="grid grid-cols-3 gap-2 sm:gap-3">
         {captureSlots([]).map((src, index) => (

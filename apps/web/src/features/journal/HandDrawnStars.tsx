@@ -29,10 +29,8 @@ export function HandDrawnStars({ value, className }: { value?: Rating; className
       role="img"
       aria-label={label}
       viewBox={`0 0 ${STAR_COUNT * SPACING} 48`}
-      className={cx(
-        'h-24 w-auto overflow-visible drop-shadow-[0_1.5px_1.5px_rgb(59_35_22/0.35)]',
-        className,
-      )}
+      // The size is the caller's: the drawing keeps its proportion inside it.
+      className={cx('overflow-visible drop-shadow-[0_1.5px_1.5px_rgb(59_35_22/0.35)]', className)}
     >
       {starOffsets.slice(0, STAR_COUNT).map((offset, index) => {
         const filled = index < filledCount;

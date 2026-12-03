@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n';
 import type { JournalItem } from '@/lib/library';
 import { CaptureCarousel } from './CaptureCarousel';
 import { CaptureFrame } from './CaptureFrame';
+import { CoverAndRating } from './CoverAndRating';
 import { GameCover } from './GameCover';
 import { HandDrawnStars } from './HandDrawnStars';
 
@@ -59,10 +60,13 @@ export function EntryFirstPage({
         </Link>
       </h2>
 
-      <div className="flex items-end gap-4">
+      <CoverAndRating>
         <GameCover game={game} />
-        <HandDrawnStars value={entry.rating} className="min-w-0 flex-1" />
-      </div>
+        <HandDrawnStars
+          value={entry.rating}
+          className="h-auto max-h-24 w-full min-w-0 sm:@min-[18rem]:h-24 sm:@min-[18rem]:flex-1"
+        />
+      </CoverAndRating>
 
       {compactCaptures ? (
         <CaptureCarousel

@@ -16,9 +16,14 @@ describe('GameCover', () => {
     expect(placeholder).toHaveTextContent('C');
   });
 
-  it('keeps the 3:4 shape that the first page expects', () => {
+  it('keeps the 3:4 shape, bigger on its own than beside the rating', () => {
     const { container } = render(<GameCover game={{ title: 'Hades' }} />);
-    expect(container.firstElementChild).toHaveClass('aspect-3/4', 'w-24', 'shrink-0');
+    expect(container.firstElementChild).toHaveClass(
+      'aspect-3/4',
+      'shrink-0',
+      'w-48',
+      'sm:@min-[18rem]:w-28',
+    );
   });
 
   it('accepts extra classes', () => {

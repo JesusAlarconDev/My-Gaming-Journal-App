@@ -15,7 +15,9 @@ export function GameCover({
   return (
     <div
       className={cx(
-        'aspect-3/4 w-24 shrink-0 overflow-hidden rounded-sm bg-cream shadow-paper sm:w-28',
+        'aspect-3/4 w-48 max-w-full shrink-0 self-center overflow-hidden rounded-sm bg-cream shadow-paper',
+        // Beside the rating, where `CoverAndRating` has room for both.
+        'sm:@min-[18rem]:w-28 sm:@min-[18rem]:self-auto',
         className,
       )}
     >
