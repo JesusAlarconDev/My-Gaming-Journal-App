@@ -1,5 +1,5 @@
 import type { CatalogSearchHit } from '@game-journal/contracts';
-import { mergeBookOptions, shouldSearch } from './catalogSearch';
+import { mergeBookOptions, newestFirst, shouldSearch } from './catalogSearch';
 import type { CollectionItem } from './library';
 
 const item = (id: string, title: string, igdbId?: number): CollectionItem => ({
@@ -24,6 +24,24 @@ describe('shouldSearch', () => {
     expect(shouldSearch('  a  ')).toBe(false);
     expect(shouldSearch('"a";')).toBe(false);
     expect(shouldSearch('a'.repeat(101))).toBe(false);
+  });
+});
+
+describe('newestFirst', () => {
+  it('goes from the latest release to the oldest, with the undated last', () => {
+    const hits = [
+      { ...hit(1, 'Old'), releaseDate: '1993-12-10' },
+      hit(2, 'Undated'),
+      { ...hit(3, 'New'), releaseDate: '2025-09-04' },
+      { ...hit(4, 'Middle'), releaseDate: '2017-02-24' },
+    ];
+    expect(newestFirst(hits).map((game) => game.title)).toEqual([
+      'New',
+      'Middle',
+      'Old',
+      'Undated',
+    ]);
+    expect(hits[0]?.title).toBe('Old');
   });
 });
 

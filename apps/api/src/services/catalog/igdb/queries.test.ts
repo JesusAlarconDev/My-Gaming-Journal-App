@@ -3,10 +3,13 @@ import { gameQuery, searchQuery, timeToBeatQuery } from './queries';
 const ADDABLE =
   'game_type.type = ("Main Game","Remake","Remaster","Expanded Game") & version_parent = null';
 
+const NOW = new Date('2026-12-02T00:00:00Z');
+const RELEASED = `first_release_date <= ${NOW.getTime() / 1000}`;
+
 describe('IGDB queries', () => {
-  it('searches only games that can be added (012 CA 3)', () => {
-    expect(searchQuery('hollow')).toBe(
-      `search "hollow"; fields name,cover.image_id,first_release_date,platforms.name; where ${ADDABLE}; limit 20;`,
+  it('searches only released games that can be added (012 CA 3, CA 7)', () => {
+    expect(searchQuery('hollow', NOW)).toBe(
+      `search "hollow"; fields name,cover.image_id,first_release_date,platforms.name,total_rating_count; where ${ADDABLE} & ${RELEASED}; limit 500;`,
     );
   });
 
@@ -18,8 +21,8 @@ describe('IGDB queries', () => {
   });
 
   it('asks for a game by id, only if it can be added, with no deprecated field', () => {
-    const query = gameQuery(14593);
-    expect(query).toContain(`where id = 14593 & ${ADDABLE}; limit 1;`);
+    const query = gameQuery(14593, NOW);
+    expect(query).toContain(`where id = 14593 & ${ADDABLE} & ${RELEASED}; limit 1;`);
     expect(query).toContain('websites.url,websites.type.type');
     expect(query).toContain('age_ratings.rating_category.rating');
     const fields = query.slice('fields '.length, query.indexOf(';')).split(',');

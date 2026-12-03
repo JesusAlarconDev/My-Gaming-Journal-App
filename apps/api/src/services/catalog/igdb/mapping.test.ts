@@ -52,8 +52,36 @@ const ROW = {
   dlcs: [{ id: 2, name: 'The Grimm Troupe', game_type: { type: 'DLC / Addon' } }],
   expansions: [{ id: 3, name: 'Godmaster', game_type: { type: 'Expansion' } }],
   similar_games: [
-    { id: 4, name: 'Ori', cover: { image_id: 'co1' }, game_type: { type: 'Main Game' } },
-    { id: 5, name: 'Ori Definitive', game_type: { type: 'Main Game' }, version_parent: 4 },
+    {
+      id: 4,
+      name: 'Ori',
+      cover: { image_id: 'co1' },
+      game_type: { type: 'Main Game' },
+      first_release_date: RELEASE,
+      platforms: [6],
+    },
+    {
+      id: 5,
+      name: 'Ori Definitive',
+      game_type: { type: 'Main Game' },
+      version_parent: 4,
+      first_release_date: RELEASE,
+      platforms: [6],
+    },
+    {
+      id: 6,
+      name: 'Ori LCD',
+      game_type: { type: 'Main Game' },
+      first_release_date: RELEASE,
+      platforms: [411],
+    },
+    {
+      id: 7,
+      name: 'Ori Next',
+      game_type: { type: 'Main Game' },
+      first_release_date: day('2999-01-01T00:00:00Z'),
+      platforms: [6],
+    },
   ],
 };
 
@@ -92,6 +120,8 @@ describe('toCatalogGame', () => {
       similarGames: [
         { igdbId: 4, title: 'Ori', coverUrl: `${IMAGES}/t_cover_small/co1.jpg`, hasPage: true },
         { igdbId: 5, title: 'Ori Definitive', hasPage: false },
+        { igdbId: 6, title: 'Ori LCD', hasPage: false },
+        { igdbId: 7, title: 'Ori Next', hasPage: false },
       ],
     });
     expect(game.details.screenshots).toHaveLength(6);
@@ -154,16 +184,45 @@ describe('toCatalogGame', () => {
 });
 
 describe('toSearchHits', () => {
+  const row = (id: number, platforms: number[], ratings?: number) => ({
+    id,
+    name: `Game ${id}`,
+    platforms: platforms.map((platform) => ({ id: platform, name: `P${platform}` })),
+    ...(ratings === undefined ? {} : { total_rating_count: ratings }),
+  });
+  const ids = (rows: unknown[]) => toSearchHits(rows).map((hit) => hit.igdbId);
+
+  it('leaves out toys, video discs and what has no platform (012 CA 7)', () => {
+    expect(
+      ids([
+        row(1, [411]),
+        row(2, [377]),
+        row(3, [238, 239]),
+        row(4, []),
+        row(5, [411, 6]),
+        row(6, [130]),
+      ]),
+    ).toEqual([5, 6]);
+  });
+
+  it('keeps the 20 best known, in the order they came', () => {
+    const rows = Array.from({ length: 30 }, (_, index) => row(index + 1, [6], index));
+    expect(ids(rows)).toEqual(Array.from({ length: 20 }, (_, index) => index + 11));
+    expect(ids([row(1, [6]), row(2, [6], 5)])).toEqual([1, 2]);
+  });
+
   it('keeps the readable rows', () => {
-    expect(toSearchHits([ROW, { id: 'bad' }, { id: 9, name: 'Nine' }])).toEqual([
+    const nine = { id: 9, name: 'Nine', platforms: [{ id: 6, name: 'PC' }] };
+    expect(toSearchHits([ROW, { id: 'bad' }, nine])).toEqual([
       {
         igdbId: 14593,
         title: 'Hollow Knight',
         coverUrl: `${IMAGES}/t_cover_big/co93cr.jpg`,
         releaseYear: 2017,
+        releaseDate: '2017-02-24',
         platforms: ['PC (Microsoft Windows)', 'Nintendo Switch'],
       },
-      { igdbId: 9, title: 'Nine', platforms: [] },
+      { igdbId: 9, title: 'Nine', platforms: ['PC'] },
     ]);
   });
 });

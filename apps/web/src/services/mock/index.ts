@@ -67,13 +67,14 @@ function assertValid(input: JournalEntryInput): void {
 
 /** What a search says of a game: its page without the genres and details. */
 function toHit(game: CatalogGame): CatalogSearchHit {
-  const { igdbId, title, coverUrl, releaseYear, platforms } = game;
+  const { igdbId, title, coverUrl, releaseYear, releaseDate, platforms } = game;
   return {
     igdbId,
     title,
     platforms,
     ...(coverUrl ? { coverUrl } : {}),
     ...(releaseYear ? { releaseYear } : {}),
+    ...(releaseDate ? { releaseDate } : {}),
   };
 }
 

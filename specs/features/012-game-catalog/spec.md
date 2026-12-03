@@ -37,13 +37,15 @@ Que el jugador encuentre sus juegos en un **catálogo real** en lugar de escribi
 
 **RF-2 Configuración.** `IGDB_CLIENT_ID` e `IGDB_CLIENT_SECRET` se leen de `apps/api/.env` y se validan en `config/env.ts`; sin ellos la API no arranca y dice qué variable falta. `.env.example` los documenta sin valor. Los errores de arranque y los registros nunca imprimen el secreto ni el token.
 
-**RF-3 Buscar en el catálogo.** Un endpoint autenticado (p. ej. `GET /api/v1/catalog/search?q=`) devuelve hasta 20 resultados (Suposición) con, para cada uno, su id de IGDB, título, portada, año de lanzamiento, plataformas y si **ya está en la colección del jugador** (y con qué id). Solo devuelve **juegos principales**, incluidos remakes, remasterizaciones y juegos ampliados (ni DLC, ni expansiones, ni ediciones, ni bundles, ni temporadas, ni mods, ni ports). La consulta se limpia y se valida (de 2 a 100 caracteres) y el texto se escapa antes de construir la consulta de IGDB, para que no pueda alterarla.
+**RF-3 Buscar en el catálogo.** Un endpoint autenticado (p. ej. `GET /api/v1/catalog/search?q=`) devuelve hasta 20 resultados: los **20 más conocidos** (más valoraciones en IGDB) entre las coincidencias, que deben ser **videojuegos ya publicados** (RF-27), con, para cada uno, su id de IGDB, título, portada, fecha de lanzamiento, plataformas y si **ya está en la colección del jugador** (y con qué id). Solo devuelve **juegos principales**, incluidos remakes, remasterizaciones y juegos ampliados (ni DLC, ni expansiones, ni ediciones, ni bundles, ni temporadas, ni mods, ni ports). La consulta se limpia y se valida (de 2 a 100 caracteres) y el texto se escapa antes de construir la consulta de IGDB, para que no pueda alterarla.
 
-**RF-4 Ficha del catálogo.** Un endpoint autenticado (p. ej. `GET /api/v1/catalog/:igdbId`) devuelve la ficha completa de un juego del catálogo (RF-9) y si está en la colección del jugador (con su id). Un id desconocido, o que no sea un juego principal, es `not_found`.
+**RF-4 Ficha del catálogo.** Un endpoint autenticado (p. ej. `GET /api/v1/catalog/:igdbId`) devuelve la ficha completa de un juego del catálogo (RF-9) y si está en la colección del jugador (con su id). Un id desconocido, o que no sea un juego principal, un videojuego publicado (RF-27), es `not_found`.
 
 **RF-5 Errores del proveedor.** Si IGDB o Twitch no responden, fallan o limitan (incluido su `429`), la API responde con un código nuevo, `provider_unavailable` (503), sin detalles internos. El resto de la API (colección, diario, marcapáginas) no depende de IGDB y sigue funcionando.
 
 **RF-6 Límite por jugador.** Las búsquedas tienen un límite de peticiones por jugador (`rate_limited`, 429; el valor se fija en el plan), para que un solo jugador no agote el límite de IGDB.
+
+**RF-27 Solo videojuegos publicados.** El catálogo no ofrece juguetes ni discos que IGDB registra como juegos: se descarta lo que solo salió en maquinitas LCD, consolas "plug & play", juguetes educativos (Leapster, V.Smile…), R-Zone, Digiblast o DVD/Blu-ray; un juego que además salió en una consola, ordenador o móvil se mantiene. Se descarta también lo que no tiene plataforma, lo que no tiene fecha y lo que aún no ha salido. Vale para la búsqueda, la ficha de catálogo, "Añadir" y los enlaces a juegos similares. Los juegos que ya están en una colección no cambian.
 
 ### Mi colección
 
@@ -85,6 +87,7 @@ En la revisión de la ficha se puede decidir retirar alguno de estos bloques (de
 - Empieza a partir de 2 caracteres y espera a que el jugador deje de escribir (Suposición: 300 ms), o al pulsar Intro.
 - Anuncia el número de resultados y los estados "Buscando…", "Sin resultados" y "El catálogo no responde" (con "Reintentar").
 - Muestra cada resultado con portada, título, año y plataformas, un enlace a su ficha y el botón **"Añadir a mi colección"**, o **"En tu colección"** si ya lo está.
+- Ordena los resultados **del más reciente al más antiguo** por fecha de lanzamiento.
 - Vive en la dirección con un parámetro propio (Suposición: `?catalog=`), distinto de `q`, para que "Atrás" desde una ficha vuelva a los mismos resultados.
 
 **RF-15 Ficha de catálogo.** Ruta nueva **`/collection/catalog/:igdbId`** (la navegación sigue marcando la Colección): muestra los datos de RF-9 y RF-10 y el botón "Añadir a mi colección". Si el juego ya está en la colección (al abrirla o al añadirlo), la app pasa a **`/collection/:gameId`** con `replace`. "Volver a la Colección" conserva la búsqueda.
@@ -99,7 +102,7 @@ En la revisión de la ficha se puede decidir retirar alguno de estos bloques (de
 
 ### Interfaz: Diario
 
-**RF-20 Buscar en el catálogo al escribir una entrada.** Al escribir una entrada nueva, el buscador de juegos del libro (`GameSearchCombobox`) muestra primero los juegos de la colección que coinciden y después los resultados del catálogo (con las mismas reglas que RF-14: 2 caracteres, espera, estados). Cada opción dice si el juego está **en tu colección** o si **se añadirá**. Se mantiene la opción "Añadir «título» como juego nuevo" (juego propio, RF-8). Un juego de la colección que ya tiene entrada no se puede elegir, como ahora.
+**RF-20 Buscar en el catálogo al escribir una entrada.** Al escribir una entrada nueva, el buscador de juegos del libro (`GameSearchCombobox`) muestra primero los juegos de la colección que coinciden y después los resultados del catálogo (con las mismas reglas que RF-14: 2 caracteres, espera, estados), aquí **ordenados por parecido** con lo escrito, no por fecha. Cada opción dice si el juego está **en tu colección** o si **se añadirá**. Se mantiene la opción "Añadir «título» como juego nuevo" (juego propio, RF-8). Un juego de la colección que ya tiene entrada no se puede elegir, como ahora.
 
 **RF-21 Añadir al guardar.** Si el jugador elige un juego del catálogo que no está en su colección, junto al título aparece "Se añadirá a tu colección al guardar la entrada". El juego se añade **solo al guardar** la entrada, y la API lo hace en **una sola operación** (añadir el juego y crear su entrada): si falla, no queda ni el juego ni la entrada. Si el jugador cancela, no se añade nada. Si el juego ya se había añadido mientras tanto (otra pestaña), se usa ese y se crea la entrada; si ya tenía entrada, `duplicate_entry` como ahora.
 
@@ -139,7 +142,7 @@ En la revisión de la ficha se puede decidir retirar alguno de estos bloques (de
 
 **Colección y fichas**
 
-7. Buscar "hollow" desde la Colección muestra resultados con portada, título, año y plataformas, y se anuncia el número de resultados. No aparecen DLC, ediciones ni bundles.
+7. Buscar "hollow" desde la Colección muestra resultados con portada, título, año y plataformas, y se anuncia el número de resultados. No aparecen DLC, ediciones ni bundles, **ni juguetes, discos o juegos sin publicar** (lo comprueba además el usuario con IGDB real). Van del más reciente al más antiguo, y Hollow Knight está entre ellos.
 8. Con menos de 2 caracteres no se busca; escribir deprisa lanza una sola búsqueda; una respuesta antigua no sustituye a una más reciente.
 9. Un resultado que ya está en la colección muestra "En tu colección"; los demás, "Añadir a mi colección".
 10. "Añadir a mi colección" desde un resultado o desde la ficha lo añade sin entrada ("Sin entrada"), cambia el botón sin recargar y el juego aparece en la Colección con sus datos.
@@ -177,7 +180,8 @@ En la revisión de la ficha se puede decidir retirar alguno de estos bloques (de
 ## 7. Casos límite
 
 - **Juego sin portada, sin fecha o sin plataformas:** el resultado y la ficha usan la portada de reserva y omiten lo que falte ("No especificado" donde la 006 ya lo usa).
-- **Fecha "por anunciar"** (sin fecha o solo con año/trimestre): se muestra lo que haya ("2027", "Por anunciar").
+- **Juego sin publicar** (sin fecha o con fecha futura): no sale en el catálogo hasta que se publica (RF-27).
+- **Búsqueda muy general:** solo salen los 20 más conocidos; un juego poco conocido se encuentra escribiendo más del título.
 - **Juego quitado y vuelto a añadir antes de deshacer:** "Deshacer" responde `duplicate_game` y el aviso lo explica (como en la 005).
 - **IGDB cambia o retira un juego** que ya está en una colección: la copia guardada sigue funcionando; la actualización de RF-11 que recibe `not_found` deja la copia como está. La ficha de catálogo de ese id responde `not_found`.
 - **Juego similar o DLC sin ficha** (no es un juego principal o IGDB no lo devuelve): se muestra sin enlace.
@@ -229,6 +233,9 @@ En la revisión de la ficha se puede decidir retirar alguno de estos bloques (de
 | 13 | La cuenta demo empieza vacía | Decisión del usuario; se prueba buscando. |
 | 14 | Atribución a IGDB en el pie de la app | Petición del usuario. |
 | 15 | Enlaces a tiendas como texto, `https:`, sin logotipos, afiliados ni precios | Enlazar a una página pública es la práctica habitual; se evita usar marcas ajenas. |
+| 16 | Solo videojuegos, filtrados por plataforma (RF-27) | La prueba con IGDB real (2026-12-02) trajo maquinitas LCD, "plug & play" y discos como juegos principales. |
+| 17 | Los 20 más conocidos; por fecha en la Colección y por parecido en el Diario | Ordenar todas las coincidencias por fecha escondía los conocidos (Hollow Knight quedaba en el puesto 90). |
+| 18 | Los juegos sin publicar o sin fecha no se muestran | Decisión del usuario. |
 
 ## 11. Preguntas abiertas
 

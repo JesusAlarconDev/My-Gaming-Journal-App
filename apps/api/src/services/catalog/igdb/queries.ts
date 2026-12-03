@@ -8,7 +8,10 @@ import { cleanCatalogQuery } from '@game-journal/contracts';
 /** The kinds of game a player can add: no DLC, expansions, bundles, editions, mods or ports. */
 export const ADDABLE_GAME_TYPES = ['Main Game', 'Remake', 'Remaster', 'Expanded Game'] as const;
 
+/** How many results a search answers with: the best known of the matches. */
 export const SEARCH_LIMIT = 20;
+/** How many matches are read to choose them: the most IGDB gives in one answer. */
+export const SEARCH_POOL = 500;
 
 const addable = [
   `game_type.type = (${ADDABLE_GAME_TYPES.map((type) => `"${type}"`).join(',')})`,
@@ -16,11 +19,22 @@ const addable = [
   'version_parent = null',
 ].join(' & ');
 
+/** Only what is already out; a game with no date does not pass either. */
+const released = (now: Date) => `first_release_date <= ${Math.floor(now.getTime() / 1000)}`;
+
+// An expanded `platforms` comes with the id of each one.
 const SEARCH_FIELDS = ['name', 'cover.image_id', 'first_release_date', 'platforms.name'];
 
 /** The fields of a game mentioned by another one. */
 const reference = (name: string) =>
-  ['name', 'cover.image_id', 'game_type.type', 'version_parent'].map((field) => `${name}.${field}`);
+  [
+    'name',
+    'cover.image_id',
+    'game_type.type',
+    'version_parent',
+    'first_release_date',
+    'platforms',
+  ].map((field) => `${name}.${field}`);
 
 const GAME_FIELDS = [
   ...SEARCH_FIELDS,
@@ -56,13 +70,14 @@ const GAME_FIELDS = [
   ...reference('similar_games'),
 ];
 
-export function searchQuery(text: string): string {
+export function searchQuery(text: string, now: Date = new Date()): string {
   // Cleaned again here: nothing may close the quoted text and add clauses of its own.
-  return `search "${cleanCatalogQuery(text)}"; fields ${SEARCH_FIELDS.join(',')}; where ${addable}; limit ${SEARCH_LIMIT};`;
+  const fields = [...SEARCH_FIELDS, 'total_rating_count'].join(',');
+  return `search "${cleanCatalogQuery(text)}"; fields ${fields}; where ${addable} & ${released(now)}; limit ${SEARCH_POOL};`;
 }
 
-export function gameQuery(igdbId: number): string {
-  return `fields ${GAME_FIELDS.join(',')}; where id = ${Math.trunc(igdbId)} & ${addable}; limit 1;`;
+export function gameQuery(igdbId: number, now: Date = new Date()): string {
+  return `fields ${GAME_FIELDS.join(',')}; where id = ${Math.trunc(igdbId)} & ${addable} & ${released(now)}; limit 1;`;
 }
 
 export function timeToBeatQuery(igdbId: number): string {

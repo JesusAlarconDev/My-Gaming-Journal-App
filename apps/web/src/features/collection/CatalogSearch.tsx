@@ -12,6 +12,7 @@ import {
   collectionParams,
   gameDetailPath,
 } from '@/lib/collectionLinks';
+import { newestFirst } from '@/lib/catalogSearch';
 import { useT } from '@/lib/i18n';
 import type { CollectionItem } from '@/lib/library';
 import { isServiceError } from '@/services/errors';
@@ -106,7 +107,7 @@ export function CatalogSearch({ collection, onAdded, inputRef }: CatalogSearchPr
   };
 
   const shownNotice = notice?.query === search.query ? notice : undefined;
-  const hits = search.status === 'success' ? search.hits : [];
+  const hits = search.status === 'success' ? newestFirst(search.hits) : [];
   const announcement =
     search.status === 'loading'
       ? t('catalog.searching')

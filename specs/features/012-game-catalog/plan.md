@@ -258,3 +258,11 @@ Automática en cada bloque: `typecheck`, `lint`, `test`, `build` y `prettier --c
 | Documentos antiguos con géneros en texto | `toGame` tolerante, con test; el filtro de género trabaja con claves. |
 | Condiciones de IGDB (no comercial) | Atribución en el pie y nota en el ADR-005; si el proyecto pasa a ser comercial, hay que pedir el acuerdo. |
 | Tamaño de la ficha (capturas, similares) | Solo se carga en la ficha; las imágenes usan `loading="lazy"` y el tamaño justo. |
+
+## Cambio 1 tras la prueba con IGDB real (RF-3, RF-14, RF-20, RF-27)
+
+- `igdb/queries.ts`: la búsqueda pide hasta 500 coincidencias (máximo de IGDB) con `total_rating_count` y `platforms.id`; búsqueda y ficha añaden `first_release_date <= ahora`.
+- `igdb/mapping.ts`: `isVideoGame` (al menos una plataforma que no esté en la lista de juguetes y discos; ids de IGDB 238, 239, 377, 411–414, 439, 475, 479 y 486); `toSearchHits` filtra y se queda con los 20 con más valoraciones, conservando el orden de parecido; la ficha de algo que no es videojuego no existe; un similar así queda sin enlace.
+- Contrato: `CatalogSearchHit` gana `releaseDate` (día ISO). La API sigue respondiendo por parecido.
+- Web: `lib/catalogSearch.ts` ordena por fecha (`newestFirst`) y lo usa solo `CatalogSearch` (Colección). El mock da fechas a sus juegos.
+- Descartado: un parámetro de orden en la API (la web ya tiene los 20 resultados).

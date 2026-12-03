@@ -12,6 +12,12 @@ export function shouldSearch(text: string): boolean {
   return length >= CATALOG_QUERY_MIN && length <= CATALOG_QUERY_MAX;
 }
 
+/** From the latest release to the oldest; what has no date goes at the end. */
+export function newestFirst(hits: readonly CatalogSearchHit[]): CatalogSearchHit[] {
+  // `YYYY-MM-DD` sorts as text.
+  return [...hits].sort((a, b) => (b.releaseDate ?? '').localeCompare(a.releaseDate ?? ''));
+}
+
 export interface BookOptions {
   /** Games of the collection to offer: the ones that match by title, and the ones the catalogue found. */
   collection: CollectionItem[];

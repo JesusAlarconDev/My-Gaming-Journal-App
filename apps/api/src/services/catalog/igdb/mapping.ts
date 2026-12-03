@@ -11,7 +11,7 @@ import {
 import { z } from 'zod';
 import { withoutUndefined } from '../../../models/fields';
 import type { CatalogGameData, CatalogHitData } from '../provider';
-import { ADDABLE_GAME_TYPES } from './queries';
+import { ADDABLE_GAME_TYPES, SEARCH_LIMIT } from './queries';
 
 /*
  * IGDB's JSON turned into the app's shapes. Everything from outside is read leniently: a missing or
@@ -50,6 +50,8 @@ const reference = z.object({
   cover: item(image),
   game_type: item(kind),
   version_parent: z.unknown().optional(),
+  first_release_date: number,
+  platforms: list(z.int()),
 });
 
 const searchRow = z.object({
@@ -57,7 +59,8 @@ const searchRow = z.object({
   name: z.string().trim().min(1),
   cover: item(image),
   first_release_date: number,
-  platforms: list(named),
+  platforms: list(z.object({ id: number, name: text })),
+  total_rating_count: number,
 });
 
 const gameRow = searchRow.extend({
@@ -94,6 +97,18 @@ type GameRow = z.output<typeof gameRow>;
 const timeRow = z.object({ hastily: number, normally: number, completely: number });
 
 const MAX_SCREENSHOTS = 6;
+
+/*
+ * IGDB lists toys and video discs as games. Its ids for those platforms: DVD player (238), Blu-ray
+ * player (239), plug & play (377), handheld LCD (411), Leapster (412, 413), LeapTV (414), V.Smile
+ * (439), R-Zone (475), Terebikko (479) and Digiblast (486).
+ */
+const NOT_VIDEO_GAME_PLATFORMS = new Set([238, 239, 377, 411, 412, 413, 414, 439, 475, 479, 486]);
+
+/** Came out on at least one platform that plays video games. */
+function playsOnAny(platformIds: readonly (number | undefined)[]): boolean {
+  return platformIds.some((id) => id === undefined || !NOT_VIDEO_GAME_PLATFORMS.has(id));
+}
 
 type ImageSize = 'cover_small' | 'cover_big' | 'screenshot_big';
 
@@ -191,7 +206,11 @@ function stores(websites: GameRow['websites']): StoreLink[] {
 
 function isAddable(game: z.output<typeof reference>): boolean {
   const type = game.game_type?.type;
+  const released = game.first_release_date;
   return (
+    released !== undefined &&
+    released * 1000 <= Date.now() &&
+    playsOnAny(game.platforms) &&
     game.version_parent === undefined &&
     (ADDABLE_GAME_TYPES as readonly string[]).includes(type ?? '')
   );
@@ -250,15 +269,23 @@ function summaryOf(row: z.output<typeof searchRow>): CatalogHitData {
     title: row.name,
     coverUrl: imageUrl(row.cover?.image_id, 'cover_big'),
     releaseYear: date ? Number(date.slice(0, 4)) : undefined,
+    releaseDate: date,
     platforms: names(row.platforms),
   });
 }
 
+/** Whether IGDB's row is a video game, and not a toy or a video disc. */
+export function isVideoGame(row: unknown): boolean {
+  const parsed = searchRow.safeParse(row);
+  return parsed.success && playsOnAny(parsed.data.platforms.map(({ id }) => id));
+}
+
+/** The best known video games among the matches, in the order they came (by likeness). */
 export function toSearchHits(rows: readonly unknown[]): CatalogHitData[] {
-  return rows.flatMap((row) => {
-    const parsed = searchRow.safeParse(row);
-    return parsed.success ? [summaryOf(parsed.data)] : [];
-  });
+  const games = rows.filter(isVideoGame).map((row) => searchRow.parse(row));
+  const ratings = (game: (typeof games)[number]) => game.total_rating_count ?? 0;
+  const known = new Set([...games].sort((a, b) => ratings(b) - ratings(a)).slice(0, SEARCH_LIMIT));
+  return games.filter((game) => known.has(game)).map(summaryOf);
 }
 
 /** A game's page, from its row and the row of its time to beat. */

@@ -88,6 +88,8 @@ export const catalogSearchHitSchema = z.object({
   title: z.string(),
   coverUrl: z.string().optional(),
   releaseYear: z.int().optional(),
+  /** The day it first came out, as `YYYY-MM-DD`. */
+  releaseDate: z.string().optional(),
   platforms: z.array(z.string()),
   /** The player's game, when it is already in their collection. */
   collectionGameId: z.string().optional(),

@@ -197,6 +197,7 @@ describe('inferred types keep their shape', () => {
       title: string;
       coverUrl?: string;
       releaseYear?: number;
+      releaseDate?: string;
       platforms: string[];
       collectionGameId?: string;
     }>();
