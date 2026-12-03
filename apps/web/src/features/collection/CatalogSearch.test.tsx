@@ -48,6 +48,18 @@ describe('Collection: searching the catalogue (012 CA 7, CA 9, CA 14)', () => {
     expect(screen.getByText('19 de 19 juegos')).toBeVisible();
   });
 
+  it('lists the latest release first (CA 7)', async () => {
+    useFastServices();
+    await open();
+    type('hollow');
+    await screen.findByText('2 resultados en el catálogo');
+    // The catalogue answers by likeness: Hollow Knight (2017) before Silksong (2025).
+    const titles = results()
+      .getAllByRole('listitem')
+      .map((item) => item.querySelector('h3')?.textContent);
+    expect(titles).toEqual(['Hollow Knight: Silksong', 'Hollow Knight']);
+  });
+
   it('finds the same results when coming back to the address', async () => {
     useFastServices();
     await open('/collection?catalog=doom&sort=rating');

@@ -53,18 +53,18 @@ Es un juego **de la colección de un jugador** (feature 012, ADR-005). Esto es l
 | ageRatings | `{ organization, rating }[]` | PEGI, ESRB… |
 | timeToBeat? | `{ hastily?, normally?, completely? }` | En segundos |
 | screenshots | string[] | URLs de IGDB, hasta 6 |
-| videos | `{ name, youtubeId }[]` | Tráileres, como enlaces |
+| videos | `{ name, youtubeId }[]` | Tráileres, como enlaces (la web pide su miniatura a `i.ytimg.com`) |
 | stores | `{ store, url }[]` | Web oficial y tiendas (`https:`) |
-| dlcs / expansions / similarGames | `CatalogRef[]` | `{ igdbId, title, coverUrl? }` |
+| dlcs / expansions / similarGames | `CatalogRef[]` | `{ igdbId, title, coverUrl?, hasPage }`; sin `hasPage` se muestra sin enlace |
 
 Un juego **propio** tiene `platforms`, `genres` y las listas de `details` vacías (salvo lo que traiga de antes de la 012).
 
 ### Catálogo frente a colección (feature 012)
 
-- El **catálogo** es el de IGDB: se busca y se consulta, no se guarda. Sus formas son `CatalogSearchHit` (resultado de búsqueda) y `CatalogGame` (ficha), las dos con `collectionGameId?` si el jugador ya lo tiene.
+- El **catálogo** es el de IGDB: se busca y se consulta, no se guarda. Sus formas son `CatalogSearchHit` (resultado de búsqueda) y `CatalogGame` (ficha), las dos con `collectionGameId?` si el jugador ya lo tiene. Un resultado de búsqueda lleva además `releaseDate?` (`YYYY-MM-DD`), con el que la Colección ordena del más reciente al más antiguo.
 - La **colección** son los juegos del jugador. Al añadir uno del catálogo se guarda una **copia** de sus datos (`details`, con la fecha de la copia, interna de la API), que se actualiza al abrir su ficha si tiene más de 7 días.
 - Tener un juego en la colección y tener su entrada en el diario son cosas distintas: añadirlo desde la Colección no crea entrada; elegir un juego del catálogo al escribir una entrada lo añade y crea la entrada en la misma operación.
-- Solo se pueden añadir juegos principales (con remakes, remasterizaciones y juegos ampliados); DLC y expansiones son información de la ficha.
+- Solo se pueden añadir juegos principales (con remakes, remasterizaciones y juegos ampliados); DLC y expansiones son información de la ficha. El catálogo solo ofrece videojuegos ya publicados: se descartan juguetes y discos que IGDB lista como juegos, y una búsqueda responde los 20 más conocidos (RF-27).
 - **Unicidad en la colección:** los juegos de IGDB, por `igdbId` (dos juegos distintos pueden compartir título); los propios, por título entre los propios. Un juego propio puede llamarse igual que uno de IGDB.
 - "Eliminar un juego" es **quitarlo de mi colección** (junto con su entrada y su marcapáginas, con deshacer). El juego sigue en el catálogo.
 - Los juegos guardados antes de la 012 se leen tal cual como propios, sin migración: sus géneros en texto son `{ name }` y su `developer`/`description` pasan a `details`.

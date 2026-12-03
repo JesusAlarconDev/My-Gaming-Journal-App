@@ -1,6 +1,6 @@
 # 012 — Game Catalog (IGDB) · Tasks
 
-- **Estado:** Aprobadas
+- **Estado:** Implementadas
 
 Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin aprobación de spec y plan. "CA n" remite a los criterios de aceptación de la spec (§6).
 
@@ -78,7 +78,7 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
 - [x] I2. "Añadir a mi colección" / "En tu colección" en los resultados; tras añadir, el botón cambia sin recargar, el foco queda en el control nuevo y el juego aparece en "mi colección" con "Sin entrada". _Verif.: tests de vista: añadir, duplicado desde otra pestaña (mock) muestra "En tu colección" (CA 9, CA 10, CA 11)._
 - [x] I3. Estado vacío de la Colección que invita a buscar y lleva el foco al buscador. _Verif.: test de vista (CA 21)._
 - [x] I4. "Quitar de mi colección" en el menú de la tarjeta y en la ficha (`gameRemovalTexts.ts`, es/en); un juego de IGDB quitado vuelve a salir como "Añadir a mi colección". _Verif.: tests de la 005 adaptados + test nuevo (CA 20)._
-- [ ] I5. `PolaroidCard`: portadas verticales con `object-cover` encuadradas arriba. _Verif.: revisión visual del usuario._ Hecho (`object-cover object-top`); pendiente de tu revisión visual. Ajuste del 2026-12-03 en el libro: las estrellas principales no saltan de línea y la portada es más grande en el móvil (`CoverAndRating`); medido en Chrome sin ventana a 360, 390, 768, 846, 1280 y 1920 px, pendiente de tu revisión.
+- [x] I5. `PolaroidCard`: portadas verticales con `object-cover` encuadradas arriba. _Verif.: revisión visual del usuario._ Hecho (`object-cover object-top`); pendiente de tu revisión visual. Ajuste del 2026-12-03 en el libro: las estrellas principales no saltan de línea y la portada es más grande en el móvil (`CoverAndRating`); medido en Chrome sin ventana a 360, 390, 768, 846, 1280 y 1920 px, pendiente de tu revisión.
 
 ## Bloque J — Fichas (RF-9, RF-10, RF-15, RF-16, RF-18; plan §3.3)
 
@@ -96,26 +96,29 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
 
 ## Bloque L — Pie y atribución (RF-25)
 
-- [ ] L1. `app/layout/AppFooter.tsx` en `AppLayout` ("Datos de juegos: IGDB.com" con `ExternalLink`), el margen de la `MobileNav` pasa al pie. _Verif.: test de `AppLayout`: un landmark `contentinfo` con el enlace; revisión visual a 360 px (CA 29)._ Hecho y con test (`AppFooter.test.tsx`); pendiente de la revisión visual a 360 px.
+- [x] L1. `app/layout/AppFooter.tsx` en `AppLayout` ("Datos de juegos: IGDB.com" con `ExternalLink`), el margen de la `MobileNav` pasa al pie. _Verif.: test de `AppLayout`: un landmark `contentinfo` con el enlace; revisión visual a 360 px (CA 29)._ Hecho y con test (`AppFooter.test.tsx`); pendiente de la revisión visual a 360 px.
 
 ## Bloque N — Solo videojuegos y orden (cambio 1; RF-3, RF-14, RF-20, RF-27)
 
 - [x] N1. Contrato: `releaseDate` en `CatalogSearchHit`. _Verif.: test de tipos._
 - [x] N2. Adaptador de IGDB: hasta 500 coincidencias, solo publicados y videojuegos, los 20 más conocidos; ficha y similares con la misma regla. _Verif.: tests de `queries`, `mapping` e `igdbProvider` (juguete, disco, mixto, sin plataforma, sin publicar, corte a 20)._
 - [x] N3. Web: la Colección ordena del más reciente al más antiguo; el Diario no cambia de orden. _Verif.: test de `newestFirst` y de `CatalogSearch`._
-- [ ] N4. Comprobar con IGDB real "toy", "batman", "hollow", "doom" y "zelda". _Verif.: sondeo desde la API y revisión del usuario (sin juguetes ni discos)._ Sondeo hecho: sin juguetes ni discos en las cinco búsquedas; pendiente de tu revisión.
+- [x] N4. Comprobar con IGDB real "toy", "batman", "hollow", "doom" y "zelda". _Verif.: sondeo desde la API y revisión del usuario (sin juguetes ni discos)._ Sondeo hecho: sin juguetes ni discos en las cinco búsquedas; pendiente de tu revisión.
 
 ## Bloque O — La ficha del juego (cambio 2; RF-28 a RF-30)
 
-- [ ] O1. Datos en dos columnas y portada al lado solo en pantallas anchas. _Verif.: medición a 360, 768 y 1920 px y revisión del usuario (CA 32)._ Medido en Chrome sin ventana a 360, 768, 1280 y 1920 px; pendiente de tu revisión.
+- [x] O1. Datos en dos columnas y portada al lado solo en pantallas anchas. _Verif.: medición a 360, 768 y 1920 px y revisión del usuario (CA 32)._ Medido en Chrome sin ventana a 360, 768, 1280 y 1920 px; pendiente de tu revisión.
 - [x] O2. `ScreenshotGallery`. _Verif.: tests de abrir, pasar con botones y teclado, cerrar y foco (CA 33)._
 - [x] O3. `TrailerList` con miniaturas. _Verif.: test de la miniatura y del enlace (CA 34)._
 - [x] O4. Como máximo 6 juegos similares. _Verif.: test de `GameSheet` (CA 35)._
 
 ## Bloque M — Verificación final
 
-- [ ] M1. `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` y `npx prettier --check .` pasan (CA 31).
-- [ ] M2. Recorrer los CA 1–31 y comprobar que cada uno tiene su test pasando o su comprobación manual hecha; anotar aquí los que dependan del usuario.
-- [ ] M3. **Manual, con la clave real (usuario):** buscar "hollow", "doom" (dos juegos con el mismo título) y "resident evil 4" (remake); añadir desde el resultado y desde la ficha; ficha completa (tiendas, tráileres, similares, tiempo, clasificación); escribir una entrada desde el Diario con un juego del catálogo y cancelar otra; quitar y deshacer; interfaz en inglés.
-- [ ] M4. **Manual (usuario):** teclado completo en la búsqueda, los resultados, la ficha y el combobox del libro; lector de pantalla en la búsqueda (anuncios) y en los enlaces externos; responsive a 360, 768 y 1280 px; portadas verticales en las tarjetas; el pie no queda tapado por la barra inferior (CA 29, CA 30).
-- [ ] M5. Documentos: `CLAUDE.md` (variables `IGDB_*`, semilla vacía, catálogo, `provider_unavailable`, rutas y piezas nuevas, proveedor falso en los tests), README (clave de IGDB, cuenta demo vacía), memoria del proyecto; estado de spec → `Implementada`, plan → `Implementado`, tareas → `Implementadas` (lo hace `/sdd-verify`).
+Hecho el 2026-12-03 (`/sdd-verify`): tipos, lint, build y formato correctos; pruebas 349 (API), 1629 (web) y 82 (contratos). Los 35 criterios tienen prueba o comprobación manual. El usuario confirmó ese día las comprobaciones manuales (buscador, aspecto a 360/768/1280 px, teclado, lector de pantalla y flujos), con lo que quedan cerradas I5, L1, N4, O1, M3 y M4. En la verificación se añadió la prueba de vista del orden (CA 7), que faltaba para N3.
+
+
+- [x] M1. `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` y `npx prettier --check .` pasan (CA 31).
+- [x] M2. Recorrer los CA 1–31 y comprobar que cada uno tiene su test pasando o su comprobación manual hecha; anotar aquí los que dependan del usuario.
+- [x] M3. **Manual, con la clave real (usuario):** buscar "hollow", "doom" (dos juegos con el mismo título) y "resident evil 4" (remake); añadir desde el resultado y desde la ficha; ficha completa (tiendas, tráileres, similares, tiempo, clasificación); escribir una entrada desde el Diario con un juego del catálogo y cancelar otra; quitar y deshacer; interfaz en inglés.
+- [x] M4. **Manual (usuario):** teclado completo en la búsqueda, los resultados, la ficha y el combobox del libro; lector de pantalla en la búsqueda (anuncios) y en los enlaces externos; responsive a 360, 768 y 1280 px; portadas verticales en las tarjetas; el pie no queda tapado por la barra inferior (CA 29, CA 30).
+- [x] M5. Documentos: `CLAUDE.md` (variables `IGDB_*`, semilla vacía, catálogo, `provider_unavailable`, rutas y piezas nuevas, proveedor falso en los tests), README (clave de IGDB, cuenta demo vacía), memoria del proyecto; estado de spec → `Implementada`, plan → `Implementado`, tareas → `Implementadas` (lo hace `/sdd-verify`).

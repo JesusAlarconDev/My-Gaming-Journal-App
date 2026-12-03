@@ -1,6 +1,6 @@
 # 012 — Game Catalog (IGDB) · Plan
 
-- **Estado:** Aprobado
+- **Estado:** Implementado
 - **Spec:** `spec.md` (Aprobada)
 
 ## 1. Enfoque

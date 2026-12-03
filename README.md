@@ -6,17 +6,18 @@ Game Journal es un diario personal de videojuegos con estética _cozy scrapbook_
 
 ## Estado
 
-Fase 3 — Backend Integration. El frontend (features 001 a 008: el diario como libro, la Colección, la ficha de cada juego, el índice con marcapáginas y el selector de idioma) guarda sus datos en **MongoDB a través de la API** (`apps/api`, Express + MongoDB, feature [`009-backend-foundation`](specs/features/009-backend-foundation/spec.md), ver [ADR-003](specs/decisions/ADR-003-backend-architecture.md)). La feature [`010-connect-web-api`](specs/features/010-connect-web-api/spec.md) conectó la web con la API. La feature [`011-authentication`](specs/features/011-authentication/spec.md) añadió cuentas con email y contraseña (ver [ADR-004](specs/decisions/ADR-004-authentication.md)): cada jugador ve solo sus datos.
+Fase 3 — Backend Integration. El frontend (features 001 a 008: el diario como libro, la Colección, la ficha de cada juego, el índice con marcapáginas y el selector de idioma) guarda sus datos en **MongoDB a través de la API** (`apps/api`, Express + MongoDB, feature [`009-backend-foundation`](specs/features/009-backend-foundation/spec.md), ver [ADR-003](specs/decisions/ADR-003-backend-architecture.md)). La feature [`010-connect-web-api`](specs/features/010-connect-web-api/spec.md) conectó la web con la API. La feature [`011-authentication`](specs/features/011-authentication/spec.md) añadió cuentas con email y contraseña (ver [ADR-004](specs/decisions/ADR-004-authentication.md)): cada jugador ve solo sus datos. La feature [`012-game-catalog`](specs/features/012-game-catalog/spec.md) añadió el catálogo de juegos de [IGDB](https://www.igdb.com) (ver [ADR-005](specs/decisions/ADR-005-game-catalog-provider.md)): se buscan juegos, se añaden a la colección y se escribe sobre ellos.
 
 ## Requisitos
 
 - Node.js ≥ 22.12
 - npm ≥ 10
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (MongoDB local de desarrollo) o, como alternativa, un cluster de [MongoDB Atlas](https://cloud.mongodb.com)
+- Una cuenta de [Twitch](https://dev.twitch.tv/console) con la verificación en dos pasos, para las claves de IGDB (gratis para uso no comercial)
 
 ## Puesta en marcha
 
-La web necesita la API, y la API necesita MongoDB. Los pasos 1 y 2 se hacen solo la primera vez (o cuando quieras volver a los datos de ejemplo):
+La web necesita la API, y la API necesita MongoDB. Los pasos 1 y 2 se hacen solo la primera vez (o cuando quieras vaciar la cuenta de demostración):
 
 ```bash
 npm install
@@ -47,17 +48,19 @@ La API necesita un MongoDB que sea **replica set** (usa transacciones). En desar
    node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
    ```
 
-   Para usar MongoDB Atlas, `.env.example` explica los pasos. `.env` no se sube a Git.
+   Rellena también `IGDB_CLIENT_ID` e `IGDB_CLIENT_SECRET`, las claves del catálogo: en la [consola de desarrolladores de Twitch](https://dev.twitch.tv/console), registra una aplicación (nombre libre, URL de redirección `http://localhost`, tipo de cliente _Confidential_), copia el _Client ID_ y genera un _Client Secret_. Sin ellas la API no arranca.
 
-### 2. Datos de ejemplo y cuenta de demostración
+   Para usar MongoDB Atlas, `.env.example` explica los pasos. `.env` no se sube a Git. Las claves van **solo** en `.env`: `.env.example` sí se sube.
 
-Para que la app no esté vacía mientras desarrollas. Solo en desarrollo (se niega a ejecutarse en producción):
+### 2. Cuenta de demostración
+
+Opcional y solo en desarrollo (se niega a ejecutarse en producción):
 
 ```bash
 npm run seed -w @game-journal/api
 ```
 
-Crea, o restablece, una **cuenta de demostración** con los datos de ejemplo. Vuelve a crear sus datos, le devuelve esta contraseña y cierra sus sesiones (conserva su idioma):
+Crea, o restablece, una **cuenta de demostración vacía**: **borra** sus juegos, entradas y marcapáginas, le devuelve esta contraseña y cierra sus sesiones (conserva su idioma). Los juegos se añaden buscándolos en la Colección:
 
 | Email              | Contraseña              |
 | ------------------ | ----------------------- |
@@ -76,7 +79,7 @@ npm run dev        # terminal 2: web en http://localhost:5173
 
 Abre http://localhost:5173 e inicia sesión con la cuenta de demostración (o crea una). La web llama a la API en su propio origen (`/api/v1`) y Vite reenvía esas peticiones a `localhost:3000`, así que no hace falta CORS. Si la API no está en marcha, la app muestra "No se puede conectar con el servidor".
 
-`GET /api/v1/health` responde `{ "status": "ok" }`. Los endpoints (`/users/me`, `/games`, `/entries`, `/bookmarks`) están descritos en la [spec 009](specs/features/009-backend-foundation/spec.md).
+`GET /api/v1/health` responde `{ "status": "ok" }`. Los endpoints (`/users/me`, `/games`, `/entries`, `/bookmarks`) están descritos en la [spec 009](specs/features/009-backend-foundation/spec.md), y los del catálogo (`/catalog`) en la [spec 012](specs/features/012-game-catalog/spec.md).
 
 ## Scripts (desde la raíz)
 
@@ -84,7 +87,7 @@ Abre http://localhost:5173 e inicia sesión con la cuenta de demostración (o cr
 | ----------------------------------- | ---------------------------------------------------- |
 | `npm run dev`                       | Web en desarrollo (`apps/web`; necesita la API)      |
 | `npm run dev:api`                   | API en modo desarrollo (`apps/api`, necesita `.env`) |
-| `npm run seed -w @game-journal/api` | Carga los datos de ejemplo en la base de desarrollo  |
+| `npm run seed -w @game-journal/api` | Crea o vacía la cuenta de demostración               |
 | `npm run build`                     | Typecheck + build de producción de `apps/web`        |
 | `npm run typecheck`                 | Comprobación de tipos de todos los workspaces        |
 | `npm run lint`                      | ESLint (incluye `jsx-a11y`)                          |
@@ -111,7 +114,7 @@ apps/
       services/        reglas de negocio (sin Express)
       controllers/     petición → servicio → respuesta
       routes/          endpoints bajo /api/v1
-      scripts/         semilla de datos de ejemplo
+      scripts/         semilla de la cuenta de demostración y sondeo de IGDB
       contract/        test de contrato: los servicios HTTP de la web contra la API
 packages/
   contracts/           tipos de dominio, esquemas de Zod y reglas compartidas
@@ -123,11 +126,11 @@ specs/                 documentación Spec Driven Development
 - [Constitución](specs/constitution.md): reglas permanentes de desarrollo
 - [PRD](specs/product/prd.md): visión, alcance y roadmap
 - [Arquitectura](specs/architecture/architecture.md) y [modelo de datos](specs/architecture/data-model.md)
-- ADR: [001 Frontend-first](specs/decisions/ADR-001-frontend-first.md), [002 Persistencia local en el mock](specs/decisions/ADR-002-local-persistence-in-mock.md), [003 Arquitectura del backend](specs/decisions/ADR-003-backend-architecture.md)
+- ADR: [001 Frontend-first](specs/decisions/ADR-001-frontend-first.md), [002 Persistencia local en el mock](specs/decisions/ADR-002-local-persistence-in-mock.md), [003 Arquitectura del backend](specs/decisions/ADR-003-backend-architecture.md), [004 Autenticación](specs/decisions/ADR-004-authentication.md), [005 Catálogo de juegos](specs/decisions/ADR-005-game-catalog-provider.md)
 - Features: [`specs/features/`](specs/features/), cada una con `spec.md`, `plan.md` y `tasks.md`
 
 Flujo de trabajo: Specify → Clarify → Plan → Tasks → Implement → Verify. No se implementa nada sin una spec aprobada.
 
 ## Servicios: la API y el mock
 
-Las pantallas nunca hablan directamente con la API ni con datos de ejemplo: consumen interfaces de `src/services/` (`GameService`, `JournalService`, `BookmarkService`, `UserService`). La app usa la implementación HTTP (`services/http`), que llama a `apps/api`. La implementación mock (`services/mock`) queda **solo para los tests**, que nunca usan la red. Un test de contrato (`apps/api/src/contract/`) ejecuta los servicios HTTP de la web contra la API real, sobre una base en memoria, para comprobar que encajan.
+Las pantallas nunca hablan directamente con la API ni con datos de ejemplo: consumen interfaces de `src/services/` (`AuthService`, `CatalogService`, `GameService`, `JournalService`, `BookmarkService`, `UserService`). La app usa la implementación HTTP (`services/http`), que llama a `apps/api`. La implementación mock (`services/mock`) queda **solo para los tests**, que nunca usan la red. Un test de contrato (`apps/api/src/contract/`) ejecuta los servicios HTTP de la web contra la API real, sobre una base en memoria, para comprobar que encajan.
