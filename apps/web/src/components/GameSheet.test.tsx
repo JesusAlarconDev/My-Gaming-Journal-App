@@ -1,9 +1,11 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { emptyGameDetails, type GameDetails, type Locale } from '@game-journal/contracts';
 import { LocaleProvider } from '@/app/LocaleProvider';
 import { ExternalLink } from './ui/ExternalLink';
 import { GameSheet } from './GameSheet';
+import { ScreenshotGallery } from './ScreenshotGallery';
 
 const FULL: GameDetails = {
   releaseDate: { date: '2017-02-24', precision: 'day' },
@@ -133,6 +135,107 @@ describe('GameSheet (012 CA 13, CA 15, CA 16, CA 17)', () => {
     show({ source: 'custom', details: { ...emptyGameDetails(), summary: 'Una granja.' } });
     expect(screen.getByText('Una granja.')).not.toHaveAttribute('lang');
     expect(screen.queryByText('Texto del catálogo, en inglés.')).not.toBeInTheDocument();
+  });
+});
+
+const SHOTS = ['a', 'b', 'c'].map(
+  (id) => `https://images.igdb.com/igdb/image/upload/t_screenshot_big/${id}.jpg`,
+);
+
+describe('screenshots (012 CA 33)', () => {
+  const open = (n: number) => {
+    show({ details: { ...FULL, screenshots: SHOTS } });
+    const thumbnail = screen.getByRole('button', {
+      name: `Ampliar la captura ${n} de Hollow Knight`,
+    });
+    thumbnail.focus();
+    fireEvent.click(thumbnail);
+    return thumbnail;
+  };
+  const viewer = () => screen.getByRole('dialog', { name: 'Capturas de Hollow Knight' });
+  const picture = () => within(viewer()).getByRole('img');
+  const press = (name: string) => fireEvent.click(within(viewer()).getByRole('button', { name }));
+
+  it('shows the one pressed in its largest size', () => {
+    open(2);
+    expect(picture()).toHaveAttribute('alt', 'Captura 2 de Hollow Knight');
+    expect(picture()).toHaveAttribute(
+      'src',
+      'https://images.igdb.com/igdb/image/upload/t_1080p/b.jpg',
+    );
+    expect(within(viewer()).getByText('2 de 3')).toBeVisible();
+  });
+
+  it('goes through them with the buttons and the arrow keys, round at the ends', () => {
+    open(3);
+    press('Captura siguiente');
+    expect(within(viewer()).getByText('1 de 3')).toBeVisible();
+    press('Captura anterior');
+    expect(within(viewer()).getByText('3 de 3')).toBeVisible();
+    fireEvent.keyDown(viewer(), { key: 'ArrowLeft' });
+    expect(within(viewer()).getByText('2 de 3')).toBeVisible();
+    fireEvent.keyDown(viewer(), { key: 'ArrowRight' });
+    expect(within(viewer()).getByText('3 de 3')).toBeVisible();
+  });
+
+  it.each([
+    ['its button', () => press('Cerrar la captura')],
+    ['Escape', () => fireEvent(viewer(), new Event('cancel', { cancelable: true }))],
+    ['pressing outside', () => fireEvent.click(viewer())],
+  ])('closes with %s and gives the focus back', (_, close) => {
+    const thumbnail = open(1);
+    expect(within(viewer()).getByRole('button', { name: 'Cerrar la captura' })).toHaveFocus();
+    fireEvent.click(picture());
+    expect(viewer()).toBeInTheDocument();
+    close();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(thumbnail).toHaveFocus();
+  });
+
+  it('gives the focus back in Strict Mode, as in development', () => {
+    render(
+      <StrictMode>
+        <MemoryRouter>
+          <ScreenshotGallery title="Hollow Knight" urls={SHOTS} />
+        </MemoryRouter>
+      </StrictMode>,
+    );
+    const thumbnail = screen.getByRole('button', { name: /captura 2 de/ });
+    thumbnail.focus();
+    fireEvent.click(thumbnail);
+    press('Cerrar la captura');
+    expect(thumbnail).toHaveFocus();
+  });
+
+  it('has no arrows with a single screenshot', () => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: /Ampliar la captura 1/ }));
+    expect(screen.queryByRole('button', { name: 'Captura siguiente' })).not.toBeInTheDocument();
+  });
+});
+
+describe('trailers and similar games (012 CA 34, CA 35)', () => {
+  it('shows the picture of each trailer, asked without saying the page', () => {
+    show();
+    const link = screen.getByRole('link', { name: /Launch Trailer/ });
+    expect(link).toHaveAccessibleName('Launch Trailer (se abre en otra pestaña)');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    const image = link.querySelector('img')!;
+    expect(image).toHaveAttribute('src', 'https://i.ytimg.com/vi/UAO2urG23S4/mqdefault.jpg');
+    expect(image).toHaveAttribute('referrerpolicy', 'no-referrer');
+    expect(image).toHaveAttribute('alt', '');
+  });
+
+  it('shows at most six similar games', () => {
+    const similarGames = Array.from({ length: 10 }, (_, index) => ({
+      igdbId: index + 1,
+      title: `Similar ${index + 1}`,
+      hasPage: true,
+    }));
+    show({ details: { ...FULL, similarGames } });
+    const section = within(screen.getByRole('region', { name: 'Juegos similares' }));
+    expect(section.getAllByRole('listitem')).toHaveLength(6);
   });
 });
 

@@ -64,13 +64,19 @@ Que el jugador encuentre sus juegos en un **catálogo real** en lugar de escribi
 - Nota media de IGDB (de la crítica y/o de los usuarios, con el número de votos).
 - Clasificación por edades (PEGI y ESRB).
 - Tiempo para terminarlo (historia principal, con extras, al 100 %), si IGDB lo tiene.
-- Capturas de pantalla (hasta 6).
-- Tráileres, como **enlaces** a su vídeo (sin incrustarlos).
+- Capturas de pantalla (hasta 6), que se pueden ampliar (RF-29).
+- Tráileres, como **enlaces** a su vídeo (sin incrustarlos), con su miniatura como vista previa (RF-30).
 - Enlaces oficiales y de tiendas (RF-10).
 - DLC y expansiones, como lista informativa (no se pueden añadir).
-- Juegos similares, enlazados a su ficha de catálogo.
+- Juegos similares, enlazados a su ficha de catálogo (se muestran 6 como máximo).
 
 En la revisión de la ficha se puede decidir retirar alguno de estos bloques (decisión del usuario).
+
+**RF-28 Datos en dos columnas.** En la ficha, la lista de datos (desarrolladora, fecha, géneros, plataformas…) va en dos columnas cuando hay sitio, también a 768 px (con la portada encima), y en una sola en el móvil. La portada va al lado de los datos solo en pantallas anchas.
+
+**RF-29 Ver las capturas.** Pulsar una captura la abre ampliada en un diálogo, con botones de anterior y siguiente (también las flechas del teclado), que dan la vuelta al llegar al final, y su posición ("2 de 6"). Se cierra con su botón, con Escape o pulsando fuera, y el foco vuelve a la captura.
+
+**RF-30 Vista previa de los tráileres.** Cada tráiler muestra la miniatura de su vídeo y su nombre; pulsar abre YouTube en otra pestaña. La miniatura se pide a `i.ytimg.com` sin indicar la página de origen.
 
 **RF-10 Enlaces a tiendas.** La ficha muestra los enlaces que IGDB tiene para el juego (web oficial, Steam, GOG, Epic, itch.io, PlayStation Store, Microsoft Store/Xbox, Nintendo eShop…), cada uno con el nombre de la tienda **como texto** (sin logotipos de marca), abriendo en una pestaña nueva con `rel="noopener noreferrer"` e indicándolo al lector de pantalla. Solo se aceptan URLs `https:`; una tienda que la app no conoce se muestra con su dominio. Sin enlaces de afiliado ni precios.
 
@@ -121,7 +127,7 @@ En la revisión de la ficha se puede decidir retirar alguno de estos bloques (de
 ## 5. Requisitos no funcionales
 
 - **Seguridad:** el secreto y el token de IGDB solo viven en la API; el navegador solo habla con `/api/v1`. El texto de búsqueda se escapa antes de ir a IGDB. Las URLs que vienen de IGDB (portadas, capturas, tiendas, tráileres) se validan (`https:` y, para las imágenes, el dominio de IGDB) antes de guardarlas o mostrarlas.
-- **Privacidad:** a IGDB solo llegan el texto buscado y los ids de juego; nunca datos del jugador. Los tráileres son enlaces, no vídeos incrustados (sin cookies de terceros).
+- **Privacidad:** a IGDB solo llegan el texto buscado y los ids de juego; nunca datos del jugador. Los tráileres son enlaces, no vídeos incrustados. Su miniatura sí se carga de YouTube (`i.ytimg.com`, sin `Referer`), así que Google ve la petición de la imagen al abrir una ficha con tráileres.
 - **Rendimiento:** una búsqueda responde en menos de 1 s en condiciones normales; no se lanza una petición por cada tecla y se descartan las respuestas que llegan tarde. La Colección, el Diario y la ficha de un juego de la colección **no** llaman a IGDB (salvo la actualización de RF-11). Las imágenes usan el tamaño adecuado de IGDB (miniatura en resultados, portada grande en la ficha) y `loading="lazy"`.
 - **Disponibilidad:** si IGDB cae, solo fallan la búsqueda, la ficha de catálogo y "Añadir"; todo lo demás sigue igual.
 - **Accesibilidad:** la búsqueda es un formulario con etiqueta y una región de resultados anunciada (`aria-live` educado; sin `role="alert"` si no hay error); los resultados se recorren con teclado; el buscador del libro sigue el patrón de combobox actual; portadas y capturas tienen `alt`; los enlaces externos lo dicen. Un único `h1` por vista y `useDocumentTitle`.
@@ -176,6 +182,10 @@ En la revisión de la ficha se puede decidir retirar alguno de estos bloques (de
 
 30. La búsqueda, sus resultados, las fichas y el buscador del libro se usan por completo con teclado, sin errores de `jsx-a11y`; responsive desde 360 px (comprobación del usuario).
 31. `build`, `lint`, `typecheck`, `test` y `prettier --check` pasan.
+32. Los datos de la ficha van en dos columnas a 768 y 1920 px y en una a 360 px.
+33. Una captura se abre ampliada, se pasa con los botones y las flechas del teclado, y al cerrar el foco vuelve a ella.
+34. Cada tráiler muestra su miniatura y abre YouTube en otra pestaña.
+35. La ficha muestra como máximo 6 juegos similares.
 
 ## 7. Casos límite
 

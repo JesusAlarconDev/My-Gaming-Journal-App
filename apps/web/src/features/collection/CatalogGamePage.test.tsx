@@ -17,7 +17,7 @@ describe('Catalogue game page (012 CA 13, CA 14)', () => {
     open('/collection/catalog/104?catalog=hollow&sort=rating');
     expect(await h1('Hollow Knight: Silksong')).toBeVisible();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(document.title).toBe('Hollow Knight: Silksong · Game Journal');
+    await waitFor(() => expect(document.title).toBe('Hollow Knight: Silksong · Game Journal'));
     expect(screen.getByText('Explore a haunted kingdom.')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Volver a la Colección' })).toHaveAttribute(
       'href',

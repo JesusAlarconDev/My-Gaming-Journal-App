@@ -105,6 +105,13 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
 - [x] N3. Web: la Colección ordena del más reciente al más antiguo; el Diario no cambia de orden. _Verif.: test de `newestFirst` y de `CatalogSearch`._
 - [ ] N4. Comprobar con IGDB real "toy", "batman", "hollow", "doom" y "zelda". _Verif.: sondeo desde la API y revisión del usuario (sin juguetes ni discos)._ Sondeo hecho: sin juguetes ni discos en las cinco búsquedas; pendiente de tu revisión.
 
+## Bloque O — La ficha del juego (cambio 2; RF-28 a RF-30)
+
+- [ ] O1. Datos en dos columnas y portada al lado solo en pantallas anchas. _Verif.: medición a 360, 768 y 1920 px y revisión del usuario (CA 32)._ Medido en Chrome sin ventana a 360, 768, 1280 y 1920 px; pendiente de tu revisión.
+- [x] O2. `ScreenshotGallery`. _Verif.: tests de abrir, pasar con botones y teclado, cerrar y foco (CA 33)._
+- [x] O3. `TrailerList` con miniaturas. _Verif.: test de la miniatura y del enlace (CA 34)._
+- [x] O4. Como máximo 6 juegos similares. _Verif.: test de `GameSheet` (CA 35)._
+
 ## Bloque M — Verificación final
 
 - [ ] M1. `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` y `npx prettier --check .` pasan (CA 31).

@@ -9,9 +9,14 @@ import type {
 } from '@game-journal/contracts';
 import { CoverPlaceholder } from '@/components/ui/CoverPlaceholder';
 import { ExternalLink } from '@/components/ui/ExternalLink';
+import { ScreenshotGallery } from './ScreenshotGallery';
+import { TrailerList } from './TrailerList';
 import { formatHours, formatReleaseDate } from '@/lib/format';
 import { tagLabel, type TagKind } from '@/lib/gameTags';
 import { useActiveLocale, useT } from '@/lib/i18n';
+
+/** IGDB gives about ten: more than these is noise at the end of the page. */
+const MAX_SIMILAR = 6;
 
 interface GameSheetProps {
   title: string;
@@ -63,93 +68,96 @@ export function GameSheet({
 
   return (
     <div className="space-y-10">
-      <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:items-start">
-        <div className="mx-auto w-full max-w-xs rounded-sm bg-paper p-3 pb-4 shadow-paper ring-1 ring-cocoa/5 md:mx-0 motion-safe:-rotate-1">
-          {/* The covers are 3:4: the whole picture is shown here, unlike on the square cards. */}
-          <div className="aspect-3/4 overflow-hidden bg-cream">
-            {coverUrl ? (
-              <img
-                src={coverUrl}
-                alt={t('game.coverAlt', { title })}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <CoverPlaceholder title={title} />
-            )}
-          </div>
-        </div>
-
-        <div className="min-w-0 space-y-6">
-          {actions}
-          <dl className="space-y-4">
-            <Fact
-              label={t(
-                details.developers.length > 1 ? 'gameDetail.developers' : 'gameDetail.developer',
+      {/* The cover goes beside the data only where both have room; otherwise it goes on top. */}
+      <div className="@container">
+        <div className="grid gap-8 @min-[44rem]:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] @min-[44rem]:items-start">
+          <div className="mx-auto w-full max-w-xs rounded-sm bg-paper p-3 pb-4 shadow-paper ring-1 ring-cocoa/5 motion-safe:-rotate-1 @min-[44rem]:mx-0">
+            {/* The covers are 3:4: the whole picture is shown here, unlike on the square cards. */}
+            <div className="aspect-3/4 overflow-hidden bg-cream">
+              {coverUrl ? (
+                <img
+                  src={coverUrl}
+                  alt={t('game.coverAlt', { title })}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <CoverPlaceholder title={title} />
               )}
-            >
-              {details.developers.join(', ')}
-            </Fact>
-            {details.publishers.length > 0 && (
-              <Fact label={t('gameDetail.publishers')}>{details.publishers.join(', ')}</Fact>
-            )}
-            {releaseDate ? (
-              <Fact label={t('gameDetail.releaseDate')}>{formatReleaseDate(releaseDate)}</Fact>
-            ) : source === 'igdb' && releaseYear === undefined ? (
-              <Fact label={t('gameDetail.releaseDate')}>{t('gameDetail.toBeAnnounced')}</Fact>
-            ) : (
-              <Fact label={t('gameDetail.releaseYear')}>{releaseYear}</Fact>
-            )}
-            <Fact label={t('gameDetail.genres')}>
-              <Tags values={tags('genres', genres)} />
-            </Fact>
-            <Fact label={t('gameDetail.platforms')}>
-              <Tags values={platforms} />
-            </Fact>
-            {details.themes.length > 0 && (
-              <Fact label={t('gameDetail.themes')}>
-                <Tags values={tags('themes', details.themes)} />
-              </Fact>
-            )}
-            {details.gameModes.length > 0 && (
-              <Fact label={t('gameDetail.gameModes')}>
-                <Tags values={tags('modes', details.gameModes)} />
-              </Fact>
-            )}
-            {details.franchise && (
-              <Fact label={t('gameDetail.franchise')}>{details.franchise}</Fact>
-            )}
-            {(ratings.critics || ratings.players) && (
-              <Fact label={t('gameDetail.ratings')}>
-                {scores.map(
-                  ([key, value]) =>
-                    value && (
-                      <span key={key} className="block">
-                        {t(key)}: {t('gameDetail.score', value)}
-                      </span>
-                    ),
+            </div>
+          </div>
+
+          <div className="@container min-w-0 space-y-6">
+            {actions}
+            <dl className="grid max-w-4xl gap-x-8 gap-y-4 @min-[24rem]:grid-cols-2">
+              <Fact
+                label={t(
+                  details.developers.length > 1 ? 'gameDetail.developers' : 'gameDetail.developer',
                 )}
+              >
+                {details.developers.join(', ')}
               </Fact>
-            )}
-            {details.ageRatings.length > 0 && (
-              <Fact label={t('gameDetail.ageRatings')}>
-                {details.ageRatings
-                  .map(({ organization, rating }) => `${organization} ${rating}`)
-                  .join(' · ')}
+              {details.publishers.length > 0 && (
+                <Fact label={t('gameDetail.publishers')}>{details.publishers.join(', ')}</Fact>
+              )}
+              {releaseDate ? (
+                <Fact label={t('gameDetail.releaseDate')}>{formatReleaseDate(releaseDate)}</Fact>
+              ) : source === 'igdb' && releaseYear === undefined ? (
+                <Fact label={t('gameDetail.releaseDate')}>{t('gameDetail.toBeAnnounced')}</Fact>
+              ) : (
+                <Fact label={t('gameDetail.releaseYear')}>{releaseYear}</Fact>
+              )}
+              <Fact label={t('gameDetail.genres')}>
+                <Tags values={tags('genres', genres)} />
               </Fact>
-            )}
-            {timeToBeat && (
-              <Fact label={t('gameDetail.timeToBeat')}>
-                {times.map(
-                  ([key, seconds]) =>
-                    seconds !== undefined && (
-                      <span key={key} className="block">
-                        {t(key)}: {formatHours(seconds)}
-                      </span>
-                    ),
-                )}
+              <Fact label={t('gameDetail.platforms')}>
+                <Tags values={platforms} />
               </Fact>
-            )}
-          </dl>
+              {details.themes.length > 0 && (
+                <Fact label={t('gameDetail.themes')}>
+                  <Tags values={tags('themes', details.themes)} />
+                </Fact>
+              )}
+              {details.gameModes.length > 0 && (
+                <Fact label={t('gameDetail.gameModes')}>
+                  <Tags values={tags('modes', details.gameModes)} />
+                </Fact>
+              )}
+              {details.franchise && (
+                <Fact label={t('gameDetail.franchise')}>{details.franchise}</Fact>
+              )}
+              {(ratings.critics || ratings.players) && (
+                <Fact label={t('gameDetail.ratings')}>
+                  {scores.map(
+                    ([key, value]) =>
+                      value && (
+                        <span key={key} className="block">
+                          {t(key)}: {t('gameDetail.score', value)}
+                        </span>
+                      ),
+                  )}
+                </Fact>
+              )}
+              {details.ageRatings.length > 0 && (
+                <Fact label={t('gameDetail.ageRatings')}>
+                  {details.ageRatings
+                    .map(({ organization, rating }) => `${organization} ${rating}`)
+                    .join(' · ')}
+                </Fact>
+              )}
+              {timeToBeat && (
+                <Fact label={t('gameDetail.timeToBeat')}>
+                  {times.map(
+                    ([key, seconds]) =>
+                      seconds !== undefined && (
+                        <span key={key} className="block">
+                          {t(key)}: {formatHours(seconds)}
+                        </span>
+                      ),
+                  )}
+                </Fact>
+              )}
+            </dl>
+          </div>
         </div>
       </div>
 
@@ -169,35 +177,13 @@ export function GameSheet({
 
       {details.screenshots.length > 0 && (
         <Section title={t('gameDetail.screenshots')}>
-          <ul className="grid gap-4 min-[30rem]:grid-cols-2 lg:grid-cols-3">
-            {details.screenshots.map((url, index) => (
-              <li key={url} className="rounded-sm bg-paper p-2 shadow-paper ring-1 ring-cocoa/5">
-                <img
-                  src={url}
-                  alt={t('gameDetail.screenshotAlt', { n: index + 1, title })}
-                  loading="lazy"
-                  className="aspect-video w-full object-cover"
-                />
-              </li>
-            ))}
-          </ul>
+          <ScreenshotGallery title={title} urls={details.screenshots} />
         </Section>
       )}
 
       {details.videos.length > 0 && (
         <Section title={t('gameDetail.videos')}>
-          <ul className="space-y-1">
-            {details.videos.map(({ name, youtubeId }) => (
-              <li key={youtubeId}>
-                <ExternalLink
-                  href={`https://www.youtube.com/watch?v=${encodeURIComponent(youtubeId)}`}
-                  className="min-h-11"
-                >
-                  <span lang={english}>{name}</span>
-                </ExternalLink>
-              </li>
-            ))}
-          </ul>
+          <TrailerList videos={details.videos} lang={english} />
         </Section>
       )}
 
@@ -221,7 +207,11 @@ export function GameSheet({
         games={details.expansions}
         href={catalogHref}
       />
-      <References title={t('gameDetail.similar')} games={details.similarGames} href={catalogHref} />
+      <References
+        title={t('gameDetail.similar')}
+        games={details.similarGames.slice(0, MAX_SIMILAR)}
+        href={catalogHref}
+      />
     </div>
   );
 }

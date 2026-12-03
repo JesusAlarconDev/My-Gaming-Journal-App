@@ -266,3 +266,13 @@ Automática en cada bloque: `typecheck`, `lint`, `test`, `build` y `prettier --c
 - Contrato: `CatalogSearchHit` gana `releaseDate` (día ISO). La API sigue respondiendo por parecido.
 - Web: `lib/catalogSearch.ts` ordena por fecha (`newestFirst`) y lo usa solo `CatalogSearch` (Colección). El mock da fechas a sus juegos.
 - Descartado: un parámetro de orden en la API (la web ya tiene los 20 resultados).
+
+## Cambio 2: la ficha del juego (RF-28 a RF-30)
+
+Solo cambia la web; no cambian la API, los contratos ni las copias guardadas.
+
+- `GameSheet`: portada y datos con *container queries* (lado a lado desde 44rem) y datos en rejilla de dos columnas desde 24rem; similares recortados a 6 al pintar.
+- `components/ScreenshotGallery.tsx`: miniaturas como botones y un `<dialog>` modal con anterior, siguiente y cerrar; la imagen ampliada usa el tamaño `t_1080p` de IGDB.
+- `components/TrailerList.tsx`: enlace externo con la miniatura `mqdefault` de `i.ytimg.com` (`referrerPolicy="no-referrer"`).
+- Textos nuevos en `es.ts` y `en.ts`.
+- Descartado: incrustar el vídeo (fuera de alcance) y una librería de galería (dependencia innecesaria).
