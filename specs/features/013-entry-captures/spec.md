@@ -1,6 +1,6 @@
 # 013 — Capturas de las entradas · Spec
 
-- **Estado:** Aprobada
+- **Estado:** Implementada
 - **Fase:** 3 — Backend Integration
 
 ## 1. Objetivo
@@ -66,9 +66,9 @@ Esta spec decide el punto pendiente #10 de `architecture.md` (almacenamiento de 
 
 ### Leer
 
-**RF-10 Solo las subidas.** Al leer una entrada con 1, 2 o 3 capturas se muestran **solo esas**, sin placeholders. Con 1 o 2, en el libro ancho, van **centradas** y con el tamaño de una de tres o **un poco mayor**, para que se aprecie la imagen (el tamaño exacto se fija en la revisión visual). Con el libro estrecho se recorren solo las que hay y el indicador cuenta sobre ese total ("Captura 1 de 2"); con una sola no hay flechas ni indicador. Sustituye, para la lectura, a la regla de las 3 posiciones fijas de 002 RF-13.
+**RF-10 Solo las subidas.** Al leer una entrada con 1, 2 o 3 capturas se muestran **solo esas**, sin placeholders. Con 1 o 2, en el libro ancho, van **centradas** y **un poco mayores** que una de tres (38 % de la fila), para que se aprecie la imagen (confirmado en la revisión visual). Con el libro estrecho se recorren solo las que hay y el indicador cuenta sobre ese total ("Captura 1 de 2"); con una sola no hay flechas ni indicador. Sustituye, para la lectura, a la regla de las 3 posiciones fijas de 002 RF-13.
 
-**RF-11 Entrada sin capturas.** Al leer, primero se implementa **sin nada** en el sitio de las capturas; en la revisión visual el usuario decide si se queda así o vuelve el marco vacío decorativo de ahora.
+**RF-11 Entrada sin capturas.** Al leer, **no se muestra nada** en el sitio de las capturas (decidido en la revisión visual: sin marco vacío decorativo).
 
 ### Visor
 
@@ -169,4 +169,4 @@ Esta spec decide el punto pendiente #10 de `architecture.md` (almacenamiento de 
 
 ## 11. Preguntas abiertas
 
-Ninguna. La disposición sin capturas (RF-11) y el tamaño exacto con 1 o 2 (RF-10) se fijan en la revisión visual.
+Ninguna. En la revisión visual (2026-12-03) se dejaron como estaban la entrada sin capturas (RF-11: sin nada) y el tamaño con 1 o 2 (RF-10: 38 % de la fila).

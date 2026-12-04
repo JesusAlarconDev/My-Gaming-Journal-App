@@ -1,6 +1,6 @@
 # 013 — Capturas de las entradas · Tasks
 
-- **Estado:** Aprobadas
+- **Estado:** Implementadas
 
 Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin aprobación de spec y plan. "CA n" remite a los criterios de aceptación de la spec (§6).
 
@@ -96,8 +96,10 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
 ## Bloque K — Verificación
 
 - [x] K1. `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` y `npx prettier --check .` pasan. Ningún secreto en el repositorio ni en `apps/web/dist` (buscar `CLOUDINARY_API_SECRET` y el valor del secreto) (CA 17). _Verif.: comandos._
-- [ ] K2. **Manual con la cuenta real** (lo hace el usuario, o Claude con la API arrancada y el usuario mirando): activar las transformaciones estrictas; subir JPEG, PNG y WebP; una imagen de 8K (o de más de 4 MB) se reduce y se sube; un `.txt` renombrado a `.jpg` muestra su error; ver en grande y recorrer; quitar una guardada (se va al momento) y una sin guardar; la URL sin firma o con la firma alterada responde `401`; una foto con ubicación, descargada de su URL, no tiene Exif; la cuenta de demostración sube y quita (CA 9, CA 10, CA 12, CA 13, CA 16). _Verif.: checklist del usuario._
-- [ ] K3. **Revisión visual del usuario** a 360, 768 y 1280 px: huecos con "+" (ratón, teclado y táctil), animación de carga, la `x` girada, 1 o 2 capturas centradas (fijar el tamaño final, RF-10), entrada sin capturas (decidir si queda vacía o con marco, RF-11), fila de edición en 360 px, y con movimiento reducido (CA 1, CA 4). _Verif.: revisión visual del usuario; aplicar sus decisiones y anotarlas en la spec._
-- [ ] K4. Accesibilidad: todo con teclado (añadir, quitar, ver, visor), nombres accesibles con el número de captura, foco visible y tras quitar, anuncios con lector de pantalla, contraste de la `x` y del "+" comprobado (≥ 4.5:1 o, para iconos, ≥ 3:1). _Verif.: tests de I3–I6 y comprobación manual del usuario con lector de pantalla._
-- [ ] K5. Documentos: `CLAUDE.md` (variables `CLOUDINARY_*`, puerto y almacenamiento falso, limpieza, códigos nuevos, `captureProbe.ts`, piezas nuevas de la web), `README` (cuenta de Cloudinary), y el PRD §7 con la 013 hecha. _Verif.: revisión del usuario._
-- [ ] K6. Estados: spec `Implementada`, plan `Implementado`, tareas `Implementadas` (lo hace `/sdd-verify`). _Verif.: `/sdd-verify`._
+- [x] K2. **Manual con la cuenta real** (lo hace el usuario, o Claude con la API arrancada y el usuario mirando): activar las transformaciones estrictas; subir JPEG, PNG y WebP; una imagen de 8K (o de más de 4 MB) se reduce y se sube; un `.txt` renombrado a `.jpg` muestra su error; ver en grande y recorrer; quitar una guardada (se va al momento) y una sin guardar; la URL sin firma o con la firma alterada responde `401`; una foto con ubicación, descargada de su URL, no tiene Exif; la cuenta de demostración sube y quita (CA 9, CA 10, CA 12, CA 13, CA 16). _Verif.: checklist del usuario._
+- [x] K3. **Revisión visual del usuario** a 360, 768 y 1280 px: huecos con "+" (ratón, teclado y táctil), animación de carga, la `x` girada, 1 o 2 capturas centradas (fijar el tamaño final, RF-10), entrada sin capturas (decidir si queda vacía o con marco, RF-11), fila de edición en 360 px, y con movimiento reducido (CA 1, CA 4). _Verif.: revisión visual del usuario; aplicar sus decisiones y anotarlas en la spec._
+- [x] K4. Accesibilidad: todo con teclado (añadir, quitar, ver, visor), nombres accesibles con el número de captura, foco visible y tras quitar, anuncios con lector de pantalla, contraste de la `x` y del "+" comprobado (≥ 4.5:1 o, para iconos, ≥ 3:1). _Verif.: tests de I3–I6 y comprobación manual del usuario con lector de pantalla._
+- [x] K5. Documentos: `CLAUDE.md` (variables `CLOUDINARY_*`, puerto y almacenamiento falso, limpieza, códigos nuevos, `captureProbe.ts`, piezas nuevas de la web), `README` (cuenta de Cloudinary), y el PRD §7 con la 013 hecha. _Verif.: revisión del usuario._
+- [x] K6. Estados: spec `Implementada`, plan `Implementado`, tareas `Implementadas` (lo hace `/sdd-verify`). _Verif.: `/sdd-verify`._
+
+> **Verificación (2026-12-03):** `typecheck`, `lint`, `build` y `prettier` pasan; tests: API 435, web 1727, contratos 86. K2, K3 y K4: comprobadas por el usuario; la entrada sin capturas y el tamaño con 1 o 2 se quedan como estaban. Contraste calculado: la "x" 13:1 (6,19:1 al pasar el ratón), el icono y el texto de los huecos 5,37:1, el "+" al pasar el ratón 4,57:1, los mensajes 6,16:1 o más.
