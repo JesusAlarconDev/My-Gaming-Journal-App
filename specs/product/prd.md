@@ -82,7 +82,7 @@ La feature 007 añade al libro del diario un **índice**: al abrir la portada se
 
 Una entrada se puede eliminar y deshacer (005).
 
-La feature 013 permite subir **hasta 3 capturas** por entrada (JPEG, PNG o WebP; las que pasan de 10 MB se reducen antes de subirse). Al escribir o editar se ven los 3 huecos, y cada captura se puede quitar, con confirmación. Al leer se muestran solo las subidas, y cada una se abre en grande y se recorre con flechas. Se guardan en Cloudinary con direcciones firmadas (ADR-006).
+La feature 013 permite subir **hasta 3 capturas** por entrada (JPEG, PNG o WebP; se pueden elegir imágenes de hasta 50 MB, y las que pasan de 4 MB o de 25 megapíxeles se reducen antes de subirse). Al escribir o editar se ven los 3 huecos, y cada captura se puede quitar, con confirmación. Al leer se muestran solo las subidas, y cada una se abre en grande y se recorre con flechas. Se guardan en Cloudinary con direcciones firmadas (ADR-006).
 
 ### 5.2. Game Collection
 

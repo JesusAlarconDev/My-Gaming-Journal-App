@@ -6,13 +6,19 @@ import type { entryCaptureSchema } from './schemas/journal-entry';
 /** At most this many in an entry. */
 export const CAPTURE_LIMIT = 3;
 
-/** The heaviest picture the API takes. It is also the limit of Cloudinary's free plan. */
-export const CAPTURE_MAX_BYTES = 10 * 1024 * 1024;
+/**
+ * The heaviest picture the API takes. Cloudinary's free plan takes up to 10 MB; less is stored on
+ * purpose, to spend less of its quota.
+ */
+export const CAPTURE_MAX_BYTES = 4 * 1024 * 1024;
 
 export const CAPTURE_MAX_PIXELS = 25_000_000;
 
-/** The longest side of a picture the web has to make smaller before uploading it. */
-export const CAPTURE_REDUCED_SIDE = 3840;
+/**
+ * The longest side of a picture the web has to make smaller before uploading it: the biggest the
+ * viewer ever shows.
+ */
+export const CAPTURE_REDUCED_SIDE = 2560;
 
 /** The heaviest file the player may choose, so the device does not run out of memory. */
 export const CAPTURE_SOURCE_MAX_BYTES = 50 * 1024 * 1024;

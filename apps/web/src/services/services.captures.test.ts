@@ -34,6 +34,12 @@ describe('uploading', () => {
     expect(capture.url).toBeTruthy();
   });
 
+  it('keeps a picture of exactly 4 MB', async () => {
+    await expect(
+      services.captures.upload(picture('image/png', CAPTURE_MAX_BYTES)),
+    ).resolves.toBeDefined();
+  });
+
   it('refuses another type, too many bytes and a storage that is down', async () => {
     await failure(services.captures.upload(picture('image/gif')), 'unsupported_image');
     await failure(

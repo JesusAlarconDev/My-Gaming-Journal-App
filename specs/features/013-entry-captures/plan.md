@@ -42,9 +42,9 @@ Si `authenticated` no estuviera en el plan gratuito, la alternativa es `private`
 
 ```ts
 CAPTURE_LIMIT = 3
-CAPTURE_MAX_BYTES = 10 * 1024 * 1024          // lo que llega a la API
+CAPTURE_MAX_BYTES = 4 * 1024 * 1024           // lo que llega a la API
 CAPTURE_MAX_PIXELS = 25_000_000
-CAPTURE_REDUCED_SIDE = 3840                   // lado mayor tras reducir en el navegador
+CAPTURE_REDUCED_SIDE = 2560                   // lado mayor tras reducir en el navegador
 CAPTURE_SOURCE_MAX_BYTES = 50 * 1024 * 1024   // lo más grande que la web acepta elegir
 CAPTURE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 ```
@@ -120,8 +120,8 @@ Cada función tiene tests con imágenes pequeñas hechas en el propio test (byte
 
 **Lógica pura** (`lib/`):
 
-- `lib/captureFile.ts`: `checkChosenFile(file)` (tipo admitido y ≤ 50 MB) y `needsReduction(bytes, width, height)`; `reducedSize(width, height)` (lado mayor ≤ 3840, sin agrandar y ≤ 25 MP).
-- `lib/prepareCapture.ts`: lo que necesita el navegador. Decodifica con `createImageBitmap` (que aplica la orientación), y si `needsReduction`, dibuja en un `canvas` del tamaño reducido y lo exporta como **JPEG de calidad 0,9** (todos los navegadores lo saben hacer; WebP no en Safari). Si aun así pasa de 10 MB, `image_too_large`. Lo demás se sube tal cual. Happy-dom no tiene `canvas`: los tests de vistas lo sustituyen con `vi.mock`, y la reducción real se comprueba a mano.
+- `lib/captureFile.ts`: `checkChosenFile(file)` (tipo admitido y ≤ 50 MB) y `needsReduction(bytes, width, height)`; `reducedSize(width, height)` (lado mayor ≤ 2560, sin agrandar y ≤ 25 MP).
+- `lib/prepareCapture.ts`: lo que necesita el navegador. Decodifica con `createImageBitmap` (que aplica la orientación), y si `needsReduction`, dibuja en un `canvas` del tamaño reducido y lo exporta como **JPEG de calidad 0,9** (todos los navegadores lo saben hacer; WebP no en Safari). Si aun así pasa de 4 MB, `image_too_large`. Lo demás se sube tal cual. Happy-dom no tiene `canvas`: los tests de vistas lo sustituyen con `vi.mock`, y la reducción real se comprueba a mano.
 - `lib/entryDraft.ts`: `EntryDraft.captures: EntryCapture[]` (las de la entrada y las ya subidas); `draftFromEntry` las copia, `draftToFields` añade `captureIds`, e `isDirty` compara los ids.
 - `lib/book.ts`: `captureSlots` y `canStepCapture/stepCapture` reciben el total (1 a 3) en lugar de suponer siempre 3.
 
@@ -158,6 +158,7 @@ Cada función tiene tests con imágenes pequeñas hechas en el propio test (byte
 | Adaptador propio con `fetch` y `node:crypto` | Son tres operaciones (subir, borrar, firmar URL); igual que el adaptador de IGDB. La firma se prueba con el ejemplo oficial. | SDK `cloudinary` (dependencia grande para tres llamadas). |
 | Metadatos quitados por la API, sin volver a comprimir | Cumple RF-15 sin depender de Cloudinary (su documentación no lo garantiza) y respeta "se suben tal cual" (RF-8b). | `sharp` (nativa, grande, y vuelve a comprimir); confiar en Cloudinary. |
 | Reducir en el navegador a JPEG 0,9 con `canvas` | Plataforma; JPEG lo exportan todos los navegadores; `createImageBitmap` aplica la orientación. | WebP (Safari no lo exporta); reducir en la API (subiría hasta 50 MB por la red). |
+| Máximo propio de 4 MB (el plan gratuito admite 10) y reducción a 2560 px | Gasta menos cuota; 2560 px es lo más grande que muestra el visor, así que en la app no se nota. | 10 MB y 3840 px (la decisión anterior). |
 | Captura suelta hasta guardar, con `captureIds` en la entrada | La subida empieza al elegir la imagen (RF-4b) y cancelar no la une a la entrada (RF-5). | Subir al guardar (sin animación por hueco; guardar tardaría). |
 | `captureIds` como lista completa y opcional | Un único significado al guardar; sin ella no cambia nada. | Operaciones sueltas de añadir y quitar al guardar. |
 | `DELETE /entries/:id/captures/:captureId` aparte | Quitar una captura guardada se guarda al momento y solo eso (RF-4). | Guardar la entrada entera (podría fallar por otro campo). |
@@ -193,7 +194,7 @@ Automática en cada bloque: `typecheck`, `lint`, `test`, `build` y `prettier --c
 | 6 | Tests de `useBookEditing` y de vista: la `x` abre la confirmación; con una captura guardada llama a `removeCapture`, no guarda el resto y sigue quitada tras cancelar; si falla, aviso y sigue; con una sin guardar no llama al servicio; cancelar el diálogo no cambia nada. Tests de servicio y de ruta de `DELETE /entries/:id/captures/:captureId`. |
 | 7 | Tests de `useBookEditing`: añadir una captura hace `dirty`; subir también; cancelar la descarta; "Guardar" en espera mientras sube. |
 | 8 | Tests de `ImageViewer` (flechas, vuelta, Escape, foco de vuelta) y de `JournalBook` (con el visor abierto, `ArrowRight` no pasa la página). |
-| 9, 10 | Tests de `lib/captureFile`, de `useCaptureUploads` (cada error con su texto, el borrador intacto) y de `imageFile` y la ruta (un PNG renombrado como JPEG se acepta por su contenido; un texto con `Content-Type: image/jpeg` → `unsupported_image`; 10 MB + 1 → `image_too_large`; 26 MP → `image_too_large`). La reducción real con una imagen 8K: checklist manual. |
+| 9, 10 | Tests de `lib/captureFile`, de `useCaptureUploads` (cada error con su texto, el borrador intacto) y de `imageFile` y la ruta (un PNG renombrado como JPEG se acepta por su contenido; un texto con `Content-Type: image/jpeg` → `unsupported_image`; 4 MB + 1 → `image_too_large`; 26 MP → `image_too_large`). La reducción real con una imagen 8K: checklist manual. |
 | 11 | Tests de ruta con dos jugadores: subir y usar la captura de otro (`invalid`), quitar de una entrada ajena (`not_found`), y ninguna respuesta con `publicId`. |
 | 12 | Test de `signedUrl` con el ejemplo oficial; checklist manual: la URL sin firma o con un carácter cambiado responde `401`. |
 | 13 | Tests de `stripMetadata` (Exif con GPS que desaparece, orientación que se conserva, PNG y WebP). Checklist manual: una foto con ubicación, descargada de la URL firmada, sin Exif. |

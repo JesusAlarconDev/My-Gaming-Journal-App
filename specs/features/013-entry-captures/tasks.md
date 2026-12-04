@@ -6,9 +6,9 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
 
 ## Bloque A — Documentos base (plan §6)
 
-- [ ] A1. Escribir `specs/decisions/ADR-006-entry-captures-storage.md`: Cloudinary con recursos `authenticated` y URLs firmadas que no caducan, subida a través de la API, metadatos quitados por la API sin volver a comprimir, capturas sueltas hasta guardar y limpieza (24 h y tras la purga), puerto `CaptureStorage` con almacenamiento falso en los tests, alternativas (subida directa, S3, GridFS, disco) y qué costaría cambiar de proveedor. _Verif.: revisión del usuario._
-- [ ] A2. `data-model.md`: `EntryCapture`, `JournalEntry.captures` (sustituye a `images`), `captureIds` en la entrada (lista completa, opcional), entidad interna `Capture` y sus reglas (máximo 3, suelta hasta guardar, limpieza, deshacer devuelve las capturas). _Verif.: revisión del usuario._
-- [ ] A3. `architecture.md` (§3 decisión 13, §4, §5, §6 #10 decidido) y PRD (§5.1: las capturas se suben, hasta 3, se ven en grande). _Verif.: revisión del usuario._
+- [x] A1. Escribir `specs/decisions/ADR-006-entry-captures-storage.md`: Cloudinary con recursos `authenticated` y URLs firmadas que no caducan, subida a través de la API, metadatos quitados por la API sin volver a comprimir, capturas sueltas hasta guardar y limpieza (24 h y tras la purga), puerto `CaptureStorage` con almacenamiento falso en los tests, alternativas (subida directa, S3, GridFS, disco) y qué costaría cambiar de proveedor. _Verif.: revisión del usuario._
+- [x] A2. `data-model.md`: `EntryCapture`, `JournalEntry.captures` (sustituye a `images`), `captureIds` en la entrada (lista completa, opcional), entidad interna `Capture` y sus reglas (máximo 3, suelta hasta guardar, limpieza, deshacer devuelve las capturas). _Verif.: revisión del usuario._
+- [x] A3. `architecture.md` (§3 decisión 13, §4, §5, §6 #10 decidido) y PRD (§5.1: las capturas se suben, hasta 3, se ven en grande). _Verif.: revisión del usuario._
 
 ## Bloque B — Configuración y prueba con la cuenta real (plan §2, §3.2)
 
@@ -70,15 +70,24 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
 
 > **Notas de H2–H8 (2026-12-03):** los huecos que se suben se identifican solo con una clave (el hueco lo decide la interfaz: capturas, después subidas y después libres). Al crear, `captureIds` va solo si hay capturas; al editar va siempre la lista completa. Los textos de error de las capturas (parte de I7) ya están en `es.ts` y `en.ts`.
 
+> Las cifras de B3, G2, H4 y H5 (10 MB, 3840 px) son las de cuando se hicieron; I8 las sustituye.
+
 ## Bloque I — Interfaz de la web (RF-1 a RF-13, RF-18; plan §3.3)
 
-- [ ] I1. `components/ImageViewer.tsx` sacado de `ScreenshotGallery` (con `data-book-keys="off"`); `ScreenshotGallery` lo usa. _Verif.: `ImageViewer.test.ts(x)` (flechas con botones y teclado, vuelta, una sola imagen sin flechas, Escape, clic fuera y foco de vuelta) y los tests de `GameSheet` sin cambios._
-- [ ] I2. `CaptureFrame`: `onOpen` (botón "Ver captura N de {juego} en grande") y marco con aviso si la imagen no carga. _Verif.: `CaptureFrame.test.tsx`: nombre accesible, `onOpen`, `error` de la imagen → aviso._
-- [ ] I3. Leer (`EntryFirstPage`, `CaptureCarousel`): solo las capturas que hay, centradas y algo mayores con 1 o 2; nada sin capturas; carrusel sobre el total real; pulsar abre el visor. _Verif.: tests con 0, 1, 2 y 3 capturas, libro ancho y estrecho ("Captura 1 de 2", sin flechas con una); `JournalBook`: con el visor abierto `ArrowRight` no pasa la página (CA 4, CA 8)._
-- [ ] I4. `EditCaptures`: capturas (con `onOpen` y `RemoveCaptureButton` redondo, girado, 44 px de zona táctil), huecos subiendo (anillo con `motion-safe:`, `aria-busy`) y huecos libres ("Añadir captura N" + `input type="file"` oculto con `accept`; "+" con hover, foco y `pointer-coarse:`), región `aria-live` siempre montada. Lo usa `EditFirstPage`. _Verif.: `EditCaptures.test.tsx`: 3 huecos en una entrada nueva, elegir un archivo sube y coloca, anuncios, con 3 no hay hueco libre (CA 1, CA 2, CA 3, CA 5)._
-- [ ] I5. Quitar: la `x` abre `ConfirmDialog` (`destructive`, `busy`) con el texto según esté guardada o no; el foco va a la captura que ocupa su sitio o al hueco libre. _Verif.: tests de `EditCaptures`/`JournalBook.writing`: confirmar y cancelar en los dos casos, fallo del servicio, foco (CA 6)._
-- [ ] I6. `EditActions`: "Guardar" en `aria-disabled` con la nota mientras sube; salir con capturas añadidas pide confirmación. _Verif.: test de `JournalBook.writing` (CA 7)._
-- [ ] I7. Textos en `es.ts` y `en.ts` (añadir, quitar, ver, subiendo, añadida, errores con formatos y tamaños, confirmación, "Guardar" en espera, captura no disponible, imagen que no carga, `storage_unavailable` en `ErrorState`). _Verif.: `i18n.test.ts` y test de `ErrorState` (RF-18)._
+- [x] I1. `components/ImageViewer.tsx` sacado de `ScreenshotGallery` (con `data-book-keys="off"`); `ScreenshotGallery` lo usa. _Verif.: `ImageViewer.test.ts(x)` (flechas con botones y teclado, vuelta, una sola imagen sin flechas, Escape, clic fuera y foco de vuelta) y los tests de `GameSheet` sin cambios._
+- [x] I2. `CaptureFrame`: `onOpen` (botón "Ver captura N de {juego} en grande") y marco con aviso si la imagen no carga. _Verif.: `CaptureFrame.test.tsx`: nombre accesible, `onOpen`, `error` de la imagen → aviso._
+- [x] I3. Leer (`EntryFirstPage`, `CaptureCarousel`): solo las capturas que hay, centradas y algo mayores con 1 o 2; nada sin capturas; carrusel sobre el total real; pulsar abre el visor. _Verif.: tests con 0, 1, 2 y 3 capturas, libro ancho y estrecho ("Captura 1 de 2", sin flechas con una); `JournalBook`: con el visor abierto `ArrowRight` no pasa la página (CA 4, CA 8)._
+- [x] I4. `EditCaptures`: capturas (con `onOpen` y `RemoveCaptureButton` redondo, girado, 44 px de zona táctil), huecos subiendo (anillo con `motion-safe:`, `aria-busy`) y huecos libres ("Añadir captura N" + `input type="file"` oculto con `accept`; "+" con hover, foco y `pointer-coarse:`), región `aria-live` siempre montada. Lo usa `EditFirstPage`. _Verif.: `EditCaptures.test.tsx`: 3 huecos en una entrada nueva, elegir un archivo sube y coloca, anuncios, con 3 no hay hueco libre (CA 1, CA 2, CA 3, CA 5)._
+- [x] I5. Quitar: la `x` abre `ConfirmDialog` (`destructive`, `busy`) con el texto según esté guardada o no; el foco va a la captura que ocupa su sitio o al hueco libre. _Verif.: tests de `EditCaptures`/`JournalBook.writing`: confirmar y cancelar en los dos casos, fallo del servicio, foco (CA 6)._
+- [x] I6. `EditActions`: "Guardar" en `aria-disabled` con la nota mientras sube; salir con capturas añadidas pide confirmación. _Verif.: test de `JournalBook.writing` (CA 7)._
+- [x] I7. Textos en `es.ts` y `en.ts` (añadir, quitar, ver, subiendo, añadida, errores con formatos y tamaños, confirmación, "Guardar" en espera, captura no disponible, imagen que no carga, `storage_unavailable` en `ErrorState`). _Verif.: `i18n.test.ts` y test de `ErrorState` (RF-18)._
+
+> **Notas de I (2026-12-03):** un solo selector de archivos compartido por los huecos libres. Antes de elegir juego, los nombres de las capturas dicen "tu juego". En el libro estrecho, si al guardar una captura ya no está disponible, el libro vuelve a la página de las capturas. El aspecto lo revisa el usuario en K3.
+
+### Cambio de límites (2026-12-03, spec P-1)
+
+- [x] I8. `CAPTURE_MAX_BYTES` = 4 MB y `CAPTURE_REDUCED_SIDE` = 2560; los mensajes y comentarios del código dejan de decir 10 MB; tests al día. _Verif.: 4 MB justos pasan y un byte más → `image_too_large` (ruta, servicio, mock); un 4K de más de 4 MB → 2560 × 1440; `typecheck`, `lint`, `test`, `build` (CA 10)._
+- [x] I9. ADR-006, `architecture.md` (decisión 13) y PRD §5.1 con los límites nuevos. _Verif.: ninguno presenta 10 MB o 3840 px como límite vigente._
 
 ## Bloque J — Contrato (plan §7)
 
@@ -87,7 +96,7 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
 ## Bloque K — Verificación
 
 - [ ] K1. `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` y `npx prettier --check .` pasan. Ningún secreto en el repositorio ni en `apps/web/dist` (buscar `CLOUDINARY_API_SECRET` y el valor del secreto) (CA 17). _Verif.: comandos._
-- [ ] K2. **Manual con la cuenta real** (lo hace el usuario, o Claude con la API arrancada y el usuario mirando): activar las transformaciones estrictas; subir JPEG, PNG y WebP; una imagen de 8K (o de más de 10 MB) se reduce y se sube; un `.txt` renombrado a `.jpg` muestra su error; ver en grande y recorrer; quitar una guardada (se va al momento) y una sin guardar; la URL sin firma o con la firma alterada responde `401`; una foto con ubicación, descargada de su URL, no tiene Exif; la cuenta de demostración sube y quita (CA 9, CA 10, CA 12, CA 13, CA 16). _Verif.: checklist del usuario._
+- [ ] K2. **Manual con la cuenta real** (lo hace el usuario, o Claude con la API arrancada y el usuario mirando): activar las transformaciones estrictas; subir JPEG, PNG y WebP; una imagen de 8K (o de más de 4 MB) se reduce y se sube; un `.txt` renombrado a `.jpg` muestra su error; ver en grande y recorrer; quitar una guardada (se va al momento) y una sin guardar; la URL sin firma o con la firma alterada responde `401`; una foto con ubicación, descargada de su URL, no tiene Exif; la cuenta de demostración sube y quita (CA 9, CA 10, CA 12, CA 13, CA 16). _Verif.: checklist del usuario._
 - [ ] K3. **Revisión visual del usuario** a 360, 768 y 1280 px: huecos con "+" (ratón, teclado y táctil), animación de carga, la `x` girada, 1 o 2 capturas centradas (fijar el tamaño final, RF-10), entrada sin capturas (decidir si queda vacía o con marco, RF-11), fila de edición en 360 px, y con movimiento reducido (CA 1, CA 4). _Verif.: revisión visual del usuario; aplicar sus decisiones y anotarlas en la spec._
 - [ ] K4. Accesibilidad: todo con teclado (añadir, quitar, ver, visor), nombres accesibles con el número de captura, foco visible y tras quitar, anuncios con lector de pantalla, contraste de la `x` y del "+" comprobado (≥ 4.5:1 o, para iconos, ≥ 3:1). _Verif.: tests de I3–I6 y comprobación manual del usuario con lector de pantalla._
 - [ ] K5. Documentos: `CLAUDE.md` (variables `CLOUDINARY_*`, puerto y almacenamiento falso, limpieza, códigos nuevos, `captureProbe.ts`, piezas nuevas de la web), `README` (cuenta de Cloudinary), y el PRD §7 con la 013 hecha. _Verif.: revisión del usuario._

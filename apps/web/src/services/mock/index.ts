@@ -228,7 +228,7 @@ export function createMockServices({
             throw new ServiceError('unsupported_image', 'Not a JPEG, PNG or WebP picture');
           }
           if (image.size > CAPTURE_MAX_BYTES) {
-            throw new ServiceError('image_too_large', 'The picture weighs more than 10 MB');
+            throw new ServiceError('image_too_large', 'The picture weighs more than 4 MB');
           }
           const captureId = newId('capture');
           const url = `/mock/captures/stardew-1.svg?upload=${captureId}`;

@@ -54,7 +54,7 @@ describe('uploadCapture (CA 9, CA 10)', () => {
   });
 
   it.each([
-    ['more than 10 MB', Buffer.alloc(CAPTURE_MAX_BYTES + 1), 'image_too_large'],
+    ['more than 4 MB', Buffer.alloc(CAPTURE_MAX_BYTES + 1), 'image_too_large'],
     ['more than 25 megapixels', png({ width: 6000, height: 4300 }), 'image_too_large'],
     ['text', Buffer.from('not a picture'), 'unsupported_image'],
     ['a picture cut short', jpeg().subarray(0, 30), 'unsupported_image'],
@@ -66,6 +66,14 @@ describe('uploadCapture (CA 9, CA 10)', () => {
 
   it('takes a picture of exactly 25 megapixels', async () => {
     await expect(uploadCapture(storage, user, png({ width: 5000, height: 5000 }))).resolves.toEqual(
+      expect.objectContaining({ id: expect.any(String) }),
+    );
+  });
+
+  it('takes a picture of exactly 4 MB', async () => {
+    // What comes after the end of the picture is cut off, but it counts as weight when it arrives.
+    const atLimit = Buffer.concat([png(), Buffer.alloc(CAPTURE_MAX_BYTES - png().length)]);
+    await expect(uploadCapture(storage, user, atLimit)).resolves.toEqual(
       expect.objectContaining({ id: expect.any(String) }),
     );
   });

@@ -29,7 +29,7 @@ export async function uploadCapture(
   userId: string,
   bytes: Buffer,
 ): Promise<EntryCapture> {
-  if (bytes.length > CAPTURE_MAX_BYTES) throw tooLarge('The picture weighs more than 10 MB');
+  if (bytes.length > CAPTURE_MAX_BYTES) throw tooLarge('The picture weighs more than 4 MB');
   const format = sniffImage(bytes);
   const size = format && imageSize(bytes, format);
   if (!format || !size) throw unsupported();

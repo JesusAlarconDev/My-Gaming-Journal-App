@@ -25,20 +25,21 @@ describe('checkChosenFile', () => {
 });
 
 describe('needsReduction', () => {
-  it('is for pictures over 10 MB or over 25 megapixels only', () => {
+  it('is for pictures over 4 MB or over 25 megapixels only', () => {
     expect(needsReduction(CAPTURE_MAX_BYTES, 5000, 5000)).toBe(false);
     expect(needsReduction(CAPTURE_MAX_BYTES + 1, 1920, 1080)).toBe(true);
-    expect(needsReduction(12 * 1024 * 1024, 1920, 1080)).toBe(true);
-    expect(needsReduction(9 * 1024 * 1024, 7000, 4300)).toBe(true);
+    expect(needsReduction(5 * 1024 * 1024, 1920, 1080)).toBe(true);
+    expect(needsReduction(3 * 1024 * 1024, 7000, 4300)).toBe(true);
     expect(needsReduction(1000, 3840, 2160)).toBe(false);
   });
 });
 
 describe('reducedSize', () => {
-  it('brings the longer side to 3840, keeping the proportion', () => {
-    expect(reducedSize(7680, 4320)).toEqual({ width: 3840, height: 2160 });
-    expect(reducedSize(4320, 7680)).toEqual({ width: 2160, height: 3840 });
-    expect(reducedSize(5000, 4000)).toEqual({ width: 3840, height: 3072 });
+  it('brings the longer side to 2560, keeping the proportion', () => {
+    expect(reducedSize(7680, 4320)).toEqual({ width: 2560, height: 1440 });
+    expect(reducedSize(4320, 7680)).toEqual({ width: 1440, height: 2560 });
+    expect(reducedSize(5000, 4000)).toEqual({ width: 2560, height: 2048 });
+    expect(reducedSize(3840, 2160)).toEqual({ width: 2560, height: 1440 });
   });
 
   it('never makes a picture bigger', () => {
@@ -53,7 +54,7 @@ describe('reducedSize', () => {
       [9999, 9998],
     ] as const) {
       const size = reducedSize(width, height);
-      expect(Math.max(size.width, size.height)).toBeLessThanOrEqual(3840);
+      expect(Math.max(size.width, size.height)).toBeLessThanOrEqual(2560);
       expect(size.width * size.height).toBeLessThanOrEqual(25_000_000);
     }
   });

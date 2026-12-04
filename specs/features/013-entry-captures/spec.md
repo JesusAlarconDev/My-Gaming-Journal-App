@@ -58,9 +58,9 @@ Esta spec decide el punto pendiente #10 de `architecture.md` (almacenamiento de 
 
 **RF-7 Formatos.** Se aceptan **JPEG, PNG y WebP**. Se comprueba el contenido real del archivo, no solo su extensión.
 
-**RF-8 Peso y tamaño.** Lo que se sube pesa como mucho **10 MB** y tiene como mucho **25 megapíxeles** (una captura 4K tiene 8,3). El servicio lo hace cumplir.
+**RF-8 Peso y tamaño.** Lo que se sube pesa como mucho **4 MB** y tiene como mucho **25 megapíxeles** (una captura 4K tiene 8,3). El servicio lo hace cumplir.
 
-**RF-8b Reducir antes de subir.** Si la imagen elegida pesa más de 10 MB o pasa de 25 MP, la web la **reduce en el navegador** antes de subirla: como mucho 3840 px en su lado mayor (4K), vuelta a comprimir. Las que cumplen los límites se suben tal cual. Si aun reducida pasara de 10 MB, se rechaza con un aviso. Para no agotar la memoria del dispositivo, no se aceptan archivos de más de **50 MB** (Suposición: valor por defecto, ajustable en el plan).
+**RF-8b Reducir antes de subir.** Si la imagen elegida pesa más de 4 MB o pasa de 25 MP, la web la **reduce en el navegador** antes de subirla: como mucho 2560 px en su lado mayor (lo más grande que muestra el visor), vuelta a comprimir. Las que cumplen los límites se suben tal cual. Si aun reducida pasara de 4 MB, se rechaza con un aviso. Para no agotar la memoria del dispositivo, no se aceptan archivos de más de **50 MB** (Suposición: valor por defecto, ajustable en el plan).
 
 **RF-9 Errores.** Un formato no admitido, un archivo demasiado grande, una imagen dañada, un fallo de red o un fallo del almacenamiento muestran un mensaje que dice qué pasó (y, si es por tamaño o formato, qué se admite). El hueco vuelve a quedar libre y no se pierde nada de lo escrito en la entrada.
 
@@ -109,7 +109,7 @@ Esta spec decide el punto pendiente #10 de `architecture.md` (almacenamiento de 
 7. Salir con capturas añadidas sin guardar pide confirmación; cancelar la edición las descarta.
 8. Pulsar una captura abre el visor; las flechas (botones y teclado) la recorren sin pasar páginas del libro; Escape cierra y devuelve el foco.
 9. Un archivo de otro formato (también renombrado a `.jpg`), uno de más de 50 MB y un fallo de subida muestran su mensaje y no pierden el borrador.
-10. Una imagen de más de 10 MB o de más de 25 MP se reduce antes de subirse (como mucho 3840 px de lado) y llega por debajo de los límites; una que ya los cumple se sube sin cambios.
+10. Una imagen de más de 4 MB o de más de 25 MP se reduce antes de subirse (como mucho 2560 px de lado) y llega por debajo de los límites; una que ya los cumple se sube sin cambios.
 11. Otro jugador no puede ver, añadir ni quitar capturas de una entrada ajena.
 12. Una dirección de captura sin firma o con la firma alterada no entrega la imagen (checklist manual contra Cloudinary).
 13. Una imagen con datos de ubicación se entrega sin ellos (checklist manual).
@@ -125,7 +125,7 @@ Esta spec decide el punto pendiente #10 de `architecture.md` (almacenamiento de 
 - Quitar una captura guardada con otros cambios sin guardar en el borrador: se guarda solo la captura quitada; el aviso de cambios sin guardar sigue por lo demás.
 - Quitar una captura guardada sin conexión o con la sesión caducada: aviso de error, la captura sigue.
 - Quitar la última captura de una entrada: queda sin capturas (RF-11).
-- Una imagen que tras reducirse sigue pasando de 10 MB: se rechaza con aviso.
+- Una imagen que tras reducirse sigue pasando de 4 MB: se rechaza con aviso.
 - Salir de la página o pasar de entrada durante una subida: cuenta como cambio sin guardar y pide confirmación; si se sale, la subida se descarta (y su archivo se limpia, RF-17).
 - Subir varias imágenes seguidas en huecos distintos: cada hueco muestra su propia carga; "Guardar" espera a todas.
 - Elegir dos veces el mismo archivo, o volver a añadir uno recién quitado: se admite, como una captura más.
@@ -160,7 +160,7 @@ Esta spec decide el punto pendiente #10 de `architecture.md` (almacenamiento de 
 
 | # | Pregunta | Decisión | Motivo |
 |---|---|---|---|
-| P-1 | Peso máximo | 10 MB y 25 MP por imagen; las que los pasan **se reducen en el navegador** (como mucho 3840 px de lado), las demás se suben tal cual (RF-8, RF-8b) | 10 MB es, según varias fuentes, el máximo del plan gratuito de Cloudinary; reducir evita rechazar PNG en 4K sin perder calidad en las demás |
+| P-1 | Peso máximo | **4 MB** y 25 MP por imagen; las que los pasan **se reducen en el navegador** (como mucho **2560 px** de lado), las demás se suben tal cual (RF-8, RF-8b). Cambiada el 2026-12-03, durante la implementación (antes 10 MB y 3840 px) | Gastar menos cuota de Cloudinary: una captura normal pesa unos 1,8 MB, y el visor nunca muestra más de 2560 px. Reducir evita rechazar PNG en 4K |
 | P-2 | Leer una entrada sin capturas | Se implementa sin nada y se decide en la revisión visual (RF-11) | El usuario quiere verlo antes de decidir |
 | P-3 | Disposición con 1 o 2 capturas | Centradas, del tamaño de una de tres o un poco mayores (RF-10) | Que se aprecie la imagen sin romper el estilo de la página |
 | P-4 | Momento de la subida | Al elegir la imagen; "Guardar" espera a que terminen (RF-4b) | La animación de carga tiene sentido y guardar es inmediato |

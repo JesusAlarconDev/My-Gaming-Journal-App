@@ -66,8 +66,8 @@ describe('prepareCapture', () => {
     const reduced = new Blob(['small'], { type: 'image/jpeg' });
     const { drawn, context } = canvasWrites(reduced);
     expect(await prepareCapture(file())).toBe(reduced);
-    expect(drawn).toEqual([{ width: 3840, height: 2160, type: 'image/jpeg', quality: 0.9 }]);
-    expect(context.drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 3840, 2160);
+    expect(drawn).toEqual([{ width: 2560, height: 1440, type: 'image/jpeg', quality: 0.9 }]);
+    expect(context.drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 2560, 1440);
   });
 
   it('writes again a picture that only weighs too much', async () => {
@@ -75,6 +75,13 @@ describe('prepareCapture', () => {
     const { drawn } = canvasWrites(new Blob(['small']));
     await prepareCapture(file(CAPTURE_MAX_BYTES + 1));
     expect(drawn[0]).toMatchObject({ width: 1920, height: 1080 });
+  });
+
+  it('makes a 4K picture that weighs too much smaller too', async () => {
+    decodes(3840, 2160);
+    const { drawn } = canvasWrites(new Blob(['small']));
+    await prepareCapture(file(CAPTURE_MAX_BYTES + 1));
+    expect(drawn[0]).toMatchObject({ width: 2560, height: 1440 });
   });
 
   it('gives up when the reduced picture is still too big', async () => {

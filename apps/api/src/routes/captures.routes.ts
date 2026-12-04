@@ -28,7 +28,7 @@ const tooHeavy: ErrorRequestHandler = (error, _req, _res, next) => {
   const type = (error as { type?: unknown }).type;
   next(
     type === 'entity.too.large'
-      ? new ApiError('image_too_large', 'The picture weighs more than 10 MB')
+      ? new ApiError('image_too_large', 'The picture weighs more than 4 MB')
       : error,
   );
 };

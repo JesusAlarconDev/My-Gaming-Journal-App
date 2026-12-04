@@ -61,7 +61,7 @@ describe('POST /captures (CA 9, CA 10)', () => {
     expect(errorCode(response)).toBe('unsupported_image');
   });
 
-  it('takes 10 MB and not one byte more', async () => {
+  it('takes 4 MB and not one byte more', async () => {
     const atLimit = Buffer.concat([png(), Buffer.alloc(CAPTURE_MAX_BYTES - png().length)]);
     expect((await send(atLimit, 'image/png')).status).toBe(201);
     const response = await send(Buffer.alloc(CAPTURE_MAX_BYTES + 1), 'image/png');
