@@ -1,9 +1,23 @@
 import type { EntryCapture, Game, JournalEntry } from '@game-journal/contracts';
 import type { JournalItem } from '@/lib/library';
+import type { CaptureEditing } from './EditCaptures';
 
 /** Captures whose thumbnail is the given address; the large version adds `?full`. */
 export function makeCaptures(...urls: string[]): EntryCapture[] {
   return urls.map((url) => ({ id: url, url: `${url}?full`, thumbUrl: url }));
+}
+
+/** Writing captures with nothing going on; a test replaces what it looks at. */
+export function captureEditing(changes: Partial<CaptureEditing> = {}): CaptureEditing {
+  return {
+    pending: [],
+    added: 0,
+    removing: false,
+    savedIds: [],
+    onAdd: () => {},
+    onRemove: async () => true,
+    ...changes,
+  };
 }
 
 /** Builders for journal book tests. They never touch the mock data of the services. */

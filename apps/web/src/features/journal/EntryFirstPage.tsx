@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { captureSlots } from '@/lib/book';
+import { CAPTURE_LIMIT } from '@game-journal/contracts';
+import { ImageViewer } from '@/components/ImageViewer';
 import { gameDetailPath } from '@/lib/collectionLinks';
 import { cx } from '@/lib/cx';
 import { useT } from '@/lib/i18n';
@@ -13,7 +14,8 @@ import { HandDrawnStars } from './HandDrawnStars';
 
 /**
  * First page of an entry: game name, cover, captures, rating and the player's own text.
- * Captures are three frames in a row, or one at a time (`compactCaptures`) when the book is narrow.
+ * Only the captures there are, centred in a row, or one at a time (`compactCaptures`) when the book
+ * is narrow; pressing one shows it big. Without captures there is nothing in their place.
  * The page scrolls on its own when the content does not fit, and can be focused to do so by keyboard.
  */
 export function EntryFirstPage({
@@ -35,6 +37,8 @@ export function EntryFirstPage({
   const { game, entry } = item;
   // Kept here, not in the carousel, so the capture on show survives a resize across the threshold.
   const [captureIndex, setCaptureIndex] = useState(0);
+  const [viewing, setViewing] = useState<number>();
+  const captures = entry.captures.slice(0, CAPTURE_LIMIT);
 
   return (
     <section
@@ -70,26 +74,45 @@ export function EntryFirstPage({
 
       {compactCaptures ? (
         <CaptureCarousel
-          captures={entry.captures}
+          captures={captures}
           gameTitle={game.title}
           index={captureIndex}
           onIndexChange={setCaptureIndex}
+          onOpen={setViewing}
         />
       ) : (
-        <div
-          role="group"
-          aria-label={t('book.captures')}
-          className="grid grid-cols-3 gap-2 sm:gap-3"
-        >
-          {captureSlots(entry.captures).map((capture, index) => (
-            <CaptureFrame
-              key={index}
-              n={index + 1}
-              gameTitle={game.title}
-              src={capture?.thumbUrl}
-            />
-          ))}
-        </div>
+        captures.length > 0 && (
+          <div
+            role="group"
+            aria-label={t('book.captures')}
+            className="flex justify-center gap-2 sm:gap-3"
+          >
+            {captures.map((capture, index) => (
+              <CaptureFrame
+                key={capture.id}
+                n={index + 1}
+                gameTitle={game.title}
+                src={capture.thumbUrl}
+                onOpen={() => setViewing(index)}
+                // One or two are centred and a little bigger than each of three.
+                className={cx(
+                  'min-w-0',
+                  captures.length < CAPTURE_LIMIT ? 'basis-[38%]' : 'flex-1',
+                )}
+              />
+            ))}
+          </div>
+        )
+      )}
+      {viewing !== undefined && captures[viewing] && (
+        <ImageViewer
+          label={t('book.captureViewer', { title: game.title })}
+          urls={captures.map((capture) => capture.url)}
+          index={viewing}
+          altFor={(n) => t('book.captureAlt', { n, title: game.title })}
+          onChange={setViewing}
+          onClose={() => setViewing(undefined)}
+        />
       )}
 
       {entry.review ? (

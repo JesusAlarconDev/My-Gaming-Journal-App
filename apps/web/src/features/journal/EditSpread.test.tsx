@@ -4,6 +4,7 @@ import type { BookLayout, BookSide } from '@/lib/book';
 import { emptyDraft, type EntryDraft } from '@/lib/entryDraft';
 import type { CollectionItem } from '@/lib/library';
 import { EditSpread } from './EditSpread';
+import { captureEditing } from './testItems';
 
 const game = (id: string, title: string): Game => ({
   id,
@@ -25,6 +26,7 @@ function setup(layout: BookLayout, side: BookSide = 'first', draft: EntryDraft =
       today="2026-11-09"
       onChange={vi.fn()}
       onGoToEntry={vi.fn()}
+      captureEditing={captureEditing()}
     />,
   );
 }
@@ -79,6 +81,7 @@ describe('EditSpread', () => {
         today: '2026-11-09',
         onChange: vi.fn(),
         onGoToEntry: vi.fn(),
+        captureEditing: captureEditing(),
       };
       rerender(
         <EditSpread {...props} position={{ entryIndex: 0, side: 'second' }} layout="single" />,
@@ -104,6 +107,7 @@ describe('EditSpread', () => {
         gameLocked
         onChange={vi.fn()}
         onGoToEntry={vi.fn()}
+        captureEditing={captureEditing()}
       />,
     );
     expect(screen.queryByRole('button', { name: 'Cambiar de juego' })).not.toBeInTheDocument();

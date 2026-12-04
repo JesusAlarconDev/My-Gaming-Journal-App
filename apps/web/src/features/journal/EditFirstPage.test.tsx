@@ -3,6 +3,7 @@ import type { Game, JournalEntry } from '@game-journal/contracts';
 import { emptyDraft, type DraftErrors, type EntryDraft } from '@/lib/entryDraft';
 import type { CollectionItem } from '@/lib/library';
 import { EditFirstPage } from './EditFirstPage';
+import { captureEditing } from './testItems';
 
 const game = (id: string, title: string, coverUrl?: string): Game => ({
   id,
@@ -44,6 +45,7 @@ function setup(
       gameLocked={props.gameLocked}
       onChange={onChange}
       onGoToEntry={onGoToEntry}
+      captureEditing={captureEditing()}
     />,
   );
   return { onChange, onGoToEntry };
@@ -165,11 +167,12 @@ describe('EditFirstPage', () => {
     });
   });
 
-  it('shows three empty capture frames: captures cannot be edited', () => {
+  it('shows three free slots to add captures to', () => {
     setup({ draft: emptyDraft('hollow') });
-    const frames = screen.getByRole('group', { name: 'Capturas' });
-    expect(frames.children).toHaveLength(3);
-    expect(within(frames).queryByRole('img')).not.toBeInTheDocument();
+    const slots = screen.getByRole('group', { name: 'Capturas' });
+    expect(
+      [...slots.querySelectorAll('button')].map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Añadir captura 1', 'Añadir captura 2', 'Añadir captura 3']);
   });
 
   describe('the review', () => {
@@ -196,6 +199,7 @@ describe('EditFirstPage', () => {
         collection,
         onChange: vi.fn(),
         onGoToEntry: vi.fn(),
+        captureEditing: captureEditing(),
       };
       const { rerender } = render(<EditFirstPage draft={emptyDraft()} {...props} />);
       fireEvent.change(screen.getByRole('combobox'), { target: { value: 'hollow' } });
@@ -210,6 +214,7 @@ describe('EditFirstPage', () => {
         collection,
         onChange: vi.fn(),
         onGoToEntry: vi.fn(),
+        captureEditing: captureEditing(),
       };
       const { rerender } = render(<EditFirstPage draft={emptyDraft('hollow')} {...props} />);
       fireEvent.click(screen.getByRole('button', { name: 'Cambiar de juego' }));

@@ -10,6 +10,9 @@ import { allowMotion } from '@/test/motion';
 import { JournalBook } from './JournalBook';
 import { COMPLETE_ENTRY, makeItem } from './testItems';
 
+// happy-dom cannot decode a picture: the file goes on as it is.
+vi.mock('@/lib/prepareCapture', () => ({ prepareCapture: async (file: Blob) => file }));
+
 // From the oldest entry to the newest: the book opens on Hades, the first, and Celeste is the last.
 // Hollow Knight has no entry yet.
 const hades = makeItem(
@@ -905,5 +908,104 @@ describe('JournalBook: one page at a time', () => {
     fireEvent.click(next());
     expect(screen.getByRole('button', { name: 'Guardar entrada' })).toBeVisible();
     expect(discardButton()).toBeVisible();
+  });
+});
+
+describe('JournalBook: captures while writing (013)', () => {
+  const picture = () => new File(['x'], 'shot.png', { type: 'image/png' });
+  const capture = (id: string) => ({ id, url: `/${id}?full`, thumbUrl: `/${id}` });
+  const withCaptures = [
+    { ...hades, entry: { ...hades.entry, captures: [capture('a'), capture('b')] } },
+    celeste,
+  ];
+  const saveButton = () => screen.getByRole('button', { name: 'Guardar entrada' });
+  const choose = () =>
+    fireEvent.change(screen.getByTestId('capture-file'), { target: { files: [picture()] } });
+  const shown = () =>
+    within(screen.getByRole('group', { name: 'Capturas' }))
+      .queryAllByRole('img')
+      .map((image) => image.getAttribute('src'));
+
+  function startEditing(items: JournalItem[] = withCaptures, layout: BookLayout = 'spread') {
+    const view = render(<Harness items={items} layout={layout} />);
+    open(view.container);
+    fireEvent.click(editPencil());
+    return view;
+  }
+
+  it('does not save while a capture is uploading, and then saves it with the entry', async () => {
+    const { updateEntry } = mockWrites();
+    let finish!: (value: ReturnType<typeof capture>) => void;
+    vi.spyOn(services.captures, 'upload').mockImplementationOnce(
+      () => new Promise((resolve) => (finish = resolve)),
+    );
+    startEditing();
+    choose();
+    const waiting = 'Esperando a que terminen de subirse las capturas';
+    expect(await screen.findByText(waiting)).toBeInTheDocument();
+    expect(saveButton()).toHaveAttribute('aria-disabled', 'true');
+    expect(saveButton()).toHaveAccessibleDescription(waiting);
+    fireEvent.click(saveButton());
+    expect(updateEntry).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(finish).toBeDefined());
+    finish(capture('c'));
+    await waitFor(() => expect(saveButton()).toHaveAttribute('aria-disabled', 'false'));
+    expect(shown()).toEqual(['/a', '/b', '/c']);
+    save();
+    await waitFor(() =>
+      expect(updateEntry).toHaveBeenCalledWith(
+        'e1',
+        expect.objectContaining({ captureIds: ['a', 'b', 'c'] }),
+      ),
+    );
+  });
+
+  it('asks before leaving with a capture added and not saved', async () => {
+    vi.spyOn(services.captures, 'upload').mockResolvedValueOnce(capture('c'));
+    startEditing();
+    choose();
+    await waitFor(() => expect(shown()).toHaveLength(3));
+    fireEvent.click(discardButton());
+    expect(dialog()).toBeInTheDocument();
+  });
+
+  it('removes a saved capture at once and leaves with nothing to lose', async () => {
+    const remove = vi
+      .spyOn(services.journal, 'removeCapture')
+      .mockResolvedValueOnce({ ...withCaptures[0]!.entry, captures: [capture('b')] });
+    startEditing();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar captura 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar captura' }));
+    await waitFor(() => expect(shown()).toEqual(['/b']));
+    expect(remove).toHaveBeenCalledWith('e1', 'a');
+    fireEvent.click(discardButton());
+    expect(dialog()).not.toBeInTheDocument();
+  });
+
+  it('does not turn the page with the arrows while a capture is on show', () => {
+    const view = render(<Harness items={withCaptures} />);
+    open(view.container);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver captura 1 de Hades en grande' }));
+    const viewer = screen.getByRole('dialog', { name: 'Capturas de Hades' });
+    fireEvent.keyDown(within(viewer).getByRole('button', { name: 'Cerrar la captura' }), {
+      key: 'ArrowRight',
+    });
+    expect(entryTitle()).toBe('Hades');
+    expect(within(viewer).getByText('2 de 2')).toBeInTheDocument();
+  });
+
+  it('turns a narrow book to the captures when a save says one is not there any more', async () => {
+    vi.spyOn(services.journal, 'updateEntry').mockRejectedValueOnce(
+      new ServiceError('invalid', 'x', [{ field: 'captureIds.0', message: 'x' }]),
+    );
+    startEditing(withCaptures, 'single');
+    fireEvent.click(next());
+    expect(status()).toBeInTheDocument();
+    save();
+    expect(
+      await screen.findByText('Una captura ya no estaba disponible; vuelve a añadirla.'),
+    ).toBeInTheDocument();
+    expect(shown()).toEqual(['/b']);
   });
 });

@@ -42,6 +42,12 @@ describe('ErrorState', () => {
       new ServiceError('provider_unavailable', 'down'),
       'The game catalogue is not answering right now. Please try again later.',
     ],
+    [
+      'es',
+      new ServiceError('storage_unavailable', 'down'),
+      'No se pueden guardar imágenes ahora mismo.',
+    ],
+    ['en', new ServiceError('storage_unavailable', 'down'), 'Pictures cannot be saved right now.'],
     ['en', new ServiceError('internal', 'boom'), 'Server error. Please try again later.'],
     [
       'en',

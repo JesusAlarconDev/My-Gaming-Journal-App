@@ -5,7 +5,8 @@ import { COMPLETE_ENTRY, makeItem, makeCaptures } from './testItems';
 
 describe('EntryFirstPage', () => {
   it('shows the name, cover, three captures, rating and text of a complete entry', () => {
-    render(<EntryFirstPage item={makeItem(COMPLETE_ENTRY)} />);
+    const captures3 = makeCaptures('/a.png', '/b.png', '/c.png');
+    render(<EntryFirstPage item={makeItem({ ...COMPLETE_ENTRY, captures: captures3 })} />);
     expect(screen.getByRole('heading', { level: 2, name: 'Hades' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '4 de 5 estrellas' })).toBeInTheDocument();
     expect(screen.getByText('Morir nunca se sintió tan bien.')).toBeInTheDocument();
@@ -29,33 +30,46 @@ describe('EntryFirstPage', () => {
 
   describe('captures', () => {
     const captures = () => screen.getByRole('group', { name: 'Capturas' });
+    const show = (...urls: string[]) =>
+      render(<EntryFirstPage item={makeItem({ captures: makeCaptures(...urls) })} />);
 
-    it('keeps three frames when there are no images', () => {
-      render(<EntryFirstPage item={makeItem()} />);
-      expect(captures().children).toHaveLength(3);
-      expect(within(captures()).queryByRole('img')).not.toBeInTheDocument();
+    it('shows nothing in their place without captures', () => {
+      show();
+      expect(screen.queryByRole('group', { name: 'Capturas' })).not.toBeInTheDocument();
     });
 
-    it('fills only the available frames with 1 image', () => {
-      render(<EntryFirstPage item={makeItem({ captures: makeCaptures('/a.png') })} />);
-      expect(captures().children).toHaveLength(3);
-      expect(within(captures()).getAllByRole('img')).toHaveLength(1);
+    it.each([1, 2])('shows only the %i there are, centred and a little bigger', (count) => {
+      show(...['/a.png', '/b.png'].slice(0, count));
+      expect(captures().children).toHaveLength(count);
+      expect(captures()).toHaveClass('justify-center');
+      for (const frame of captures().children) expect(frame).toHaveClass('basis-[38%]');
     });
 
-    it('shows the 3 images when there are exactly 3', () => {
-      render(
-        <EntryFirstPage
-          item={makeItem({ captures: makeCaptures('/a.png', '/b.png', '/c.png') })}
-        />,
-      );
+    it('shares the row between three', () => {
+      show('/a.png', '/b.png', '/c.png');
       expect(within(captures()).getAllByRole('img')).toHaveLength(3);
+      for (const frame of captures().children) expect(frame).toHaveClass('flex-1');
     });
 
     it('shows only the first 3 when there are more', () => {
-      const images = ['/a.png', '/b.png', '/c.png', '/d.png', '/e.png'];
-      render(<EntryFirstPage item={makeItem({ captures: makeCaptures(...images) })} />);
+      show('/a.png', '/b.png', '/c.png', '/d.png', '/e.png');
       const shown = within(captures()).getAllByRole('img');
       expect(shown.map((img) => img.getAttribute('src'))).toEqual(['/a.png', '/b.png', '/c.png']);
+    });
+
+    it('shows the one pressed big, with arrows over the ones of the entry', () => {
+      show('/a.png', '/b.png');
+      const thumbnail = screen.getByRole('button', { name: 'Ver captura 2 de Hades en grande' });
+      thumbnail.focus();
+      fireEvent.click(thumbnail);
+      const viewer = screen.getByRole('dialog', { name: 'Capturas de Hades' });
+      expect(within(viewer).getByRole('img')).toHaveAttribute('src', '/b.png?full');
+      expect(within(viewer).getByText('2 de 2')).toBeInTheDocument();
+      fireEvent.click(within(viewer).getByRole('button', { name: 'Captura siguiente' }));
+      expect(within(viewer).getByRole('img')).toHaveAttribute('src', '/a.png?full');
+      fireEvent.click(within(viewer).getByRole('button', { name: 'Cerrar la captura' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(thumbnail).toHaveFocus();
     });
   });
 
@@ -94,7 +108,7 @@ describe('EntryFirstPage', () => {
     it('shows three frames in a row by default and no carousel controls', () => {
       render(<EntryFirstPage item={makeItem({ captures: makeCaptures(...images) })} />);
       expect(within(group()).getAllByRole('img')).toHaveLength(3);
-      expect(screen.queryByRole('button', { name: /Captura/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Captura/ })).not.toBeInTheDocument();
     });
 
     it('shows a single capture with controls when compact', () => {
@@ -123,11 +137,20 @@ describe('EntryFirstPage', () => {
       expect(within(group()).getByRole('img')).toHaveAttribute('src', '/c.png');
     });
 
-    it('shows one empty frame without controls when there are no captures', () => {
+    it('shows nothing when there are no captures', () => {
       render(<EntryFirstPage item={makeItem()} compactCaptures />);
-      expect(group().children).toHaveLength(1);
-      expect(screen.queryByRole('button', { name: /Captura/ })).not.toBeInTheDocument();
-      expect(screen.queryByText(/Captura \d de 3/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'Capturas' })).not.toBeInTheDocument();
+      expect(screen.queryByText(/Captura \d de/)).not.toBeInTheDocument();
+    });
+
+    it('opens the capture on show big', () => {
+      render(
+        <EntryFirstPage item={makeItem({ captures: makeCaptures(...images) })} compactCaptures />,
+      );
+      fireEvent.click(next());
+      fireEvent.click(screen.getByRole('button', { name: 'Ver captura 2 de Hades en grande' }));
+      const viewer = screen.getByRole('dialog', { name: 'Capturas de Hades' });
+      expect(within(viewer).getByRole('img')).toHaveAttribute('src', '/b.png?full');
     });
 
     it('only walks through the first three of more than three images', () => {

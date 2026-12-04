@@ -3,6 +3,7 @@ import type { BookLayout, BookPosition } from '@/lib/book';
 import { cx } from '@/lib/cx';
 import type { DraftErrors, EntryDraft } from '@/lib/entryDraft';
 import type { CollectionItem } from '@/lib/library';
+import type { CaptureEditing } from './EditCaptures';
 import { EditFirstPage } from './EditFirstPage';
 import { EditSecondPage } from './EditSecondPage';
 
@@ -18,6 +19,7 @@ interface EditSpreadProps {
   gameLocked?: boolean;
   onChange: <K extends keyof EntryDraft>(key: K, value: EntryDraft[K]) => void;
   onGoToEntry: (entry: JournalEntry) => void;
+  captureEditing: CaptureEditing;
   className?: string;
 }
 
@@ -36,6 +38,7 @@ export function EditSpread({
   gameLocked,
   onChange,
   onGoToEntry,
+  captureEditing,
   className,
 }: EditSpreadProps) {
   const isSpread = layout === 'spread';
@@ -53,6 +56,7 @@ export function EditSpread({
       gameLocked={gameLocked}
       onChange={onChange}
       onGoToEntry={onGoToEntry}
+      captureEditing={captureEditing}
     />
   );
   const second = (showTitle: boolean) => (

@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
 import { TEXT_MAX, type JournalEntry, type Rating } from '@game-journal/contracts';
-import { captureSlots } from '@/lib/book';
 import { cx } from '@/lib/cx';
 import {
   type DraftError,
@@ -10,8 +9,8 @@ import {
 } from '@/lib/entryDraft';
 import { useT } from '@/lib/i18n';
 import type { CollectionItem } from '@/lib/library';
-import { CaptureFrame } from './CaptureFrame';
 import { CoverAndRating } from './CoverAndRating';
+import { EditCaptures, type CaptureEditing } from './EditCaptures';
 import { FieldError } from './FieldError';
 import { GameCover } from './GameCover';
 import { GameSearchCombobox } from './GameSearchCombobox';
@@ -26,6 +25,7 @@ interface EditFirstPageProps {
   /** Editing an entry: the game is its heading and cannot be changed. */
   gameLocked?: boolean;
   onChange: <K extends keyof EntryDraft>(key: K, value: EntryDraft[K]) => void;
+  captureEditing: CaptureEditing;
   /** The player chose a game that already has an entry. */
   onGoToEntry: (entry: JournalEntry) => void;
   className?: string;
@@ -33,8 +33,7 @@ interface EditFirstPageProps {
 
 /**
  * First page of a new entry or of an entry being edited: the game (a search box until one is
- * chosen, then its title and cover), the rating, empty capture frames and the review. Captures
- * cannot be edited, so the frames are the same empty ones a new entry shows when it is read.
+ * chosen, then its title and cover), the rating, the captures and the review.
  */
 export function EditFirstPage({
   draft,
@@ -42,6 +41,7 @@ export function EditFirstPage({
   collection,
   gameLocked = false,
   onChange,
+  captureEditing,
   onGoToEntry,
   className,
 }: EditFirstPageProps) {
@@ -143,11 +143,11 @@ export function EditFirstPage({
         />
       </CoverAndRating>
 
-      <div role="group" aria-label={t('book.captures')} className="grid grid-cols-3 gap-2 sm:gap-3">
-        {captureSlots([]).map((_, index) => (
-          <CaptureFrame key={index} n={index + 1} gameTitle={title ?? ''} />
-        ))}
-      </div>
+      <EditCaptures
+        captures={draft.captures}
+        gameTitle={title ?? t('book.captureNoGame')}
+        editing={captureEditing}
+      />
 
       <TextField
         label={t('book.fields.review')}

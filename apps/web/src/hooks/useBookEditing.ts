@@ -277,6 +277,9 @@ export function useBookEditing({
     mode,
     /** The entry being edited, when `mode` is `editing`. */
     editingEntryId: session.mode === 'editing' ? session.entryId : undefined,
+    /** The captures the entry being edited has saved. */
+    savedCaptureIds:
+      session.mode === 'editing' ? session.initial.captures.map((capture) => capture.id) : [],
     draft,
     errors,
     dirty,

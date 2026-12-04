@@ -269,6 +269,20 @@ export function JournalBook({
       ?.focus();
   }, [invalidFocus]);
 
+  // A save refused over a capture says so next to the captures: a narrow book turns to them.
+  const captureProblem = editing.uploads.error;
+  const [seenProblem, setSeenProblem] = useState(captureProblem);
+  if (captureProblem !== seenProblem) {
+    setSeenProblem(captureProblem);
+    if (
+      captureProblem?.key === 'book.captureErrors.unavailable' &&
+      layout === 'single' &&
+      position?.side === 'second'
+    ) {
+      setPlace(entryPlace({ ...position, side: 'first' }));
+    }
+  }
+
   // The saved (or restored) entry is shown as soon as the reloaded list holds it. This is adjusting
   // state while rendering, which React allows for the component's own state: no render shows a
   // stale position.
@@ -545,6 +559,15 @@ export function JournalBook({
                     gameLocked={mode === 'editing'}
                     onChange={editing.setField}
                     onGoToEntry={goToEntry}
+                    captureEditing={{
+                      pending: editing.uploads.pending,
+                      error: editing.uploads.error,
+                      added: editing.uploads.added,
+                      removing: editing.removingCapture,
+                      savedIds: editing.savedCaptureIds,
+                      onAdd: (file) => void editing.uploads.add(file),
+                      onRemove: editing.removeCapture,
+                    }}
                   />
                 ) : item && position ? (
                   <BookSpread
@@ -621,6 +644,7 @@ export function JournalBook({
             {mode !== 'reading' && (
               <EditActions
                 saving={editing.saving}
+                uploading={editing.uploads.isUploading}
                 saveFailed={editing.saveFailed}
                 onSave={save}
                 onDiscard={discard}

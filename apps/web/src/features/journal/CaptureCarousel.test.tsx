@@ -19,7 +19,7 @@ function Harness({ images, start = 0 }: { images: string[]; start?: number }) {
 
 const next = () => screen.getByRole('button', { name: 'Captura siguiente' });
 const previous = () => screen.getByRole('button', { name: 'Captura anterior' });
-const indicator = () => screen.getByText(/^Captura \d de 3$/);
+const indicator = () => screen.getByText(/^Captura \d de \d$/);
 
 describe('CaptureCarousel', () => {
   it('shows a single capture at a time, starting with the first', () => {
@@ -79,55 +79,51 @@ describe('CaptureCarousel', () => {
     expect(indicator()).toHaveAttribute('aria-live', 'polite');
   });
 
-  it('keeps three positions with 1 image: the missing ones are decorative placeholders', () => {
-    render(<Harness images={['/a.png']} />);
-    expect(screen.getAllByRole('img')).toHaveLength(1);
+  it('walks through the captures there are, without empty positions', () => {
+    render(<Harness images={['/a.png', '/b.png']} />);
+    expect(indicator()).toHaveTextContent('Captura 1 de 2');
     fireEvent.click(next());
-    expect(screen.queryByRole('img')).not.toBeInTheDocument();
-    expect(indicator()).toHaveTextContent('Captura 2 de 3');
-    fireEvent.click(next());
-    expect(indicator()).toHaveTextContent('Captura 3 de 3');
-  });
-
-  it('keeps three positions with 2 images', () => {
-    render(<Harness images={['/a.png', '/b.png']} start={1} />);
     expect(screen.getByRole('img')).toHaveAttribute('src', '/b.png');
-    fireEvent.click(next());
-    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(indicator()).toHaveTextContent('Captura 2 de 2');
+    expect(next()).toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('only walks through the first three of more than three images', () => {
-    render(<Harness images={[...THREE, '/d.png', '/e.png']} />);
-    fireEvent.click(next());
-    fireEvent.click(next());
-    fireEvent.click(next());
-    expect(screen.getByRole('img')).toHaveAttribute('src', '/c.png');
-    expect(indicator()).toHaveTextContent('Captura 3 de 3');
-  });
-
-  it('shows one empty frame without buttons or indicator when there are no captures', () => {
-    const { container } = render(<Harness images={[]} />);
+  it('has no arrows nor indicator with a single capture, as wide as between the arrows', () => {
+    render(<Harness images={['/a.png']} />);
+    expect(screen.getByRole('img')).toHaveAttribute('src', '/a.png');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.queryByText(/Captura \d de 3/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('img')).not.toBeInTheDocument();
-    expect(container.querySelectorAll('div[aria-hidden="true"]')).toHaveLength(1);
+    expect(screen.queryByText(/Captura \d de/)).not.toBeInTheDocument();
+    const row = screen.getByRole('group').firstElementChild!;
+    expect(row.children).toHaveLength(3);
+    expect(row.children[0]).toHaveClass('w-11');
+    expect(row.children[1]).toHaveClass('flex-1');
   });
 
-  it('keeps the empty frame as wide as the frame between the arrows', () => {
-    const empty = render(<Harness images={[]} />);
-    const emptyRow = screen.getByRole('group').firstElementChild!;
-    expect([...emptyRow.children].map((child) => child.className)).toEqual([
-      'w-11 shrink-0',
-      expect.stringContaining('flex-1'),
-      'w-11 shrink-0',
-    ]);
-    empty.unmount();
+  it('shows the last one when there are fewer than the one it was on', () => {
+    render(<Harness images={['/a.png', '/b.png']} start={2} />);
+    expect(screen.getByRole('img')).toHaveAttribute('src', '/b.png');
+    expect(indicator()).toHaveTextContent('Captura 2 de 2');
+  });
 
-    render(<Harness images={THREE} />);
-    const row = screen.getByRole('group').firstElementChild!;
-    const frameClass = (el: Element) => (el.children[1] as HTMLElement).className;
-    expect(frameClass(row)).toContain('flex-1');
-    expect(row.children).toHaveLength(3);
+  it('draws nothing without captures', () => {
+    render(<Harness images={[]} />);
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('says which capture was pressed', () => {
+    const onOpen = vi.fn();
+    render(
+      <CaptureCarousel
+        captures={makeCaptures(...THREE)}
+        gameTitle="Hades"
+        index={1}
+        onIndexChange={() => {}}
+        onOpen={onOpen}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Ver captura 2 de Hades en grande' }));
+    expect(onOpen).toHaveBeenCalledWith(1);
   });
 
   it('tells the parent which capture to show instead of keeping its own state', () => {
