@@ -2,6 +2,8 @@ import {
   BOOKMARK_COLORS,
   BOOKMARK_LIMIT,
   BOOKMARK_STYLES,
+  CAPTURE_MAX_BYTES,
+  CAPTURE_TYPES,
   CATALOG_QUERY_MAX,
   CATALOG_QUERY_MIN,
   TITLE_MAX,
@@ -16,7 +18,9 @@ import {
   type Bookmark,
   type BookmarkLook,
   type CatalogGame,
+  type CaptureType,
   type CatalogSearchHit,
+  type EntryCapture,
   type Game,
   type JournalEntry,
   type JournalEntryInput,
@@ -107,6 +111,8 @@ export type MockServices = Services & {
   expireSession(): void;
   /** While true, the catalogue does not answer. `resetSampleData` brings it back. */
   failCatalog(down: boolean): void;
+  /** While true, no capture can be uploaded. `resetSampleData` brings it back. */
+  failCaptures(down: boolean): void;
 };
 
 export function createMockServices({
@@ -154,13 +160,43 @@ export function createMockServices({
     return { game, details };
   };
 
+  // Uploaded and not (or no longer) part of an entry. Never saved: closing the page forgets them.
+  const looseCaptures = new Map<string, EntryCapture>();
+  let capturesDown = false;
+  const failCaptures = (down: boolean) => {
+    capturesDown = down;
+  };
+
+  /**
+   * The captures an entry would keep with these ids: loose ones or its own, in the order asked.
+   * Nothing changes yet, so a refused save leaves everything as it was.
+   */
+  const pickCaptures = (ids: readonly string[], own: readonly EntryCapture[] = []) => {
+    const available = new Map(own.map((capture) => [capture.id, capture]));
+    for (const [captureId, capture] of looseCaptures) available.set(captureId, capture);
+    const missing = ids.flatMap((captureId, index) =>
+      available.has(captureId)
+        ? []
+        : [{ field: `captureIds.${index}`, message: 'This capture is not available' }],
+    );
+    if (missing.length > 0) {
+      throw new ServiceError('invalid', 'Some captures are not available', missing);
+    }
+    return ids.map((captureId) => available.get(captureId)!);
+  };
+  /** Once saved: the ones kept are no longer loose, and the ones left out are. */
+  const keepCaptures = (kept: readonly EntryCapture[], before: readonly EntryCapture[] = []) => {
+    for (const capture of before) looseCaptures.set(capture.id, capture);
+    for (const capture of kept) looseCaptures.delete(capture.id);
+  };
+
   const newEntry = (gameId: string, fields: WrittenFields): JournalEntry => ({
     id: newId('entry'),
     userId: MOCK_USER.id,
     gameId,
     ...writtenFields(fields),
     loggedAt: new Date().toISOString(),
-    captures: [],
+    captures: pickCaptures(fields.captureIds ?? []),
   });
   const hasEntry = (gameId: string) =>
     store.entries().some((entry) => entry.userId === MOCK_USER.id && entry.gameId === gameId);
@@ -170,6 +206,8 @@ export function createMockServices({
   const resetSampleData = async () => {
     store.reset();
     catalogDown = false;
+    capturesDown = false;
+    looseCaptures.clear();
     signedIn = 'mock';
     password = MOCK_PASSWORD;
   };
@@ -179,6 +217,26 @@ export function createMockServices({
   };
 
   return {
+    captures: {
+      upload: (image) =>
+        perform((): EntryCapture => {
+          if (capturesDown) {
+            throw new ServiceError('storage_unavailable', 'The pictures cannot be kept now');
+          }
+          // Like the API by type and size; the mock does not read the picture.
+          if (!CAPTURE_TYPES.includes(image.type as CaptureType)) {
+            throw new ServiceError('unsupported_image', 'Not a JPEG, PNG or WebP picture');
+          }
+          if (image.size > CAPTURE_MAX_BYTES) {
+            throw new ServiceError('image_too_large', 'The picture weighs more than 10 MB');
+          }
+          const captureId = newId('capture');
+          const url = `/mock/captures/stardew-1.svg?upload=${captureId}`;
+          const capture = { id: captureId, url, thumbUrl: url };
+          looseCaptures.set(captureId, capture);
+          return capture;
+        }, delayMs),
+    },
     catalog: {
       search: (text) =>
         perform(() => {
@@ -262,6 +320,7 @@ export function createMockServices({
           if (hasEntry(input.gameId)) throw duplicateEntry();
           const entry = newEntry(input.gameId, input);
           store.addEntry(entry);
+          keepCaptures(entry.captures);
           return entry;
         }, delayMs),
       createEntryFromCatalog: (igdbId, fields) =>
@@ -272,9 +331,10 @@ export function createMockServices({
           if (mine && hasEntry(mine.id)) throw duplicateEntry();
           const added = mine ? undefined : fromCatalog(igdbId);
           const game = mine ?? added!.game;
-          if (added) store.addGame(game, added.details);
           const entry = newEntry(game.id, fields);
+          if (added) store.addGame(game, added.details);
           store.addEntry(entry);
+          keepCaptures(entry.captures);
           return { game, entry };
         }, delayMs),
       updateEntry: (id, input) =>
@@ -288,9 +348,23 @@ export function createMockServices({
             gameId: existing.gameId,
             ...writtenFields(input),
             loggedAt: existing.loggedAt,
-            captures: existing.captures,
+            captures: input.captureIds
+              ? pickCaptures(input.captureIds, existing.captures)
+              : existing.captures,
           };
           if (existing.suggestedGames) updated.suggestedGames = existing.suggestedGames;
+          store.replaceEntry(updated);
+          keepCaptures(updated.captures, existing.captures);
+          return updated;
+        }, delayMs),
+      removeCapture: (entryId, captureId) =>
+        perform((): JournalEntry => {
+          const existing = store.entries().find((entry) => entry.id === entryId);
+          if (!existing?.captures.some((capture) => capture.id === captureId)) {
+            throw new ServiceError('not_found', `There is no capture ${captureId} to remove`);
+          }
+          const captures = existing.captures.filter((capture) => capture.id !== captureId);
+          const updated: JournalEntry = { ...existing, captures };
           store.replaceEntry(updated);
           return updated;
         }, delayMs),
@@ -422,5 +496,6 @@ export function createMockServices({
     resetSampleData,
     expireSession,
     failCatalog,
+    failCaptures,
   };
 }

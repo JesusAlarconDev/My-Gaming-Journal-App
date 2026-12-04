@@ -1,4 +1,9 @@
-import { GAME_STATUSES, RATING_CATEGORIES, type JournalEntryInput } from '@game-journal/contracts';
+import {
+  CAPTURE_LIMIT,
+  GAME_STATUSES,
+  RATING_CATEGORIES,
+  type JournalEntryInput,
+} from '@game-journal/contracts';
 
 function isRating(value: unknown): boolean {
   return Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 5;
@@ -50,6 +55,10 @@ export function validateEntryInput(input: JournalEntryInput): string[] {
   ) {
     problems.push('playtimeMinutes must be a whole number, 0 or more');
   }
+
+  const { captureIds = [] } = input;
+  if (captureIds.length > CAPTURE_LIMIT) problems.push(`at most ${CAPTURE_LIMIT} captures`);
+  if (new Set(captureIds).size !== captureIds.length) problems.push('captures must not repeat');
 
   return problems;
 }

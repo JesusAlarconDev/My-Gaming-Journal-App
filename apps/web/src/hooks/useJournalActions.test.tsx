@@ -51,6 +51,18 @@ describe('useJournalActions', () => {
     expect(restore).toHaveBeenCalledWith('e1');
   });
 
+  it('uploads and removes captures through the services', async () => {
+    const capture = { id: 'c1', url: '/c.png', thumbUrl: '/c.png' };
+    const upload = vi.spyOn(services.captures, 'upload').mockResolvedValueOnce(capture);
+    const remove = vi.spyOn(services.journal, 'removeCapture').mockResolvedValueOnce(ENTRY);
+    const { result } = renderHook(() => useJournalActions());
+    const image = new Blob(['x'], { type: 'image/png' });
+    await expect(result.current.uploadCapture(image)).resolves.toBe(capture);
+    await expect(result.current.removeCapture('e1', 'c1')).resolves.toBe(ENTRY);
+    expect(upload).toHaveBeenCalledWith(image);
+    expect(remove).toHaveBeenCalledWith('e1', 'c1');
+  });
+
   it('removes and restores a game through the game service', async () => {
     const remove = vi.spyOn(services.games, 'deleteGame').mockResolvedValueOnce();
     const restore = vi.spyOn(services.games, 'restoreGame').mockResolvedValueOnce(GAME);

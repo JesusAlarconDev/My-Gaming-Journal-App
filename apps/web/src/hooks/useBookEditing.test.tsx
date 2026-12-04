@@ -16,6 +16,9 @@ const SAVED: JournalEntry = {
 const ITEM = makeItem({ id: 'e1', ...COMPLETE_ENTRY });
 const OTHER_ITEM = makeItem({ id: 'e2', gameId: 'g2' }, { id: 'g2', title: 'Celeste' });
 
+// happy-dom cannot decode a picture: the file goes on as it is.
+vi.mock('@/lib/prepareCapture', () => ({ prepareCapture: async (file: Blob) => file }));
+
 const setup = (options: Parameters<typeof useBookEditing>[0] = {}) =>
   renderHook(() => useBookEditing({ today: () => '2026-11-09', ...options }));
 
@@ -501,5 +504,155 @@ describe('useBookEditing: saving', () => {
       expect(create).toHaveBeenLastCalledWith({ gameId: 'game-custom-9', status: 'backlog' });
       expect(result.current.mode).toBe('reading');
     });
+  });
+});
+
+describe('useBookEditing: captures (013)', () => {
+  const capture = (id: string) => ({ id, url: `/${id}`, thumbUrl: `/${id}` });
+  const WITH_CAPTURES = makeItem({ id: 'e1', captures: [capture('a'), capture('b')] });
+  const picture = () => new File(['x'], 'shot.png', { type: 'image/png' });
+  const ids = (result: ReturnType<typeof setup>['result']) =>
+    result.current.draft.captures.map(({ id }) => id);
+
+  const add = async (result: ReturnType<typeof setup>['result']) => {
+    await act(async () => {
+      void result.current.uploads.add(picture());
+    });
+  };
+  /** An upload that ends when the test says. */
+  const slowUpload = () => {
+    let finish!: (value: ReturnType<typeof capture>) => void;
+    vi.spyOn(services.captures, 'upload').mockImplementationOnce(
+      () => new Promise((resolve) => (finish = resolve)),
+    );
+    return (id: string) => act(async () => finish(capture(id)));
+  };
+  const edit = (options: Parameters<typeof useBookEditing>[0] = {}) => {
+    const rendered = setup(options);
+    act(() => rendered.result.current.startEdit(WITH_CAPTURES));
+    return rendered;
+  };
+
+  it('puts an uploaded capture after the ones of the entry, which is a change', async () => {
+    vi.spyOn(services.captures, 'upload').mockResolvedValueOnce(capture('c'));
+    const { result } = edit();
+    await add(result);
+    expect(ids(result)).toEqual(['a', 'b', 'c']);
+    expect(result.current.dirty).toBe(true);
+  });
+
+  it('counts an upload under way as a change, and does not save meanwhile', async () => {
+    const finish = slowUpload();
+    const update = vi.spyOn(services.journal, 'updateEntry').mockResolvedValue(SAVED);
+    const { result } = edit();
+    await add(result);
+    expect(result.current.uploads.isUploading).toBe(true);
+    expect(result.current.dirty).toBe(true);
+    await act(async () => {
+      expect(await result.current.save()).toBeUndefined();
+    });
+    expect(update).not.toHaveBeenCalled();
+
+    await finish('c');
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(update).toHaveBeenCalledWith(
+      'e1',
+      expect.objectContaining({ captureIds: ['a', 'b', 'c'] }),
+    );
+  });
+
+  it('drops an upload that ends after leaving', async () => {
+    const finish = slowUpload();
+    const { result } = edit();
+    await add(result);
+    act(() => result.current.discard());
+    expect(result.current.confirming).toBe(true);
+    act(() => result.current.confirmLeave());
+    act(() => result.current.startEdit(WITH_CAPTURES));
+    await finish('c');
+    expect(ids(result)).toEqual(['a', 'b']);
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it('removes a saved capture at once, saving nothing else of the draft', async () => {
+    const remove = vi.spyOn(services.journal, 'removeCapture').mockResolvedValueOnce(SAVED);
+    const update = vi.spyOn(services.journal, 'updateEntry');
+    const onSaved = vi.fn();
+    const { result } = edit({ onSaved });
+    act(() => result.current.setField('review', 'sin guardar'));
+    await act(async () => {
+      expect(await result.current.removeCapture('a')).toBe(true);
+    });
+    expect(remove).toHaveBeenCalledWith('e1', 'a');
+    expect(update).not.toHaveBeenCalled();
+    expect(onSaved).toHaveBeenCalledWith(SAVED);
+    expect(ids(result)).toEqual(['b']);
+    expect(result.current.mode).toBe('editing');
+    expect(result.current.draft.review).toBe('sin guardar');
+    // Only what is still unsaved counts: the removal is already done.
+    act(() => result.current.setField('review', ''));
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it('keeps a saved capture and says so when it cannot be removed', async () => {
+    vi.spyOn(services.journal, 'removeCapture').mockRejectedValueOnce(new Error('boom'));
+    const { result } = edit();
+    await act(async () => {
+      expect(await result.current.removeCapture('a')).toBe(false);
+    });
+    expect(ids(result)).toEqual(['a', 'b']);
+    expect(result.current.uploads.error?.key).toBe('book.captureErrors.removeFailed');
+    expect(result.current.removingCapture).toBe(false);
+  });
+
+  it('takes an unsaved capture out of the draft without calling the service', async () => {
+    vi.spyOn(services.captures, 'upload').mockResolvedValueOnce(capture('c'));
+    const remove = vi.spyOn(services.journal, 'removeCapture');
+    const { result } = edit();
+    await add(result);
+    await act(async () => {
+      await result.current.removeCapture('c');
+    });
+    expect(remove).not.toHaveBeenCalled();
+    expect(ids(result)).toEqual(['a', 'b']);
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it('drops the captures a save says are not available, and saves on the next try', async () => {
+    const update = vi
+      .spyOn(services.journal, 'updateEntry')
+      .mockRejectedValueOnce(
+        new ServiceError('invalid', 'x', [{ field: 'captureIds.1', message: 'x' }]),
+      )
+      .mockResolvedValueOnce(SAVED);
+    const { result } = edit();
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(ids(result)).toEqual(['a']);
+    expect(result.current.uploads.error?.key).toBe('book.captureErrors.unavailable');
+    expect(result.current.saveFailed).toBe(false);
+    expect(result.current.dirty).toBe(false);
+
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(update).toHaveBeenLastCalledWith('e1', expect.objectContaining({ captureIds: ['a'] }));
+    expect(result.current.mode).toBe('reading');
+  });
+
+  it('creates a new entry with the captures uploaded while writing it', async () => {
+    vi.spyOn(services.captures, 'upload').mockResolvedValueOnce(capture('c'));
+    const create = vi.spyOn(services.journal, 'createEntry').mockResolvedValueOnce(SAVED);
+    const { result } = setup();
+    act(() => result.current.startNew('g1'));
+    act(() => result.current.setField('status', 'playing'));
+    await add(result);
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(create).toHaveBeenCalledWith({ gameId: 'g1', status: 'playing', captureIds: ['c'] });
   });
 });

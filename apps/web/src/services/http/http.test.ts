@@ -511,6 +511,69 @@ describe('renewing the session (RF-19)', () => {
   });
 });
 
+describe('captures over HTTP (013)', () => {
+  const CAPTURE = { id: 'c1', url: 'https://x/full', thumbUrl: 'https://x/thumb' };
+  const picture = new Blob(['picture'], { type: 'image/png' });
+
+  /** A `fetch` that keeps what it is sent as it is. */
+  function rawFetch(answers: Response[]) {
+    const sent: { url: string; init: RequestInit }[] = [];
+    const fetch: Fetch = async (input, init) => {
+      sent.push({ url: String(input), init: init! });
+      return answers.shift()!;
+    };
+    return { sent, services: createHttpServices({ fetch }) };
+  }
+
+  it('sends the file as it is, with its own type', async () => {
+    const { sent, services } = rawFetch([json(201, CAPTURE)]);
+    expect(await services.captures.upload(picture)).toEqual(CAPTURE);
+    expect(sent[0]!.url).toBe('/api/v1/captures');
+    expect(sent[0]!.init.method).toBe('POST');
+    expect(sent[0]!.init.body).toBe(picture);
+    expect(sent[0]!.init.headers).toMatchObject({ 'Content-Type': 'image/png' });
+  });
+
+  it('sends the same file again after renewing the session', async () => {
+    const { sent, services } = rawFetch([
+      apiError(401, 'unauthorized'),
+      json(200, { accessToken: 'new-token', user: {} }),
+      json(201, CAPTURE),
+    ]);
+    await services.captures.upload(picture);
+    expect(sent.map(({ url }) => url)).toEqual([
+      '/api/v1/captures',
+      '/api/v1/auth/refresh',
+      '/api/v1/captures',
+    ]);
+    expect(sent[2]!.init.body).toBe(picture);
+    expect(sent[2]!.init.headers).toMatchObject({ Authorization: 'Bearer new-token' });
+  });
+
+  it.each([
+    [413, 'image_too_large'],
+    [415, 'unsupported_image'],
+    [503, 'storage_unavailable'],
+    [429, 'rate_limited'],
+  ] as const)('raises a %i as %s', async (status, code) => {
+    const { services } = rawFetch([apiError(status, code)]);
+    await expectCode(services.captures.upload(picture), code);
+  });
+
+  it('writes an entry with its captures and takes one out', async () => {
+    const { fetch, calls } = fakeFetch();
+    const { journal } = createHttpServices({ fetch });
+    await journal.createEntry({ ...INPUT, captureIds: ['c1'] });
+    await journal.updateEntry('e1', { status: 'playing', captureIds: ['c2', 'c1'] });
+    await journal.removeCapture('e1', 'c/1');
+    expect(calls.map(({ method, url, body }) => [method, url, body])).toEqual([
+      ['POST', '/api/v1/entries', { ...INPUT, captureIds: ['c1'] }],
+      ['PUT', '/api/v1/entries/e1', { status: 'playing', captureIds: ['c2', 'c1'] }],
+      ['DELETE', '/api/v1/entries/e1/captures/c%2F1', undefined],
+    ]);
+  });
+});
+
 describe('the catalogue over HTTP (012)', () => {
   const services = (answer: () => Response) => {
     const { fetch, calls } = fakeFetch(answer);

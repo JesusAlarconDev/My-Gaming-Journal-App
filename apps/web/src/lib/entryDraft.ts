@@ -3,6 +3,7 @@ import {
   TEXT_MAX,
   TITLE_MAX,
   type CategoryRatings,
+  type EntryCapture,
   type GameStatus,
   type JournalEntry,
   type JournalEntryInput,
@@ -36,6 +37,8 @@ export interface EntryDraft {
   completedAt: string;
   hours: string;
   minutes: string;
+  /** The captures the entry keeps, in order: its own and the ones uploaded while writing. */
+  captures: EntryCapture[];
 }
 
 export function emptyDraft(gameId?: string): EntryDraft {
@@ -49,6 +52,7 @@ export function emptyDraft(gameId?: string): EntryDraft {
     completedAt: '',
     hours: '',
     minutes: '',
+    captures: [],
   };
 }
 
@@ -79,6 +83,7 @@ export function draftFromEntry(entry: JournalEntry): EntryDraft {
     completedAt: entry.completedAt?.slice(0, 10) ?? '',
     hours: played ? String(played.hours) : '',
     minutes: played ? String(played.minutes) : '',
+    captures: [...entry.captures],
   };
 }
 
@@ -87,6 +92,8 @@ function snapshot(draft: EntryDraft): string {
   return JSON.stringify({
     ...draft,
     categoryRatings: RATING_CATEGORIES.map((category) => draft.categoryRatings[category] ?? null),
+    // Which captures and in what order; their addresses are not something the player writes.
+    captures: draft.captures.map((capture) => capture.id),
   });
 }
 
@@ -129,6 +136,7 @@ export function draftToFields(draft: EntryDraft): Omit<JournalEntryInput, 'gameI
   if (completedAt) input.completedAt = completedAt;
   const playtimeMinutes = hmToMinutes(draft.hours, draft.minutes);
   if (playtimeMinutes !== undefined) input.playtimeMinutes = playtimeMinutes;
+  if (draft.captures.length > 0) input.captureIds = draft.captures.map((capture) => capture.id);
   return input;
 }
 

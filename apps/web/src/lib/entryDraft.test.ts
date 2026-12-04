@@ -77,6 +77,7 @@ describe('emptyDraft and draftFromEntry', () => {
       likedText: 'Me gustó.',
       dislikedText: 'No me gustó.',
       categoryRatings: { gameplay: 5, music: 3 },
+      captures: [],
       startedAt: '2026-09-02',
       completedAt: '2026-09-30',
       hours: '73',
@@ -316,5 +317,33 @@ describe('a catalogue game in the draft (012)', () => {
       game: { kind: 'catalog' as const, igdbId: 104, title: 'Hollow Knight: Silksong' },
     };
     expect(validateDraft(draft, '2026-12-02')).toEqual({});
+  });
+});
+
+describe('captures in the draft (013)', () => {
+  const capture = (id: string) => ({ id, url: `/${id}`, thumbUrl: `/${id}` });
+  const entry = { ...MINIMAL, captures: [capture('a'), capture('b')] };
+  const initial = draftFromEntry(entry);
+  const withCaptures = (...ids: string[]) => ({ ...initial, captures: ids.map(capture) });
+
+  it('starts with the ones of the entry, in a list of its own', () => {
+    expect(emptyDraft().captures).toEqual([]);
+    expect(initial.captures).toEqual(entry.captures);
+    expect(initial.captures).not.toBe(entry.captures);
+  });
+
+  it('is changed by adding, removing or reordering, and by nothing else', () => {
+    expect(isDirty(initial, withCaptures('a', 'b', 'c'))).toBe(true);
+    expect(isDirty(initial, withCaptures('a'))).toBe(true);
+    expect(isDirty(initial, withCaptures('b', 'a'))).toBe(true);
+    expect(isDirty(initial, withCaptures('a', 'b'))).toBe(false);
+    // The same capture signed again is the same capture.
+    const resigned = initial.captures.map((one) => ({ ...one, url: `${one.url}?again` }));
+    expect(isDirty(initial, { ...initial, captures: resigned })).toBe(false);
+  });
+
+  it('sends their ids in order, and nothing when there are none', () => {
+    expect(draftToInput(withCaptures('b', 'a'), 'g2').captureIds).toEqual(['b', 'a']);
+    expect(draftToInput(withCaptures(), 'g2')).not.toHaveProperty('captureIds');
   });
 });

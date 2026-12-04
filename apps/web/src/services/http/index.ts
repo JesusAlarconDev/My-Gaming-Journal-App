@@ -8,6 +8,7 @@ import type {
   Bookmark,
   CatalogGame,
   CatalogSearchHit,
+  EntryCapture,
   Game,
   GameWithDetails,
   JournalEntry,
@@ -81,6 +82,9 @@ export function createHttpServices({
       },
       onSessionExpired: (listener) => session.onExpired(listener),
     },
+    captures: {
+      upload: (image) => request<EntryCapture>('POST', '/captures', image),
+    },
     catalog: {
       search: (text) => request<CatalogSearchHit[]>('GET', `/catalog/search?q=${id(text)}`),
       getGame: (igdbId) => optional<CatalogGame>(`/catalog/${igdbId}`),
@@ -103,6 +107,8 @@ export function createHttpServices({
         }),
       updateEntry: (entryId, input) =>
         request<JournalEntry>('PUT', `/entries/${id(entryId)}`, input),
+      removeCapture: (entryId, captureId) =>
+        request<JournalEntry>('DELETE', `/entries/${id(entryId)}/captures/${id(captureId)}`),
       deleteEntry: (entryId) => request<void>('DELETE', `/entries/${id(entryId)}`),
       restoreEntry: (entryId) => request<JournalEntry>('POST', `/entries/${id(entryId)}/restore`),
     },

@@ -6,6 +6,7 @@ import type {
   RegisterInput,
   CatalogGame,
   CatalogSearchHit,
+  EntryCapture,
   Game,
   GameWithDetails,
   JournalEntry,
@@ -22,6 +23,14 @@ export interface CatalogService {
   search(text: string): Promise<CatalogSearchHit[]>;
   /** A catalogue game's page, or `undefined` when there is none. Raises `provider_unavailable`. */
   getGame(igdbId: number): Promise<CatalogGame | undefined>;
+}
+
+export interface CaptureService {
+  /**
+   * Uploads a screenshot. It stays loose until an entry that lists it in `captureIds` is saved.
+   * Raises `image_too_large`, `unsupported_image`, `storage_unavailable` and `rate_limited`.
+   */
+  upload(image: Blob): Promise<EntryCapture>;
 }
 
 export interface GameService {
@@ -70,10 +79,19 @@ export interface JournalService {
     fields: Omit<JournalEntryInput, 'gameId'>,
   ): Promise<{ game: Game; entry: JournalEntry }>;
   /**
-   * Replaces what the player wrote in an entry. The `id`, the game, the logged date and the
-   * captures stay as they were. Raises `not_found` for an unknown entry and `invalid` for bad data.
+   * Replaces what the player wrote in an entry. The `id`, the game and the logged date stay as
+   * they were; the captures too, unless `captureIds` says which ones it keeps. Raises `not_found`
+   * for an unknown entry and `invalid` for bad data.
+   *
+   * Creating and updating raise `invalid` with a `captureIds.<index>` detail for each capture
+   * that is not available.
    */
   updateEntry(id: string, input: Omit<JournalEntryInput, 'gameId'>): Promise<JournalEntry>;
+  /**
+   * Takes one capture out of an entry right away, saving nothing else. Raises `not_found` when the
+   * entry does not have it.
+   */
+  removeCapture(entryId: string, captureId: string): Promise<JournalEntry>;
   /** Removes an entry; its game stays. Raises `not_found` for an unknown entry. */
   deleteEntry(id: string): Promise<void>;
   /**
@@ -136,6 +154,7 @@ export interface AuthService {
 
 export interface Services {
   auth: AuthService;
+  captures: CaptureService;
   catalog: CatalogService;
   games: GameService;
   journal: JournalService;

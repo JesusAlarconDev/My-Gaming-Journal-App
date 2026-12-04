@@ -13,7 +13,10 @@ export interface ClientOptions {
   session?: Session;
 }
 
-/** Sends one request to the API and answers what it returned, or the reason as a `ServiceError`. */
+/**
+ * Sends one request to the API and answers what it returned, or the reason as a `ServiceError`. A
+ * `Blob` body is sent as a file; anything else as JSON.
+ */
 export type Request = <T>(method: Method, path: string, body?: unknown) => Promise<T>;
 
 function isApiErrorBody(value: unknown): value is ApiErrorBody {
@@ -59,7 +62,11 @@ export function createClient({ baseUrl, fetch, session }: ClientOptions): Reques
   const send = async (method: Method, path: string, body: unknown): Promise<Response> => {
     const headers: Record<string, string> = { Accept: 'application/json' };
     const init: RequestInit = { method, headers };
-    if (body !== undefined) {
+    // A file travels as it is, with its own type; anything else as JSON.
+    if (body instanceof Blob) {
+      headers['Content-Type'] = body.type;
+      init.body = body;
+    } else if (body !== undefined) {
       headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(body);
     }

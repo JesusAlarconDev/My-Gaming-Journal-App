@@ -1,4 +1,4 @@
-import type { Game, JournalEntry, JournalEntryInput } from '@game-journal/contracts';
+import type { EntryCapture, Game, JournalEntry, JournalEntryInput } from '@game-journal/contracts';
 import { services } from '@/services';
 
 export interface JournalActions {
@@ -10,6 +10,10 @@ export interface JournalActions {
     igdbId: number,
     fields: Omit<JournalEntryInput, 'gameId'>,
   ): Promise<{ game: Game; entry: JournalEntry }>;
+  /** Uploads a screenshot, loose until an entry that lists it is saved. */
+  uploadCapture(image: Blob): Promise<EntryCapture>;
+  /** Takes a capture out of a saved entry right away, saving nothing else. */
+  removeCapture(entryId: string, captureId: string): Promise<JournalEntry>;
   deleteEntry(id: string): Promise<void>;
   restoreEntry(id: string): Promise<JournalEntry>;
   deleteGame(id: string): Promise<void>;
@@ -23,6 +27,8 @@ const actions: JournalActions = {
   createGame: (title) => services.games.createGame(title),
   createEntryFromCatalog: (igdbId, fields) =>
     services.journal.createEntryFromCatalog(igdbId, fields),
+  uploadCapture: (image) => services.captures.upload(image),
+  removeCapture: (entryId, captureId) => services.journal.removeCapture(entryId, captureId),
   deleteEntry: (id) => services.journal.deleteEntry(id),
   restoreEntry: (id) => services.journal.restoreEntry(id),
   deleteGame: (id) => services.games.deleteGame(id),
