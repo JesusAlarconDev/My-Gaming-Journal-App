@@ -53,7 +53,7 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
 - [x] G3. Rutas de entradas con `captureIds` y `DELETE /entries/:id/captures/:captureId`. _Verif.: `entries.routes.test.ts`: crear, editar y desde el catálogo con capturas; 4 ids → `invalid`; quitar responde la entrada; id que no es `ObjectId` → `not_found` (CA 3, CA 6)._
 - [x] G4. `rateLimits.ts`: `captures` (60 por hora y jugador); `TEST_RATE_LIMITS` lo sube. _Verif.: `rateLimits.test.ts` con el límite real: la 61.ª subida → `rate_limited`._
 - [x] G5. Aislamiento y campos internos: `expectNoInternalFields` incluye `publicId` y `captureId`. _Verif.: `isolation.test.ts`: otro jugador no puede usar ni quitar capturas ajenas; ninguna respuesta lleva `publicId` (CA 11)._
-- [ ] G6. `server.ts`: `cleanUpCaptures` al arrancar y cada hora (`unref`), con un registro sin datos privados. _Verif.: test de la función que programa la limpieza (temporizadores simulados) y arranque manual de la API._
+- [x] G6. `server.ts`: `cleanUpCaptures` al arrancar y cada hora (`unref`), con un registro sin datos privados. _Verif.: test de la función que programa la limpieza (temporizadores simulados) y arranque manual de la API._
 
 > **Notas de C–H1 (2026-12-03):** una captura no disponible se informa con la forma de detalles que ya existe, `details: [{ field: 'captureIds.<posición>' }]` (no `{ captureIds }`): H8 traduce la posición al id enviado. Al quitar metadatos solo se conservan bloques conocidos y se corta lo que sobra tras el final de la imagen (en PNG se pierde también la animación). Los casos de rutas de G3 y el límite de 60 subidas de G4 están en `captures.routes.test.ts`.
 
@@ -91,11 +91,11 @@ Leyenda: `[ ]` pendiente · `[x]` completada **y verificada**. No empezar sin ap
 
 ## Bloque J — Contrato (plan §7)
 
-- [ ] J1. Test de contrato: subir un `Blob` con los servicios HTTP de la web, crear y editar con `captureIds`, leer `captures`, quitar una, `unsupported_image`, `image_too_large` y `storage_unavailable`, contra la API con el almacenamiento falso. _Verif.: `npm test -w @game-journal/api -- src/contract/webServices.contract.test.ts`._
+- [x] J1. Test de contrato: subir un `Blob` con los servicios HTTP de la web, crear y editar con `captureIds`, leer `captures`, quitar una, `unsupported_image`, `image_too_large` y `storage_unavailable`, contra la API con el almacenamiento falso. _Verif.: `npm test -w @game-journal/api -- src/contract/webServices.contract.test.ts`._
 
 ## Bloque K — Verificación
 
-- [ ] K1. `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` y `npx prettier --check .` pasan. Ningún secreto en el repositorio ni en `apps/web/dist` (buscar `CLOUDINARY_API_SECRET` y el valor del secreto) (CA 17). _Verif.: comandos._
+- [x] K1. `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` y `npx prettier --check .` pasan. Ningún secreto en el repositorio ni en `apps/web/dist` (buscar `CLOUDINARY_API_SECRET` y el valor del secreto) (CA 17). _Verif.: comandos._
 - [ ] K2. **Manual con la cuenta real** (lo hace el usuario, o Claude con la API arrancada y el usuario mirando): activar las transformaciones estrictas; subir JPEG, PNG y WebP; una imagen de 8K (o de más de 4 MB) se reduce y se sube; un `.txt` renombrado a `.jpg` muestra su error; ver en grande y recorrer; quitar una guardada (se va al momento) y una sin guardar; la URL sin firma o con la firma alterada responde `401`; una foto con ubicación, descargada de su URL, no tiene Exif; la cuenta de demostración sube y quita (CA 9, CA 10, CA 12, CA 13, CA 16). _Verif.: checklist del usuario._
 - [ ] K3. **Revisión visual del usuario** a 360, 768 y 1280 px: huecos con "+" (ratón, teclado y táctil), animación de carga, la `x` girada, 1 o 2 capturas centradas (fijar el tamaño final, RF-10), entrada sin capturas (decidir si queda vacía o con marco, RF-11), fila de edición en 360 px, y con movimiento reducido (CA 1, CA 4). _Verif.: revisión visual del usuario; aplicar sus decisiones y anotarlas en la spec._
 - [ ] K4. Accesibilidad: todo con teclado (añadir, quitar, ver, visor), nombres accesibles con el número de captura, foco visible y tras quitar, anuncios con lector de pantalla, contraste de la `x` y del "+" comprobado (≥ 4.5:1 o, para iconos, ≥ 3:1). _Verif.: tests de I3–I6 y comprobación manual del usuario con lector de pantalla._

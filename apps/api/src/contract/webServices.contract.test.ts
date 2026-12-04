@@ -1,9 +1,10 @@
-import { BOOKMARK_LIMIT, type Locale } from '@game-journal/contracts';
+import { BOOKMARK_LIMIT, CAPTURE_MAX_BYTES, type Locale } from '@game-journal/contracts';
 import { Types } from 'mongoose';
 import { isServiceError, type ServiceErrorCode } from '../../../web/src/services/errors';
 import type { Services } from '../../../web/src/services/types';
 import { withTestDatabase } from '../test/db';
 import { insertBookmark, insertEntry, insertGame } from '../test/factories';
+import { jpeg, png } from '../test/images';
 import {
   CONTRACT_PASSWORD,
   startWebServices,
@@ -393,5 +394,101 @@ describe('the web services against the API: the catalogue (012)', () => {
 
   it('refuses a search that is too short', async () => {
     await expectCode(services.catalog.search('a'), 'invalid');
+  });
+});
+
+describe('the web services against the API: captures (013)', () => {
+  let gameId: string;
+
+  beforeEach(async () => {
+    web.captures.reset();
+    web.catalog.reset();
+    gameId = (await insertGame(await testPlayer()))._id.toString();
+  });
+
+  /** What the browser hands over: a Blob that says its type. */
+  const picture = (bytes: Buffer = png(), type = 'image/png') =>
+    new Blob([new Uint8Array(bytes)], { type });
+  const upload = () => services.captures.upload(picture());
+
+  it('uploads, writes them in an entry, reads, reorders and removes one', async () => {
+    const first = await upload();
+    const second = await services.captures.upload(picture(jpeg(), 'image/jpeg'));
+    expect(first).toEqual({
+      id: expect.any(String),
+      url: expect.stringContaining('size=full'),
+      thumbUrl: expect.stringContaining('size=thumb'),
+    });
+    expect(web.captures.files.size).toBe(2);
+
+    const entry = await services.journal.createEntry({
+      gameId,
+      status: 'playing',
+      captureIds: [first.id, second.id],
+    });
+    expect(entry.captures).toEqual([first, second]);
+    expect(await services.journal.listEntries()).toEqual([entry]);
+
+    const reordered = await services.journal.updateEntry(entry.id, {
+      status: 'playing',
+      captureIds: [second.id, first.id],
+    });
+    expect(reordered.captures).toEqual([second, first]);
+    // Without the list, they stay as they are.
+    const untouched = await services.journal.updateEntry(entry.id, { status: 'completed' });
+    expect(untouched.captures).toEqual([second, first]);
+
+    const without = await services.journal.removeCapture(entry.id, second.id);
+    expect(without.captures).toEqual([first]);
+    expect(await services.journal.listEntries()).toEqual([without]);
+    expect(web.captures.removed).toHaveLength(1);
+    await expectCode(services.journal.removeCapture(entry.id, second.id), 'not_found');
+  });
+
+  it('writes them with the entry of a catalogue game', async () => {
+    const capture = await upload();
+    const { entry } = await services.journal.createEntryFromCatalog(103, {
+      status: 'playing',
+      captureIds: [capture.id],
+    });
+    expect(entry.captures).toEqual([capture]);
+  });
+
+  it('says what is wrong with an upload, with the codes the web knows', async () => {
+    await expectCode(
+      services.captures.upload(picture(Buffer.from('not a picture'))),
+      'unsupported_image',
+    );
+    await expectCode(services.captures.upload(picture(png(), 'image/gif')), 'unsupported_image');
+    // The API answers before reading it all: the web must still get its code, not a network error.
+    await expectCode(
+      services.captures.upload(picture(Buffer.alloc(CAPTURE_MAX_BYTES + 1))),
+      'image_too_large',
+    );
+    web.captures.down = true;
+    await expectCode(upload(), 'storage_unavailable');
+    expect(web.captures.files.size).toBe(0);
+  });
+
+  it('points at the capture that is not available by its position, and writes nothing', async () => {
+    const capture = await upload();
+    const error: unknown = await services.journal
+      .createEntry({
+        gameId,
+        status: 'playing',
+        captureIds: [capture.id, new Types.ObjectId().toString()],
+      })
+      .catch((reason: unknown) => reason);
+
+    expect(isServiceError(error, 'invalid') && error.details?.map(({ field }) => field)).toEqual([
+      'captureIds.1',
+    ]);
+    expect(await services.journal.listEntries()).toEqual([]);
+  });
+
+  it('sends the same picture again after renewing an expired access token', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 16 * 60 * 1000 });
+    await upload();
+    expect([...web.captures.files.values()]).toEqual([png()]);
   });
 });
