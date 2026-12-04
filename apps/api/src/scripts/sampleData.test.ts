@@ -59,6 +59,10 @@ describe('runSeed', () => {
         JWT_SECRET: 'a-test-secret-that-is-long-enough-123',
         IGDB_CLIENT_ID: 'client-id',
         IGDB_CLIENT_SECRET: 'client-secret',
+        CLOUDINARY_CLOUD_NAME: 'cloud-name',
+        CLOUDINARY_API_KEY: 'api-key',
+        CLOUDINARY_API_SECRET: 'api-secret',
+        CLOUDINARY_FOLDER: 'game-journal-dev',
       }),
     ).rejects.toThrow('The seed never runs with NODE_ENV=production');
   });

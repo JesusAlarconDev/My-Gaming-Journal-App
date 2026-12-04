@@ -11,6 +11,16 @@ const envSchema = z.object({
   /** The application registered in the Twitch developer console, to reach IGDB (ADR-005). */
   IGDB_CLIENT_ID: z.string().trim().min(1, 'is empty'),
   IGDB_CLIENT_SECRET: z.string().trim().min(1, 'is empty'),
+  /** Where the screenshots of the entries are kept (ADR-006). */
+  CLOUDINARY_CLOUD_NAME: z.string().trim().min(1, 'is empty'),
+  CLOUDINARY_API_KEY: z.string().trim().min(1, 'is empty'),
+  CLOUDINARY_API_SECRET: z.string().trim().min(1, 'is empty'),
+  /** Keeps each environment's files apart. Part of every file's id, so only safe characters. */
+  CLOUDINARY_FOLDER: z
+    .string()
+    .trim()
+    .regex(/^[\w-]+(\/[\w-]+)*$/, 'only letters, numbers, - and _, separated by /')
+    .default('game-journal-dev'),
 });
 
 export type Env = z.infer<typeof envSchema>;

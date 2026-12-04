@@ -89,7 +89,7 @@ Cambios de la feature 009 (API con MongoDB; ADR-003): cada `Game` pertenece a un
 | dislikedText? | string | Texto libre: qué no te gustó. Vacío o ausente = sin texto |
 | categoryRatings? | `CategoryRatings` | `Partial<Record<RatingCategory, 1–5>>`; categorías: `gameplay`, `story`, `music`, `graphics`. Cada una es opcional |
 | suggestedGames? | string[] | Títulos de juegos que podrían gustar. En la fase 1 son datos de prueba; las recomendaciones reales llegan en la fase 4 |
-| images | string[] | URLs de capturas (el libro muestra las 3 primeras); el upload queda fuera de alcance |
+| captures | `EntryCapture[]` | Feature 013: las capturas de la entrada, en orden, como mucho 3. Sustituye a `images` |
 
 Invariantes: `rating` y cada valor de `categoryRatings` ∈ {1..5}; `completedAt ≥ startedAt`; `playtimeMinutes ≥ 0`.
 
@@ -101,7 +101,7 @@ Cambios de la feature 005 (sin campos nuevos): se pueden **eliminar** entradas y
 
 ## JournalEntryInput
 
-Lo que el usuario escribe al crear o editar una entrada; el servicio añade `id`, `userId`, `loggedAt` e `images`. Vive en `packages/contracts` junto a `JournalEntry`.
+Lo que el usuario escribe al crear o editar una entrada; el servicio añade `id`, `userId`, `loggedAt` y las `captures`. Vive en `packages/contracts` junto a `JournalEntry`.
 
 | Campo | Tipo | Notas |
 |---|---|---|
@@ -112,12 +112,38 @@ Lo que el usuario escribe al crear o editar una entrada; el servicio añade `id`
 | categoryRatings? | `CategoryRatings` | Cada categoría es opcional |
 | startedAt? / completedAt? | ISO date | Día a medianoche UTC; sin fechas futuras; `completedAt ≥ startedAt` |
 | playtimeMinutes? | number | Entero ≥ 0, en minutos totales |
+| captureIds? | string[] | Feature 013: la lista **completa y ordenada** de capturas, como mucho 3 y sin repetidos. Ausente al crear = sin capturas; ausente al editar = no cambian |
 
 El servicio valida estas reglas y rechaza con un error identificable un valor que las incumpla o una segunda entrada para el mismo juego. Desde la feature 009, estas reglas son esquemas de Zod en `contracts`, junto con `normalizeTitle`, `TITLE_MAX` (120) y `TEXT_MAX` (2000). La API aplica además dos reglas que antes solo comprobaba el formulario: `review`, `likedText` y `dislikedText` tienen como mucho 2000 caracteres, y `startedAt`/`completedAt` no pueden ser días futuros (con un día de margen por las zonas horarias).
 
 Cambio de la feature 008: `User` gana `preferences` con el idioma de la interfaz (`locale?`). Se lee y se guarda a través de `UserService`; restaurar los datos de ejemplo la conserva.
 
 Desde la 012, al escribir una entrada con un juego del catálogo que no está en la colección, la web envía `igdbId` en lugar de `gameId` (`POST /entries/from-catalog`): la API añade el juego y crea la entrada en una sola operación.
+
+## Capturas (feature 013, ADR-006)
+
+**`EntryCapture`** (en `contracts`): lo que la web recibe.
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| id | string | |
+| url | string | Versión grande, para el visor; URL firmada |
+| thumbUrl | string | Versión para el marco del libro; URL firmada |
+
+**`Capture`** (interna de la API, no está en `contracts`):
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| id | string | Es `EntryCapture.id` |
+| userId | string | Solo su dueño puede usarla |
+| publicId | string | Identificador en el almacenamiento; nunca sale de la API |
+| width / height / bytes | number | De la imagen guardada |
+| entryId | string \| null | `null` = **suelta** (subida y aún sin guardar, o quitada) |
+| createdAt | ISO date | |
+
+La entrada guarda además `captures: [{ captureId, publicId }]`, en orden, para leerse en una sola consulta; las URLs se firman al responder.
+
+Reglas: como mucho **3** por entrada (`CAPTURE_LIMIT`). Una captura es de una sola entrada. Eliminar una entrada (o su juego) y deshacerlo conserva sus capturas. La API borra del almacenamiento, al arrancar y cada hora, las sueltas de más de 24 horas y las de entradas que ya no existen. Los documentos anteriores con `images` se leen sin capturas (no hay datos de producción).
 
 ## Bookmark (feature 007)
 

@@ -56,6 +56,8 @@ game-journal/
 
 12. **Catálogo de juegos (feature 012, ADR-005)**: la API consulta **IGDB** a través de un puerto `GameCatalogProvider` (`services/catalog/`), con un adaptador (token de Twitch en memoria, cola de 4 peticiones por segundo y 8 abiertas, timeout) y un proveedor falso para los tests. `GET /api/v1/catalog/search` y `/catalog/:igdbId` consultan en vivo; `POST /games` con `{ igdbId }` y `POST /entries/from-catalog` añaden el juego guardando una copia de sus datos, que se actualiza al abrir su ficha si tiene más de 7 días. Un fallo del proveedor es `provider_unavailable` (503) y no afecta al resto de la API. El catálogo solo ofrece videojuegos publicados (el adaptador descarta por plataforma los juguetes y discos). El navegador carga directamente las imágenes de IGDB y las miniaturas de los tráileres de `i.ytimg.com`; no se incrusta ningún vídeo.
 
+13. **Capturas de las entradas (feature 013, ADR-006)**: se guardan en **Cloudinary** como recursos `authenticated` y se entregan con URLs firmadas calculadas por la API. La subida pasa por la API (`POST /api/v1/captures`, la imagen como cuerpo binario), que comprueba el contenido y quita los metadatos; la web reduce en el navegador lo que pasa de 10 MB o 25 MP. El almacenamiento está detrás de un puerto `CaptureStorage` (`services/captures/`), con un adaptador de Cloudinary y uno falso para los tests. Una captura queda suelta hasta guardar la entrada; la API limpia las sueltas y las de entradas purgadas. Un fallo del almacenamiento es `storage_unavailable` (503) y solo afecta a subir; leer las entradas no llama a Cloudinary.
+
 ## 4. Flujo de datos
 
 ```
@@ -70,13 +72,13 @@ La Fase 3 se entrega en este orden (ver PRD §7), cada feature con su spec aprob
 2. **010 Conectar el frontend:** servicios HTTP en el frontend (el mock queda solo para los tests), proxy de Vite, sin `SandboxService` en la app y sin CORS en la API. La web y la API se arrancan con dos comandos (`npm run dev` y `npm run dev:api`). Cierra el ADR-001.
 3. **011 Autenticación:** registro, inicio y cierre de sesión con JWT y refresh token rotado (ADR-004), `userId` real y aislamiento de datos por usuario, cambiar contraseña, cerrar todas las sesiones, límite de intentos y cuenta de demostración en la semilla.
 4. **012 Catálogo de juegos:** IGDB a través de la API (ADR-005), sin claves en el navegador. Refina `Game`, convierte la Colección en lo que el jugador añade y permite elegir un juego del catálogo al escribir en el diario.
-5. **013 Subida de capturas:** subida y almacenamiento de las imágenes de cada entrada.
+5. **013 Subida de capturas:** hasta 3 capturas por entrada en Cloudinary, con URLs firmadas (ADR-006); se ven en grande en el libro y se pueden quitar.
 
 ## 5. Dependencias iniciales (solo las necesarias para 001)
 
 `react`, `react-dom`, `react-router-dom`, `tailwindcss`, `vite`, `typescript`, `vitest`, `@testing-library/react`, `eslint`, `prettier`. Nada de backend, auth ni librerías de UI/animación hasta que se justifiquen.
 
-Dependencias de la API (feature 009, justificadas en su plan): `express` 5, `mongoose`, `helmet` y `zod` (también en `contracts`); en desarrollo, `tsx`, `supertest` y `mongodb-memory-server`. Las variables de entorno las carga Node (`--env-file-if-exists`), sin `dotenv`. La 010 quitó `cors` (la web llega por el proxy de Vite) y no añadió dependencias: los servicios HTTP usan el `fetch` de la plataforma. La 011 añadió a la API `argon2` (hash Argon2id, nativa con binarios precompilados), `jose` (JWT, sin dependencias) y `express-rate-limit` (límite de intentos, en memoria); la cookie se lee sin `cookie-parser` y la aleatoriedad y los SHA-256 vienen de `node:crypto`. La web no añadió nada.
+Dependencias de la API (feature 009, justificadas en su plan): `express` 5, `mongoose`, `helmet` y `zod` (también en `contracts`); en desarrollo, `tsx`, `supertest` y `mongodb-memory-server`. Las variables de entorno las carga Node (`--env-file-if-exists`), sin `dotenv`. La 010 quitó `cors` (la web llega por el proxy de Vite) y no añadió dependencias: los servicios HTTP usan el `fetch` de la plataforma. La 011 añadió a la API `argon2` (hash Argon2id, nativa con binarios precompilados), `jose` (JWT, sin dependencias) y `express-rate-limit` (límite de intentos, en memoria); la cookie se lee sin `cookie-parser` y la aleatoriedad y los SHA-256 vienen de `node:crypto`. La web no añadió nada. La 013 tampoco: el adaptador de Cloudinary usa `fetch` y `node:crypto`, la subida usa `express.raw` y la web reduce las imágenes con `createImageBitmap` y `canvas`.
 
 ## 6. Decisiones pendientes
 
@@ -91,7 +93,7 @@ Dependencias de la API (feature 009, justificadas en su plan): `express` 5, `mon
 | 7 | Caché de datos del servidor en el frontend | **Decidido (spec 010):** se mantiene `useAsync`; TanStack Query solo si aparece una necesidad real | — |
 | 8 | Qué pasa con `SandboxService` y el aviso de "los cambios no se conservan" | **Decidido (spec 010):** desaparecen de la app; el mock queda solo para los tests y los datos de ejemplo se cargan con la semilla de la API | — |
 | 9 | Método de autenticación | **Decidido (spec 011, ADR-004):** access token JWT en memoria + refresh token rotado en cookie `httpOnly`, con sesiones en la base | — |
-| 10 | Almacenamiento de imágenes | Disco local, almacenamiento en la nube (S3 o similar) o GridFS | Feature 013 |
+| 10 | Almacenamiento de imágenes | **Decidido (spec 013, ADR-006):** Cloudinary con URLs firmadas, detrás de un puerto | — |
 | 11 | Build de producción de la API | Ejecutar con `tsx`, empaquetar con `tsup`/esbuild o compilar `contracts` (ADR-003 §1) | Al desplegar |
 
 ## 7. Riesgos
