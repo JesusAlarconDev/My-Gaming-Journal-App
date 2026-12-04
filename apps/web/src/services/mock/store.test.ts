@@ -10,7 +10,7 @@ const NEW_ENTRY: JournalEntry = {
   gameId: 'game-custom-1',
   status: 'playing',
   loggedAt: '2026-11-09T10:00:00.000Z',
-  images: [],
+  captures: [],
 };
 
 const NEW_GAME: Game = {

@@ -4,6 +4,7 @@ import type {
   JournalEntry,
   JournalEntryInput,
 } from '@game-journal/contracts';
+import { Types } from 'mongoose';
 import { ApiError } from '../errors/ApiError';
 import { isDuplicateKeyError } from '../errors/mongoErrors';
 import { BookmarkModel } from '../models/Bookmark.model';
@@ -11,9 +12,12 @@ import { isObjectId } from '../models/fields';
 import { GameModel, catalogCopy, toGame } from '../models/Game.model';
 import { JournalEntryModel, toEntry, type JournalEntryDoc } from '../models/JournalEntry.model';
 import { inTransaction } from '../models/transaction';
+import { attachCaptures } from './captures.service';
+import type { CaptureStorage } from './captures/storage';
 import { fromCatalog } from './catalog/fromCatalog';
 import type { CatalogGameData, GameCatalogProvider } from './catalog/provider';
 
+/** What the player sends: what they write and the screenshots the entry ends up with. */
 type WrittenFields = Omit<JournalEntryInput, 'gameId'>;
 
 /** What the player writes in an entry, as it is stored. */
@@ -74,15 +78,22 @@ async function isLiveGame(userId: string, gameId: string): Promise<boolean> {
 }
 
 /** The player's live entries, newest first. */
-export async function listEntries(userId: string): Promise<JournalEntry[]> {
+export async function listEntries(
+  storage: CaptureStorage,
+  userId: string,
+): Promise<JournalEntry[]> {
   const docs = await JournalEntryModel.find({ userId, deletedAt: null })
     .sort({ loggedAt: -1, _id: -1 })
     .lean();
-  return docs.map(toEntry);
+  return docs.map((doc) => toEntry(doc, storage));
 }
 
-/** Creates the entry of a live game that has none. The API adds the logged date and the images. */
-export async function createEntry(userId: string, input: JournalEntryInput): Promise<JournalEntry> {
+/** Creates the entry of a live game that has none. The API adds the logged date. */
+export async function createEntry(
+  storage: CaptureStorage,
+  userId: string,
+  input: JournalEntryInput,
+): Promise<JournalEntry> {
   if (!(await isLiveGame(userId, input.gameId))) {
     throw new ApiError('not_found', `There is no game ${input.gameId}`);
   }
@@ -90,14 +101,24 @@ export async function createEntry(userId: string, input: JournalEntryInput): Pro
     throw duplicateEntry();
   }
   try {
-    const doc = await JournalEntryModel.create({
-      userId,
-      gameId: input.gameId,
-      ...writtenFields(input),
-      loggedAt: new Date(),
-      images: [],
+    return await inTransaction(async (session) => {
+      const _id = new Types.ObjectId();
+      const captures = await attachCaptures(session, userId, _id, input.captureIds ?? []);
+      const [doc] = await JournalEntryModel.create(
+        [
+          {
+            _id,
+            userId,
+            gameId: input.gameId,
+            ...writtenFields(input),
+            loggedAt: new Date(),
+            captures,
+          },
+        ],
+        { session },
+      );
+      return toEntry(doc!.toObject(), storage);
     });
-    return toEntry(doc.toObject());
   } catch (error) {
     if (isDuplicateKeyError(error)) throw duplicateEntry();
     throw error;
@@ -106,6 +127,7 @@ export async function createEntry(userId: string, input: JournalEntryInput): Pro
 
 /** In one transaction: the catalogue game in the collection (added when missing) and its entry. */
 async function addWithEntry(
+  storage: CaptureStorage,
   userId: string,
   igdbId: number,
   data: CatalogGameData | undefined,
@@ -124,11 +146,13 @@ async function addWithEntry(
     if (await JournalEntryModel.exists({ userId, gameId, deletedAt: null }).session(session)) {
       throw duplicateEntry();
     }
+    const _id = new Types.ObjectId();
+    const captures = await attachCaptures(session, userId, _id, fields.captureIds ?? []);
     const [entry] = await JournalEntryModel.create(
-      [{ userId, gameId, ...writtenFields(fields), loggedAt: new Date(), images: [] }],
+      [{ _id, userId, gameId, ...writtenFields(fields), loggedAt: new Date(), captures }],
       { session },
     );
-    return { game: toGame(game), entry: toEntry(entry!.toObject()) };
+    return { game: toGame(game), entry: toEntry(entry!.toObject(), storage) };
   });
 }
 
@@ -138,6 +162,7 @@ async function addWithEntry(
  */
 export async function createEntryFromCatalog(
   catalog: GameCatalogProvider,
+  storage: CaptureStorage,
   userId: string,
   { igdbId, ...fields }: CatalogEntryInput,
 ): Promise<{ game: Game; entry: JournalEntry }> {
@@ -145,13 +170,13 @@ export async function createEntryFromCatalog(
   const owned = await GameModel.exists({ userId, igdbId, deletedAt: null });
   const data = owned ? undefined : await fromCatalog(() => catalog.getGame(igdbId));
   try {
-    return await addWithEntry(userId, igdbId, data, fields);
+    return await addWithEntry(storage, userId, igdbId, data, fields);
   } catch (error) {
     if (!isDuplicateKeyError(error)) throw error;
   }
   // Another request added the game, or wrote its entry, a moment ago: once more with what is there.
   try {
-    return await addWithEntry(userId, igdbId, data, fields);
+    return await addWithEntry(storage, userId, igdbId, data, fields);
   } catch (error) {
     if (isDuplicateKeyError(error)) throw duplicateEntry();
     throw error;
@@ -159,10 +184,11 @@ export async function createEntryFromCatalog(
 }
 
 /**
- * Replaces what the player wrote. The id, the game, the logged date, the images and the suggested
- * games stay as they were.
+ * Replaces what the player wrote, and its screenshots when `captureIds` comes. The id, the game,
+ * the logged date and the suggested games stay as they were.
  */
 export async function updateEntry(
+  storage: CaptureStorage,
   userId: string,
   id: string,
   input: WrittenFields,
@@ -172,15 +198,22 @@ export async function updateEntry(
   const unset = Object.fromEntries(
     WRITABLE.filter((field) => !(field in written)).map((field) => [field, '']),
   );
-  const doc = await JournalEntryModel.findOneAndUpdate(
-    { _id: id, userId, deletedAt: null },
-    { $set: written, $unset: unset },
-    { returnDocument: 'after' },
-  ).lean();
-  if (!doc) throw notFound(id);
-  return toEntry(doc);
+  const live = { _id: id, userId, deletedAt: null };
+  return inTransaction(async (session) => {
+    // Looked for first: the screenshots of an unknown entry are not the problem to report.
+    if (!(await JournalEntryModel.exists(live).session(session))) throw notFound(id);
+    const captures =
+      input.captureIds &&
+      (await attachCaptures(session, userId, new Types.ObjectId(id), input.captureIds));
+    const doc = await JournalEntryModel.findOneAndUpdate(
+      live,
+      { $set: captures ? { ...written, captures } : written, $unset: unset },
+      { session, returnDocument: 'after' },
+    ).lean();
+    if (!doc) throw notFound(id);
+    return toEntry(doc, storage);
+  });
 }
-
 /** Removes an entry and its bookmark; its game stays. */
 export async function removeEntry(userId: string, id: string): Promise<void> {
   if (!isObjectId(id)) throw notFound(id);
@@ -196,7 +229,11 @@ export async function removeEntry(userId: string, id: string): Promise<void> {
 }
 
 /** Brings back a removed entry exactly as it was (same id, same logged date), without its bookmark. */
-export async function restoreEntry(userId: string, id: string): Promise<JournalEntry> {
+export async function restoreEntry(
+  storage: CaptureStorage,
+  userId: string,
+  id: string,
+): Promise<JournalEntry> {
   const removed = isObjectId(id)
     ? await JournalEntryModel.findOne({ _id: id, userId, deletedAt: { $ne: null } }).lean()
     : null;
@@ -214,7 +251,7 @@ export async function restoreEntry(userId: string, id: string): Promise<JournalE
       { returnDocument: 'after' },
     ).lean();
     if (!doc) throw new ApiError('not_found', `There is nothing to restore for ${id}`);
-    return toEntry(doc);
+    return toEntry(doc, storage);
   } catch (error) {
     if (isDuplicateKeyError(error)) throw duplicateEntry();
     throw error;

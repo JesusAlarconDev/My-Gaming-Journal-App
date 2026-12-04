@@ -15,6 +15,7 @@ import {
   errorCode,
   expectNoInternalFields,
   signedInUser,
+  testCaptures,
   testCatalog,
   testPlayer,
   withTestPlayer,
@@ -131,6 +132,7 @@ describe('the limit per player (012 CA 4)', () => {
     const app = createApp({
       jwtSecret: TEST_JWT_SECRET,
       catalog: testCatalog,
+      captures: testCaptures,
       rateLimits: { ...TEST_RATE_LIMITS, catalog: DEFAULT_RATE_LIMITS.catalog },
     });
     const first = await signedInUser();

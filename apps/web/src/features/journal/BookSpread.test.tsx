@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { render } from '@/test/render';
 import { BookSpread } from './BookSpread';
-import { COMPLETE_ENTRY, makeItem } from './testItems';
+import { COMPLETE_ENTRY, makeItem, makeCaptures } from './testItems';
 
 const item = makeItem(COMPLETE_ENTRY);
 
@@ -47,7 +47,10 @@ describe('BookSpread', () => {
   });
 
   describe('compact captures', () => {
-    const withImages = makeItem({ ...COMPLETE_ENTRY, images: ['/a.png', '/b.png', '/c.png'] });
+    const withImages = makeItem({
+      ...COMPLETE_ENTRY,
+      captures: makeCaptures('/a.png', '/b.png', '/c.png'),
+    });
     const first = { entryIndex: 0, side: 'first' } as const;
 
     it('passes the flag to the first page: one capture with controls instead of three', () => {
@@ -65,7 +68,7 @@ describe('BookSpread', () => {
 
     it('restarts on the first capture when another entry is shown', () => {
       const other = makeItem(
-        { ...COMPLETE_ENTRY, id: 'e2', images: ['/x.png', '/y.png', '/z.png'] },
+        { ...COMPLETE_ENTRY, id: 'e2', captures: makeCaptures('/x.png', '/y.png', '/z.png') },
         { id: 'g2', title: 'Celeste' },
       );
       const { rerender } = render(

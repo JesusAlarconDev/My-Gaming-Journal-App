@@ -70,7 +70,7 @@ function isEntry(value: unknown): value is JournalEntry {
     typeof value.gameId === 'string' &&
     typeof value.loggedAt === 'string' &&
     GAME_STATUSES.includes(value.status as (typeof GAME_STATUSES)[number]) &&
-    Array.isArray(value.images)
+    Array.isArray(value.captures)
   );
 }
 

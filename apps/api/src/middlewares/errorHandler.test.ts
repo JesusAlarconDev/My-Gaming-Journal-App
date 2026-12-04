@@ -36,6 +36,9 @@ describe('errorHandler', () => {
     ['invalid_credentials', 401],
     ['email_taken', 409],
     ['rate_limited', 429],
+    ['image_too_large', 413],
+    ['unsupported_image', 415],
+    ['storage_unavailable', 503],
   ] as const)('answers %s with %i and no details', async (code, status) => {
     const response = await request(appThatThrows(new ApiError(code, 'Nope'))).get('/boom');
     expect(response.status).toBe(status);

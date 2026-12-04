@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CAPTURE_LIMIT } from '../captures';
 import { GAME_STATUSES, RATING_CATEGORIES } from '../journal-entry';
 import { TEXT_MAX } from '../text';
 import { igdbIdSchema } from './game';
@@ -71,17 +72,37 @@ function checkDates(value: WrittenDates, ctx: z.RefinementCtx): void {
   }
 }
 
-/** What the player can change in an entry: everything they write except its game. */
-export const journalEntryFieldsSchema = z.object(writtenShape).superRefine(checkDates);
+export const entryCaptureSchema = z.object({
+  id: z.string(),
+  /** The big version, for the viewer. */
+  url: z.string(),
+  /** The one in the frame of the book. */
+  thumbUrl: z.string(),
+});
 
-/** Fields the player writes. The service adds `id`, `userId`, `loggedAt` and `images`. */
+/**
+ * The screenshots the entry ends up with, all of them and in order. Missing: none for a new entry,
+ * and no change when editing.
+ */
+const captureIds = z
+  .array(z.string().min(1))
+  .max(CAPTURE_LIMIT)
+  .refine((ids) => new Set(ids).size === ids.length, 'A capture is repeated')
+  .optional();
+
+const inputShape = { ...writtenShape, captureIds };
+
+/** What the player can change in an entry: everything they write except its game. */
+export const journalEntryFieldsSchema = z.object(inputShape).superRefine(checkDates);
+
+/** Fields the player writes. The service adds `id`, `userId`, `loggedAt` and `captures`. */
 export const journalEntryInputSchema = z
-  .object({ gameId: z.string().min(1), ...writtenShape })
+  .object({ gameId: z.string().min(1), ...inputShape })
   .superRefine(checkDates);
 
 /** An entry for a catalogue game that may not be in the collection yet: it is added with it. */
 export const catalogEntryInputSchema = z
-  .object({ igdbId: igdbIdSchema, ...writtenShape })
+  .object({ igdbId: igdbIdSchema, ...inputShape })
   .superRefine(checkDates);
 
 /** One entry per (userId, gameId). Dates are ISO 8601 strings. */
@@ -93,5 +114,5 @@ export const journalEntrySchema = z.object({
   loggedAt: z.iso.datetime(),
   /** Titles of games the player might enjoy. Sample data until recommendations exist. */
   suggestedGames: z.array(z.string()).optional(),
-  images: z.array(z.string()),
+  captures: z.array(entryCaptureSchema).max(CAPTURE_LIMIT),
 });

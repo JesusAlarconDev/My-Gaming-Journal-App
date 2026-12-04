@@ -27,7 +27,7 @@ const withStorage = () => {
 };
 
 describe('createEntry', () => {
-  it('creates the entry with what the player wrote plus id, user, date and no images', async () => {
+  it('creates the entry with what the player wrote plus id, user, date and no captures', async () => {
     const { services } = withStorage();
     const before = Date.now();
     const entry = await services.journal.createEntry(INPUT);
@@ -35,7 +35,7 @@ describe('createEntry', () => {
     expect(entry).toMatchObject(INPUT);
     expect(entry.id).toMatch(/^entry-/);
     expect(entry.userId).toBe('user-1');
-    expect(entry.images).toEqual([]);
+    expect(entry.captures).toEqual([]);
     expect(Date.parse(entry.loggedAt)).toBeGreaterThanOrEqual(before - 1000);
     expect(Date.parse(entry.loggedAt)).toBeLessThanOrEqual(Date.now() + 1000);
   });
@@ -60,7 +60,7 @@ describe('createEntry', () => {
       categoryRatings: {},
     });
     expect(Object.keys(entry).sort()).toEqual(
-      ['gameId', 'id', 'images', 'loggedAt', 'status', 'userId'].sort(),
+      ['captures', 'gameId', 'id', 'loggedAt', 'status', 'userId'].sort(),
     );
   });
 
@@ -141,7 +141,7 @@ describe('createEntry', () => {
 describe('updateEntry', () => {
   const SAMPLE = MOCK_ENTRIES[0]!;
 
-  it('replaces what the player wrote and keeps id, user, game, logged date, images and suggestions', async () => {
+  it('replaces what the player wrote and keeps id, user, game, logged date, captures and suggestions', async () => {
     const { services } = withStorage();
     const updated = await services.journal.updateEntry(SAMPLE.id, {
       status: 'completed',
@@ -154,7 +154,7 @@ describe('updateEntry', () => {
       userId: SAMPLE.userId,
       gameId: SAMPLE.gameId,
       loggedAt: SAMPLE.loggedAt,
-      images: SAMPLE.images,
+      captures: SAMPLE.captures,
       suggestedGames: SAMPLE.suggestedGames,
       status: 'completed',
       rating: 3,

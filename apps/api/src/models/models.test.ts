@@ -8,8 +8,17 @@ import {
 import { z } from 'zod';
 import { isDuplicateKeyError } from '../errors/mongoErrors';
 import { withTestDatabase } from '../test/db';
-import { insertBookmark, insertEntry, insertGame, insertUser, newId } from '../test/factories';
+import {
+  insertBookmark,
+  insertCapture,
+  insertEntry,
+  insertGame,
+  insertUser,
+  newId,
+} from '../test/factories';
+import { createFakeCaptureStorage } from '../test/fakeCaptureStorage';
 import { BookmarkModel, toBookmark } from './Bookmark.model';
+import { CaptureModel } from './Capture.model';
 import { REMOVED_TTL_SECONDS } from './fields';
 import { GameModel, toGame } from './Game.model';
 import { JournalEntryModel, toEntry } from './JournalEntry.model';
@@ -17,6 +26,8 @@ import { SessionModel } from './Session.model';
 import { UserModel, toUser } from './User.model';
 
 withTestDatabase();
+
+const storage = createFakeCaptureStorage();
 
 const INTERNAL_FIELDS = ['_id', '__v', 'deletedAt', 'normalizedTitle', 'deletedWithGame'];
 
@@ -84,6 +95,23 @@ describe('indexes', () => {
     await insertBookmark(userId, entryId);
     const error = await duplicateError(() => insertBookmark(userId, entryId, { color: 'rose' }));
     expect(isDuplicateKeyError(error)).toBe(true);
+  });
+});
+
+describe('captures (013)', () => {
+  it('are looked up by player and by entry', async () => {
+    const indexes = await CaptureModel.listIndexes();
+    expect(indexes.map((index) => index.name).sort()).toEqual([
+      '_id_',
+      'captures_by_entry',
+      'captures_of_player',
+    ]);
+  });
+
+  it('start loose, with the time they were uploaded', async () => {
+    const capture = await insertCapture(newId());
+    expect(capture.entryId).toBeNull();
+    expect(capture.createdAt).toBeInstanceOf(Date);
   });
 });
 
@@ -174,9 +202,12 @@ describe('conversion to contracts', () => {
       startedAt: new Date('2026-09-02T00:00:00.000Z'),
       categoryRatings: { music: 5 },
       suggestedGames: ['A'],
-      images: ['/mock/captures/a-1.svg'],
+      captures: [
+        { captureId: newId(), publicId: 'test/second' },
+        { captureId: newId(), publicId: 'test/first' },
+      ],
     });
-    const entry = toEntry(doc);
+    const entry = toEntry(doc, storage);
     expectContract(entry, journalEntrySchema);
     expect(entry).toMatchObject({
       id: doc._id.toString(),
@@ -186,13 +217,33 @@ describe('conversion to contracts', () => {
       loggedAt: '2026-10-28T21:00:00.000Z',
       categoryRatings: { music: 5 },
     });
+    // In the order they are kept, signed by the storage.
+    expect(entry.captures).toEqual(
+      doc.captures!.map(({ captureId, publicId }) => ({
+        id: captureId.toString(),
+        ...storage.urls(publicId),
+      })),
+    );
+  });
+
+  it('reads an entry saved before captures existed as one without them', async () => {
+    const { insertedId } = await JournalEntryModel.collection.insertOne({
+      userId: newId(),
+      gameId: newId(),
+      status: 'playing',
+      images: ['/mock/captures/a-1.svg'],
+      loggedAt: new Date(),
+      deletedAt: null,
+    });
+    const doc = await JournalEntryModel.findById(insertedId).lean();
+    expect(toEntry(doc!, storage).captures).toEqual([]);
   });
 
   it('leaves out of an entry what it does not have', async () => {
-    const entry = toEntry(await insertEntry(newId(), newId()));
+    const entry = toEntry(await insertEntry(newId(), newId()), storage);
     expectContract(entry, journalEntrySchema);
     expect(Object.keys(entry).sort()).toEqual(
-      ['gameId', 'id', 'images', 'loggedAt', 'status', 'userId'].sort(),
+      ['captures', 'gameId', 'id', 'loggedAt', 'status', 'userId'].sort(),
     );
   });
 

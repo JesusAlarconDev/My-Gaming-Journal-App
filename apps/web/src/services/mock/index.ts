@@ -160,7 +160,7 @@ export function createMockServices({
     gameId,
     ...writtenFields(fields),
     loggedAt: new Date().toISOString(),
-    images: [],
+    captures: [],
   });
   const hasEntry = (gameId: string) =>
     store.entries().some((entry) => entry.userId === MOCK_USER.id && entry.gameId === gameId);
@@ -288,7 +288,7 @@ export function createMockServices({
             gameId: existing.gameId,
             ...writtenFields(input),
             loggedAt: existing.loggedAt,
-            images: existing.images,
+            captures: existing.captures,
           };
           if (existing.suggestedGames) updated.suggestedGames = existing.suggestedGames;
           store.replaceEntry(updated);

@@ -3,7 +3,7 @@ import { GameModel } from '../models/Game.model';
 import { JournalEntryModel } from '../models/JournalEntry.model';
 import { as, errorCode, signedInUser, type SignedInUser } from '../test/api';
 import { withTestDatabase } from '../test/db';
-import { insertBookmark, insertEntry, insertGame } from '../test/factories';
+import { insertBookmark, insertCapture, insertEntry, insertGame } from '../test/factories';
 
 withTestDatabase();
 
@@ -94,5 +94,28 @@ describe('two players never see or touch each other’s data (CA 11)', () => {
       .post('/api/v1/bookmarks')
       .send({ entryId: entry._id.toString(), style: 'tab', color: 'blue' });
     expect(response.status).toBe(201);
+  });
+});
+
+describe('captures belong to their player (013 CA 11)', () => {
+  it('cannot be used or removed by another one', async () => {
+    const robin = await signedInUser({ email: 'robin@example.com' });
+    const alex = await signedInUser({ email: 'alex@example.com' });
+    const capture = await insertCapture(robin.id);
+    const captureId = capture._id.toString();
+    const game = await insertGame(alex.id, { title: 'Hades' });
+    const used = await as(alex)
+      .post('/api/v1/entries')
+      .send({ gameId: game._id.toString(), status: 'playing', captureIds: [captureId] });
+    expect(used.status).toBe(400);
+    expect(errorCode(used)).toBe('invalid');
+
+    const robinsGame = await insertGame(robin.id, { title: 'Hades' });
+    const entry = await insertEntry(robin.id, robinsGame._id, {
+      captures: [{ captureId: capture._id, publicId: capture.publicId }],
+    });
+    const path = `/api/v1/entries/${entry._id.toString()}/captures/${captureId}`;
+    await expectNotFound(as(alex).delete(path));
+    expect((await JournalEntryModel.findById(entry._id).lean())?.captures).toHaveLength(1);
   });
 });

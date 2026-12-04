@@ -23,7 +23,7 @@ export type CategoryRatings = z.infer<typeof categoryRatingsSchema>;
 /** One entry per (userId, gameId). Dates are ISO 8601 strings. */
 export type JournalEntry = z.infer<typeof journalEntrySchema>;
 
-/** Fields the player writes. The service adds `id`, `userId`, `loggedAt` and `images`. */
+/** Fields the player writes. The service adds `id`, `userId`, `loggedAt` and `captures`. */
 export type JournalEntryInput = z.infer<typeof journalEntryInputSchema>;
 
 /** The same, for a catalogue game given by its id instead of the player's game. */

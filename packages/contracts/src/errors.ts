@@ -12,6 +12,9 @@ export const API_ERROR_CODES = [
   'email_taken',
   'rate_limited',
   'provider_unavailable',
+  'image_too_large',
+  'unsupported_image',
+  'storage_unavailable',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

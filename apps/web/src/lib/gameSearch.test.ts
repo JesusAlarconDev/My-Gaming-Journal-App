@@ -15,7 +15,7 @@ const entry = (gameId: string): JournalEntry => ({
   gameId,
   status: 'playing',
   loggedAt: '2026-01-01T00:00:00.000Z',
-  images: [],
+  captures: [],
 });
 
 const collection: CollectionItem[] = [

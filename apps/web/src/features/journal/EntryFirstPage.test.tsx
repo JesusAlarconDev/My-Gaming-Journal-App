@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { render } from '@/test/render';
 import { EntryFirstPage } from './EntryFirstPage';
-import { COMPLETE_ENTRY, makeItem } from './testItems';
+import { COMPLETE_ENTRY, makeItem, makeCaptures } from './testItems';
 
 describe('EntryFirstPage', () => {
   it('shows the name, cover, three captures, rating and text of a complete entry', () => {
@@ -37,19 +37,23 @@ describe('EntryFirstPage', () => {
     });
 
     it('fills only the available frames with 1 image', () => {
-      render(<EntryFirstPage item={makeItem({ images: ['/a.png'] })} />);
+      render(<EntryFirstPage item={makeItem({ captures: makeCaptures('/a.png') })} />);
       expect(captures().children).toHaveLength(3);
       expect(within(captures()).getAllByRole('img')).toHaveLength(1);
     });
 
     it('shows the 3 images when there are exactly 3', () => {
-      render(<EntryFirstPage item={makeItem({ images: ['/a.png', '/b.png', '/c.png'] })} />);
+      render(
+        <EntryFirstPage
+          item={makeItem({ captures: makeCaptures('/a.png', '/b.png', '/c.png') })}
+        />,
+      );
       expect(within(captures()).getAllByRole('img')).toHaveLength(3);
     });
 
     it('shows only the first 3 when there are more', () => {
       const images = ['/a.png', '/b.png', '/c.png', '/d.png', '/e.png'];
-      render(<EntryFirstPage item={makeItem({ images })} />);
+      render(<EntryFirstPage item={makeItem({ captures: makeCaptures(...images) })} />);
       const shown = within(captures()).getAllByRole('img');
       expect(shown.map((img) => img.getAttribute('src'))).toEqual(['/a.png', '/b.png', '/c.png']);
     });
@@ -88,13 +92,15 @@ describe('EntryFirstPage', () => {
     const next = () => screen.getByRole('button', { name: 'Captura siguiente' });
 
     it('shows three frames in a row by default and no carousel controls', () => {
-      render(<EntryFirstPage item={makeItem({ images })} />);
+      render(<EntryFirstPage item={makeItem({ captures: makeCaptures(...images) })} />);
       expect(within(group()).getAllByRole('img')).toHaveLength(3);
       expect(screen.queryByRole('button', { name: /Captura/ })).not.toBeInTheDocument();
     });
 
     it('shows a single capture with controls when compact', () => {
-      render(<EntryFirstPage item={makeItem({ images })} compactCaptures />);
+      render(
+        <EntryFirstPage item={makeItem({ captures: makeCaptures(...images) })} compactCaptures />,
+      );
       expect(within(group()).getAllByRole('img')).toHaveLength(1);
       expect(screen.getByText('Captura 1 de 3')).toBeInTheDocument();
       fireEvent.click(next());
@@ -103,7 +109,7 @@ describe('EntryFirstPage', () => {
     });
 
     it('keeps the capture on show when the book crosses the threshold and comes back', () => {
-      const item = makeItem({ images });
+      const item = makeItem({ captures: makeCaptures(...images) });
       const { rerender } = render(<EntryFirstPage item={item} compactCaptures />);
       fireEvent.click(next());
       fireEvent.click(next());
@@ -127,7 +133,7 @@ describe('EntryFirstPage', () => {
     it('only walks through the first three of more than three images', () => {
       render(
         <EntryFirstPage
-          item={makeItem({ images: [...images, '/d.png', '/e.png'] })}
+          item={makeItem({ captures: makeCaptures(...images, '/d.png', '/e.png') })}
           compactCaptures
         />,
       );
@@ -138,8 +144,8 @@ describe('EntryFirstPage', () => {
     });
 
     it('starts again on the first capture for another entry', () => {
-      const a = makeItem({ id: 'a', images });
-      const b = makeItem({ id: 'b', images });
+      const a = makeItem({ id: 'a', captures: makeCaptures(...images) });
+      const b = makeItem({ id: 'b', captures: makeCaptures(...images) });
       const { rerender } = render(<EntryFirstPage key="a" item={a} compactCaptures />);
       fireEvent.click(next());
       rerender(<EntryFirstPage key="b" item={b} compactCaptures />);

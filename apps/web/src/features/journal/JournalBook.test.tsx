@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { openToFirstEntry } from '@/test/book';
 import { render } from '@/test/render';
 import { JournalBook } from './JournalBook';
-import { COMPLETE_ENTRY, makeItem } from './testItems';
+import { COMPLETE_ENTRY, makeItem, makeCaptures } from './testItems';
 
 // From the oldest entry to the newest, as the journal page hands them over: the book opens on Hades.
 const items = [
@@ -132,7 +132,7 @@ describe('JournalBook edge cases', () => {
   });
 
   it('passes the narrow-book mode to the captures', () => {
-    const withImages = [makeItem({ images: ['/a.png', '/b.png', '/c.png'] })];
+    const withImages = [makeItem({ captures: makeCaptures('/a.png', '/b.png', '/c.png') })];
     render(<JournalBook items={withImages} layout="single" compactCaptures />);
     openBook();
     expect(screen.getByText('Captura 1 de 3')).toBeInTheDocument();

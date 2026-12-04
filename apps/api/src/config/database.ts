@@ -1,11 +1,12 @@
 import mongoose from 'mongoose';
 import { BookmarkModel } from '../models/Bookmark.model';
+import { CaptureModel } from '../models/Capture.model';
 import { GameModel } from '../models/Game.model';
 import { JournalEntryModel } from '../models/JournalEntry.model';
 import { SessionModel } from '../models/Session.model';
 import { UserModel } from '../models/User.model';
 
-const MODELS = [UserModel, GameModel, JournalEntryModel, BookmarkModel, SessionModel];
+const MODELS = [UserModel, GameModel, JournalEntryModel, BookmarkModel, SessionModel, CaptureModel];
 
 // Indexes are built once, on purpose, by `connectDatabase`: background builds cannot be awaited.
 mongoose.set('autoIndex', false);

@@ -71,7 +71,7 @@ export interface JournalService {
   ): Promise<{ game: Game; entry: JournalEntry }>;
   /**
    * Replaces what the player wrote in an entry. The `id`, the game, the logged date and the
-   * images stay as they were. Raises `not_found` for an unknown entry and `invalid` for bad data.
+   * captures stay as they were. Raises `not_found` for an unknown entry and `invalid` for bad data.
    */
   updateEntry(id: string, input: Omit<JournalEntryInput, 'gameId'>): Promise<JournalEntry>;
   /** Removes an entry; its game stays. Raises `not_found` for an unknown entry. */

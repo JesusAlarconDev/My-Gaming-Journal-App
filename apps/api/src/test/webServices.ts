@@ -3,6 +3,7 @@ import type { User } from '@game-journal/contracts';
 import { Types } from 'mongoose';
 import { createApp } from '../app';
 import { TEST_JWT_SECRET, TEST_RATE_LIMITS } from './api';
+import { createFakeCaptureStorage, type FakeCaptureStorage } from './fakeCaptureStorage';
 import { createFakeCatalog, type FakeCatalog } from './fakeCatalog';
 // The web's own HTTP services, as the app runs them. Second exception to "the API never imports
 // the web" (the first is the seed), and only in tests: the contract test proves the web and the
@@ -65,6 +66,8 @@ export interface WebServices {
   browser(cookies?: CookieJar): Browser;
   /** The API’s fake game catalogue, which a test can take down. */
   catalog: FakeCatalog;
+  /** The API's fake storage of screenshots, which a test can take down. */
+  captures: FakeCaptureStorage;
   /** Stops the server. */
   close(): Promise<void>;
 }
@@ -77,7 +80,13 @@ let accounts = 0;
  */
 export async function startWebServices(): Promise<WebServices> {
   const catalog = createFakeCatalog();
-  const app = createApp({ jwtSecret: TEST_JWT_SECRET, rateLimits: TEST_RATE_LIMITS, catalog });
+  const captures = createFakeCaptureStorage();
+  const app = createApp({
+    jwtSecret: TEST_JWT_SECRET,
+    rateLimits: TEST_RATE_LIMITS,
+    catalog,
+    captures,
+  });
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>((resolve, reject) => {
     server.once('listening', resolve);
@@ -88,6 +97,7 @@ export async function startWebServices(): Promise<WebServices> {
 
   return {
     catalog,
+    captures,
     browser: (cookies = new CookieJar()) => {
       const services = createHttpServices({ baseUrl, fetch: cookies.fetch });
       return {

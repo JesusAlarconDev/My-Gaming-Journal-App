@@ -1,13 +1,19 @@
 import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { CaptureCarousel } from './CaptureCarousel';
+import { makeCaptures } from './testItems';
 
 const THREE = ['/a.png', '/b.png', '/c.png'];
 
 function Harness({ images, start = 0 }: { images: string[]; start?: number }) {
   const [index, setIndex] = useState(start);
   return (
-    <CaptureCarousel images={images} gameTitle="Hades" index={index} onIndexChange={setIndex} />
+    <CaptureCarousel
+      captures={makeCaptures(...images)}
+      gameTitle="Hades"
+      index={index}
+      onIndexChange={setIndex}
+    />
   );
 }
 
@@ -127,7 +133,12 @@ describe('CaptureCarousel', () => {
   it('tells the parent which capture to show instead of keeping its own state', () => {
     const onIndexChange = vi.fn();
     render(
-      <CaptureCarousel images={THREE} gameTitle="Hades" index={1} onIndexChange={onIndexChange} />,
+      <CaptureCarousel
+        captures={makeCaptures(...THREE)}
+        gameTitle="Hades"
+        index={1}
+        onIndexChange={onIndexChange}
+      />,
     );
     fireEvent.click(next());
     expect(onIndexChange).toHaveBeenLastCalledWith(2);
@@ -138,7 +149,12 @@ describe('CaptureCarousel', () => {
   it('does not call back when a disabled button is pressed', () => {
     const onIndexChange = vi.fn();
     render(
-      <CaptureCarousel images={THREE} gameTitle="Hades" index={0} onIndexChange={onIndexChange} />,
+      <CaptureCarousel
+        captures={makeCaptures(...THREE)}
+        gameTitle="Hades"
+        index={0}
+        onIndexChange={onIndexChange}
+      />,
     );
     fireEvent.click(previous());
     expect(onIndexChange).not.toHaveBeenCalled();

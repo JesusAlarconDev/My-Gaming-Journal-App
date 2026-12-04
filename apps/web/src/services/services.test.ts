@@ -66,10 +66,10 @@ describe('mock services', () => {
 
   it('has 0 to 3 sample captures per entry, so the book shows photos and empty frames', async () => {
     const entries = await services.journal.listEntries();
-    entries.forEach((e) => expect(e.images.length).toBeLessThanOrEqual(3));
-    expect(entries.some((e) => e.images.length === 3)).toBe(true);
-    expect(entries.some((e) => e.images.length > 0 && e.images.length < 3)).toBe(true);
-    expect(entries.some((e) => e.images.length === 0)).toBe(true);
+    entries.forEach((e) => expect(e.captures.length).toBeLessThanOrEqual(3));
+    expect(entries.some((e) => e.captures.length === 3)).toBe(true);
+    expect(entries.some((e) => e.captures.length > 0 && e.captures.length < 3)).toBe(true);
+    expect(entries.some((e) => e.captures.length === 0)).toBe(true);
   });
 
   it('has a catalogue of 19 games with unique ids and titles', async () => {

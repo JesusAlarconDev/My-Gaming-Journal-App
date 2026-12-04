@@ -1,3 +1,4 @@
+import { CAPTURE_LIMIT } from '@game-journal/contracts';
 import { t } from './i18n';
 
 /** `spread` shows both pages of an entry; `single` shows one page at a time. */
@@ -22,8 +23,6 @@ export const BOOK_COMPACT_MAX_WIDTH = 550;
  * `animationend`; this timer is the fallback so a missed event can never leave a layer stuck.
  */
 export const BOOK_ANIMATION_SAFETY_MS = 1000;
-
-export const CAPTURE_SLOT_COUNT = 3;
 
 export const START_POSITION: BookPosition = { entryIndex: 0, side: 'first' };
 
@@ -117,14 +116,14 @@ export function isCompactWidth(width: number): boolean {
   return width <= BOOK_COMPACT_MAX_WIDTH;
 }
 
-export function canStepCapture(index: number, direction: CaptureDirection): boolean {
-  return direction === 'next' ? index < CAPTURE_SLOT_COUNT - 1 : index > 0;
+export function canStepCapture(index: number, direction: CaptureDirection, total: number): boolean {
+  return direction === 'next' ? index < total - 1 : index > 0;
 }
 
 /** Moves to the neighbouring capture; stops at the first and last one instead of wrapping around. */
-export function stepCapture(index: number, direction: CaptureDirection): number {
-  const clamped = Math.min(Math.max(index, 0), CAPTURE_SLOT_COUNT - 1);
-  if (!canStepCapture(clamped, direction)) return clamped;
+export function stepCapture(index: number, direction: CaptureDirection, total: number): number {
+  const clamped = Math.min(Math.max(index, 0), Math.max(total - 1, 0));
+  if (!canStepCapture(clamped, direction, total)) return clamped;
   return direction === 'next' ? clamped + 1 : clamped - 1;
 }
 
@@ -145,9 +144,9 @@ export function announcementLabel(
   return t('book.announcePage', { n, total, title, page: position.side === 'first' ? 1 : 2 });
 }
 
-/** Always `CAPTURE_SLOT_COUNT` slots: the first images, padded with `undefined` for placeholders. */
-export function captureSlots(images: readonly string[]): (string | undefined)[] {
-  return Array.from({ length: CAPTURE_SLOT_COUNT }, (_, index) => images[index]);
+/** Always `CAPTURE_LIMIT` slots: the first captures, padded with `undefined` for the free ones. */
+export function captureSlots<T>(captures: readonly T[]): (T | undefined)[] {
+  return Array.from({ length: CAPTURE_LIMIT }, (_, index) => captures[index]);
 }
 
 export interface StarOffset {

@@ -70,7 +70,7 @@ export function EntryFirstPage({
 
       {compactCaptures ? (
         <CaptureCarousel
-          images={entry.images}
+          captures={entry.captures}
           gameTitle={game.title}
           index={captureIndex}
           onIndexChange={setCaptureIndex}
@@ -81,8 +81,13 @@ export function EntryFirstPage({
           aria-label={t('book.captures')}
           className="grid grid-cols-3 gap-2 sm:gap-3"
         >
-          {captureSlots(entry.images).map((src, index) => (
-            <CaptureFrame key={index} n={index + 1} gameTitle={game.title} src={src} />
+          {captureSlots(entry.captures).map((capture, index) => (
+            <CaptureFrame
+              key={index}
+              n={index + 1}
+              gameTitle={game.title}
+              src={capture?.thumbUrl}
+            />
           ))}
         </div>
       )}

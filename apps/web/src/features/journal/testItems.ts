@@ -1,5 +1,10 @@
-import type { Game, JournalEntry } from '@game-journal/contracts';
+import type { EntryCapture, Game, JournalEntry } from '@game-journal/contracts';
 import type { JournalItem } from '@/lib/library';
+
+/** Captures whose thumbnail is the given address; the large version adds `?full`. */
+export function makeCaptures(...urls: string[]): EntryCapture[] {
+  return urls.map((url) => ({ id: url, url: `${url}?full`, thumbUrl: url }));
+}
 
 /** Builders for journal book tests. They never touch the mock data of the services. */
 export function makeItem(entry: Partial<JournalEntry> = {}, game: Partial<Game> = {}): JournalItem {
@@ -11,7 +16,7 @@ export function makeItem(entry: Partial<JournalEntry> = {}, game: Partial<Game> 
       gameId: 'g1',
       status: 'completed',
       loggedAt: '2026-01-01T00:00:00.000Z',
-      images: [],
+      captures: [],
       ...entry,
     },
   };

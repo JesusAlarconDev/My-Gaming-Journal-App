@@ -2,6 +2,7 @@ export * from './game';
 export * from './locale';
 export * from './user';
 export * from './journal-entry';
+export * from './captures';
 export * from './bookmark';
 export * from './text';
 export * from './errors';

@@ -21,7 +21,7 @@ function item(
           status,
           rating,
           loggedAt: '2026-01-01T00:00:00.000Z',
-          images: [],
+          captures: [],
         }
       : undefined,
   };

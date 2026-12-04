@@ -86,7 +86,7 @@ describe('the web services against the API: reading', () => {
         status: 'completed',
         rating: 5,
         loggedAt: '2026-10-28T21:00:00.000Z',
-        images: [],
+        captures: [],
       },
     ]);
   });
@@ -98,7 +98,7 @@ describe('the web services against the API: entries', () => {
     const gameId = game._id.toString();
 
     const entry = await services.journal.createEntry({ gameId, status: 'playing', rating: 4 });
-    expect(entry).toMatchObject({ gameId, status: 'playing', rating: 4, images: [] });
+    expect(entry).toMatchObject({ gameId, status: 'playing', rating: 4, captures: [] });
     expect(await services.journal.listEntries()).toEqual([entry]);
 
     await expectCode(

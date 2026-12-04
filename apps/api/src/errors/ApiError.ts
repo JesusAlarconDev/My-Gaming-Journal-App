@@ -14,6 +14,9 @@ export const ERROR_STATUS: Record<ApiErrorCode, number> = {
   email_taken: 409,
   rate_limited: 429,
   provider_unavailable: 503,
+  image_too_large: 413,
+  unsupported_image: 415,
+  storage_unavailable: 503,
 };
 
 /** An error the API answers with on purpose. Services throw it; `errorHandler` turns it into a response. */

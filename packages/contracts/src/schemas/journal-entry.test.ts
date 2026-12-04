@@ -7,8 +7,10 @@ import type {
   Rating,
   RatingCategory,
 } from '../journal-entry';
+import type { EntryCapture } from '../captures';
 import { TEXT_MAX } from '../text';
 import {
+  catalogEntryInputSchema,
   journalEntryFieldsSchema,
   journalEntryInputSchema,
   journalEntrySchema,
@@ -149,9 +151,43 @@ describe('journalEntrySchema', () => {
       status: 'playing',
       loggedAt: '2026-10-28T21:00:00.000Z',
       suggestedGames: ['A'],
-      images: [],
+      captures: [{ id: 'c1', url: 'https://x/1', thumbUrl: 'https://x/1t' }],
     };
     expect(journalEntrySchema.parse(entry)).toEqual(entry);
+  });
+
+  it('holds at most three captures (013 CA 3)', () => {
+    const capture = { id: 'c', url: 'u', thumbUrl: 't' };
+    const entry = {
+      id: 'e1',
+      userId: 'u1',
+      gameId: 'g1',
+      status: 'playing',
+      loggedAt: '2026-10-28T21:00:00.000Z',
+    };
+    const withCaptures = (count: number) =>
+      journalEntrySchema.safeParse({ ...entry, captures: Array(count).fill(capture) }).success;
+    expect(withCaptures(3)).toBe(true);
+    expect(withCaptures(4)).toBe(false);
+  });
+});
+
+describe('captureIds (013)', () => {
+  const inputs = [
+    ['journalEntryInputSchema', journalEntryInputSchema, VALID],
+    ['journalEntryFieldsSchema', journalEntryFieldsSchema, { status: 'playing' }],
+    ['catalogEntryInputSchema', catalogEntryInputSchema, { igdbId: 1, status: 'playing' }],
+  ] as const;
+
+  it.each(inputs)('%s takes up to three different ones, or none', (_name, schema, base) => {
+    const accepts = (captureIds?: string[]) => schema.safeParse({ ...base, captureIds }).success;
+    expect(accepts(undefined)).toBe(true);
+    expect(accepts([])).toBe(true);
+    expect(accepts(['a', 'b', 'c'])).toBe(true);
+    expect(accepts(['a', 'b', 'c', 'd'])).toBe(false);
+    expect(accepts(['a', 'a'])).toBe(false);
+    expect(accepts([''])).toBe(false);
+    expect(schema.parse(base)).not.toHaveProperty('captureIds');
   });
 });
 
@@ -173,6 +209,7 @@ describe('inferred types keep their shape', () => {
       startedAt?: string;
       completedAt?: string;
       playtimeMinutes?: number;
+      captureIds?: string[] | undefined;
     }>();
   });
 
@@ -192,7 +229,8 @@ describe('inferred types keep their shape', () => {
       dislikedText?: string;
       categoryRatings?: CategoryRatings;
       suggestedGames?: string[];
-      images: string[];
+      captures: EntryCapture[];
     }>();
+    expectTypeOf<EntryCapture>().toEqualTypeOf<{ id: string; url: string; thumbUrl: string }>();
   });
 });

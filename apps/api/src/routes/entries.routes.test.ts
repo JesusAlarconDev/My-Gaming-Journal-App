@@ -41,7 +41,7 @@ describe('GET and POST /api/v1/entries', () => {
       });
     expect(created.status).toBe(201);
     const entry = journalEntrySchema.parse(created.body);
-    expect(entry.images).toEqual([]);
+    expect(entry.captures).toEqual([]);
     expect(entry.loggedAt).not.toBe('2020-01-01T00:00:00.000Z');
     expectNoInternalFields(created);
 

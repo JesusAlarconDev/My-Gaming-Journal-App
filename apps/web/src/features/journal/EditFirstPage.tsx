@@ -144,8 +144,8 @@ export function EditFirstPage({
       </CoverAndRating>
 
       <div role="group" aria-label={t('book.captures')} className="grid grid-cols-3 gap-2 sm:gap-3">
-        {captureSlots([]).map((src, index) => (
-          <CaptureFrame key={index} n={index + 1} gameTitle={title ?? ''} src={src} />
+        {captureSlots([]).map((_, index) => (
+          <CaptureFrame key={index} n={index + 1} gameTitle={title ?? ''} />
         ))}
       </div>
 

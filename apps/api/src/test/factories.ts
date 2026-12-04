@@ -1,6 +1,7 @@
 import { normalizeTitle } from '@game-journal/contracts';
 import { Types } from 'mongoose';
 import { BookmarkModel, type BookmarkDoc } from '../models/Bookmark.model';
+import { CaptureModel, type CaptureDoc } from '../models/Capture.model';
 import { GameModel, type GameDoc } from '../models/Game.model';
 import { JournalEntryModel, type JournalEntryDoc } from '../models/JournalEntry.model';
 import { UserModel, type UserDoc } from '../models/User.model';
@@ -71,6 +72,25 @@ export async function insertBookmark(
     entryId,
     style: 'ribbon',
     color: 'sage',
+    ...fields,
+  });
+  return doc.toObject();
+}
+
+let captureCount = 0;
+
+/** A capture, loose unless the test says which entry it belongs to. */
+export async function insertCapture(
+  userId: Types.ObjectId,
+  fields: Partial<CaptureDoc> = {},
+): Promise<CaptureDoc> {
+  captureCount += 1;
+  const doc = await CaptureModel.create({
+    userId,
+    publicId: `test/inserted-${captureCount}`,
+    width: 1920,
+    height: 1080,
+    bytes: 1000,
     ...fields,
   });
   return doc.toObject();

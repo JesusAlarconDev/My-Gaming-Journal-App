@@ -7,7 +7,14 @@ import {
   type Rating,
 } from '@game-journal/contracts';
 import { Schema, model, type Types } from 'mongoose';
+import type { CaptureStorage } from '../services/captures/storage';
 import { LIVE_ONLY, REMOVED_TTL_SECONDS, withoutUndefined } from './fields';
+
+/** A screenshot of the entry, with what is needed to sign its addresses without another query. */
+export interface EntryCaptureDoc {
+  captureId: Types.ObjectId;
+  publicId: string;
+}
 
 export interface JournalEntryDoc {
   _id: Types.ObjectId;
@@ -23,7 +30,8 @@ export interface JournalEntryDoc {
   completedAt?: Date;
   playtimeMinutes?: number;
   suggestedGames?: string[];
-  images: string[];
+  /** In order. Entries saved before 013 do not have it. */
+  captures?: EntryCaptureDoc[];
   loggedAt: Date;
   /** When it was removed; `null` while it is live. */
   deletedAt: Date | null;
@@ -33,6 +41,14 @@ export interface JournalEntryDoc {
 
 const categoryRatingsSchema = new Schema(
   Object.fromEntries(RATING_CATEGORIES.map((category) => [category, { type: Number }])),
+  { _id: false },
+);
+
+const entryCaptureSchema = new Schema<EntryCaptureDoc>(
+  {
+    captureId: { type: Schema.Types.ObjectId, ref: 'Capture', required: true },
+    publicId: { type: String, required: true },
+  },
   { _id: false },
 );
 
@@ -49,7 +65,7 @@ const journalEntrySchema = new Schema<JournalEntryDoc>({
   completedAt: { type: Date },
   playtimeMinutes: { type: Number },
   suggestedGames: { type: [String], default: undefined },
-  images: { type: [String], default: [] },
+  captures: { type: [entryCaptureSchema], default: [] },
   loggedAt: { type: Date, required: true },
   deletedAt: { type: Date, default: null },
   deletedWithGame: { type: Boolean, default: false },
@@ -74,7 +90,8 @@ function ratedCategories(value: CategoryRatings | undefined): CategoryRatings | 
   return Object.keys(rated).length > 0 ? rated : undefined;
 }
 
-export function toEntry(doc: JournalEntryDoc): JournalEntry {
+/** The entry as the contract says it; the storage signs the addresses of its screenshots. */
+export function toEntry(doc: JournalEntryDoc, storage: Pick<CaptureStorage, 'urls'>): JournalEntry {
   return withoutUndefined({
     id: doc._id.toString(),
     userId: doc.userId.toString(),
@@ -90,6 +107,9 @@ export function toEntry(doc: JournalEntryDoc): JournalEntry {
     dislikedText: doc.dislikedText,
     categoryRatings: ratedCategories(doc.categoryRatings),
     suggestedGames: doc.suggestedGames ? [...doc.suggestedGames] : undefined,
-    images: [...doc.images],
+    captures: (doc.captures ?? []).map(({ captureId, publicId }) => ({
+      id: captureId.toString(),
+      ...storage.urls(publicId),
+    })),
   });
 }

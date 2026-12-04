@@ -17,7 +17,7 @@ const hadesEntry: JournalEntry = {
   gameId: 'hades',
   status: 'completed',
   loggedAt: '2026-09-20T22:10:00.000Z',
-  images: [],
+  captures: [],
 };
 
 const collection: CollectionItem[] = [

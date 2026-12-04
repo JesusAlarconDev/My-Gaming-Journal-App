@@ -19,7 +19,7 @@ const item = (n: number): JournalItem => ({
     gameId: `g${n}`,
     status: 'playing',
     loggedAt: `2026-01-0${n}T00:00:00.000Z`,
-    images: [],
+    captures: [],
   },
 });
 

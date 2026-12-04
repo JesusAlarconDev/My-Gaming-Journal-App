@@ -10,7 +10,7 @@ const SAVED: JournalEntry = {
   gameId: 'g1',
   status: 'playing',
   loggedAt: '2026-11-09T10:00:00.000Z',
-  images: [],
+  captures: [],
 };
 
 const ITEM = makeItem({ id: 'e1', ...COMPLETE_ENTRY });

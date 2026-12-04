@@ -1,10 +1,13 @@
-import type { JournalEntry } from '@game-journal/contracts';
+import type { EntryCapture, JournalEntry } from '@game-journal/contracts';
 
 const base = { userId: 'user-1' };
 
 /** Sample screenshots served from apps/web/public/mock/captures. */
-const captures = (name: string, count: number): string[] =>
-  Array.from({ length: count }, (_, i) => `/mock/captures/${name}-${i + 1}.svg`);
+const captures = (name: string, count: number): EntryCapture[] =>
+  Array.from({ length: count }, (_, i) => {
+    const url = `/mock/captures/${name}-${i + 1}.svg`;
+    return { id: `capture-${name}-${i + 1}`, url, thumbUrl: url };
+  });
 
 /** Generic placeholder titles; real recommendations arrive in a later phase. */
 const SAMPLE_SUGGESTED_GAMES = ['Juego de ejemplo A', 'Juego de ejemplo B', 'Juego de ejemplo C'];
@@ -24,7 +27,7 @@ export const MOCK_ENTRIES: JournalEntry[] = [
     dislikedText: 'El inventario se queda corto muy pronto.',
     categoryRatings: { gameplay: 5, story: 4, music: 5, graphics: 4 },
     suggestedGames: SAMPLE_SUGGESTED_GAMES,
-    images: captures('stardew', 3),
+    captures: captures('stardew', 3),
   },
   {
     ...base,
@@ -45,7 +48,7 @@ export const MOCK_ENTRIES: JournalEntry[] = [
     dislikedText: 'Las armas se rompen demasiado rápido.',
     categoryRatings: { gameplay: 5, story: 4, music: 4, graphics: 5 },
     suggestedGames: SAMPLE_SUGGESTED_GAMES,
-    images: captures('zelda', 3),
+    captures: captures('zelda', 3),
   },
   {
     ...base,
@@ -62,7 +65,7 @@ export const MOCK_ENTRIES: JournalEntry[] = [
     dislikedText: '',
     categoryRatings: { gameplay: 5, story: 5, music: 4, graphics: 5 },
     suggestedGames: SAMPLE_SUGGESTED_GAMES,
-    images: captures('hades', 3),
+    captures: captures('hades', 3),
   },
   {
     ...base,
@@ -77,7 +80,7 @@ export const MOCK_ENTRIES: JournalEntry[] = [
     dislikedText: 'La dificultad de algunas pantallas me frustró.',
     categoryRatings: { gameplay: 5, music: 5 },
     suggestedGames: SAMPLE_SUGGESTED_GAMES,
-    images: captures('celeste', 2),
+    captures: captures('celeste', 2),
   },
   {
     ...base,
@@ -90,7 +93,7 @@ export const MOCK_ENTRIES: JournalEntry[] = [
     likedText: 'La ambientación es preciosa.',
     dislikedText: 'Falta de guía: no sabía hacia dónde seguir.',
     suggestedGames: SAMPLE_SUGGESTED_GAMES,
-    images: captures('hollow', 1),
+    captures: captures('hollow', 1),
   },
   {
     ...base,
@@ -98,6 +101,6 @@ export const MOCK_ENTRIES: JournalEntry[] = [
     gameId: 'game-disco',
     status: 'backlog',
     loggedAt: '2026-05-02T12:00:00.000Z',
-    images: [],
+    captures: [],
   },
 ];

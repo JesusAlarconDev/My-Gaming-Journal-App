@@ -38,7 +38,7 @@ function item(title: string, options: Options = {}): CollectionItem {
           status: options.status,
           rating: options.rating,
           loggedAt: options.loggedAt ?? '2026-01-01T00:00:00.000Z',
-          images: [],
+          captures: [],
         } satisfies JournalEntry)
       : undefined,
   };

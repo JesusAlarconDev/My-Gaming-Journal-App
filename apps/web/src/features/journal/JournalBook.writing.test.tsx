@@ -82,7 +82,7 @@ function mockWrites() {
       id: 'new-1',
       userId: 'u1',
       loggedAt: '2026-11-09T12:00:00.000Z',
-      images: [],
+      captures: [],
       ...input,
     }));
   const updateEntry = vi

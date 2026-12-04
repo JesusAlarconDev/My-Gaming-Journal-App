@@ -8,6 +8,7 @@ import { toUser } from '../models/User.model';
 import { createAuthService } from '../services/auth.service';
 import { createTokens } from '../services/tokens';
 import { insertUser } from './factories';
+import { createFakeCaptureStorage } from './fakeCaptureStorage';
 import { createFakeCatalog } from './fakeCatalog';
 
 /** The `JWT_SECRET` of every test app. */
@@ -23,15 +24,20 @@ export const TEST_RATE_LIMITS: RateLimitSettings = {
   refresh: UNLIMITED,
   password: UNLIMITED,
   catalog: UNLIMITED,
+  captures: UNLIMITED,
 };
 
 /** The catalogue of the test app. Tests may take it down; `withTestPlayer` resets it. */
 export const testCatalog = createFakeCatalog();
 
+/** The storage of the test app. Tests may take it down; withTestPlayer empties it. */
+export const testCaptures = createFakeCaptureStorage();
+
 const app = createApp({
   jwtSecret: TEST_JWT_SECRET,
   rateLimits: TEST_RATE_LIMITS,
   catalog: testCatalog,
+  captures: testCaptures,
 });
 
 /** Opens sessions straight through the service, as signing in would, without hashing again. */
@@ -77,6 +83,7 @@ let player: SignedInUser | undefined;
 export function withTestPlayer(): void {
   beforeEach(async () => {
     testCatalog.reset();
+    testCaptures.reset();
     player = await signedInUser();
   });
   afterEach(() => {
@@ -108,6 +115,8 @@ const INTERNAL_FIELDS = new Set([
   'passwordHash',
   'refreshTokenHash',
   'previousTokenHash',
+  'publicId',
+  'captureId',
 ]);
 
 function internalFieldsIn(value: unknown, path = 'body'): string[] {

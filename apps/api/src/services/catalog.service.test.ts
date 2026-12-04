@@ -3,6 +3,7 @@ import { GameModel } from '../models/Game.model';
 import { JournalEntryModel } from '../models/JournalEntry.model';
 import { withTestDatabase } from '../test/db';
 import { insertEntry, insertGame, insertUser } from '../test/factories';
+import { createFakeCaptureStorage } from '../test/fakeCaptureStorage';
 import { createFakeCatalog } from '../test/fakeCatalog';
 import { getCatalogGame, searchCatalog } from './catalog.service';
 import { createEntryFromCatalog } from './entries.service';
@@ -19,6 +20,7 @@ import {
 withTestDatabase();
 
 const catalog = createFakeCatalog();
+const storage = createFakeCaptureStorage();
 const DAY = 86_400_000;
 
 let userId: Types.ObjectId;
@@ -177,19 +179,19 @@ describe('writing the entry of a catalogue game (012 CA 23, CA 24)', () => {
   const written = { status: 'completed', rating: 5 } as const;
 
   it('adds the game and its entry together', async () => {
-    const { game, entry } = await createEntryFromCatalog(catalog, user, {
+    const { game, entry } = await createEntryFromCatalog(catalog, storage, user, {
       igdbId: 101,
       ...written,
     });
     expect(game).toMatchObject({ igdbId: 101, title: 'Hollow Knight' });
-    expect(entry).toMatchObject({ gameId: game.id, ...written, images: [] });
+    expect(entry).toMatchObject({ gameId: game.id, ...written, captures: [] });
     expect(await listGames(user)).toEqual([game]);
   });
 
   it('uses the game already in the collection, without asking the catalogue', async () => {
     const owned = await addFromCatalog(catalog, user, 101);
     catalog.down = true;
-    const { game, entry } = await createEntryFromCatalog(catalog, user, {
+    const { game, entry } = await createEntryFromCatalog(catalog, storage, user, {
       igdbId: 101,
       ...written,
     });
@@ -202,7 +204,7 @@ describe('writing the entry of a catalogue game (012 CA 23, CA 24)', () => {
     const owned = await addFromCatalog(catalog, user, 101);
     await insertEntry(userId, (await GameModel.findById(owned.id).lean())!._id);
     await expect(
-      createEntryFromCatalog(catalog, user, { igdbId: 101, ...written }),
+      createEntryFromCatalog(catalog, storage, user, { igdbId: 101, ...written }),
     ).rejects.toMatchObject({ code: 'duplicate_entry' });
     expect(await JournalEntryModel.countDocuments()).toBe(1);
   });
@@ -212,7 +214,7 @@ describe('writing the entry of a catalogue game (012 CA 23, CA 24)', () => {
       .spyOn(JournalEntryModel, 'create')
       .mockRejectedValueOnce(new Error('no space left'));
     await expect(
-      createEntryFromCatalog(catalog, user, { igdbId: 101, ...written }),
+      createEntryFromCatalog(catalog, storage, user, { igdbId: 101, ...written }),
     ).rejects.toThrow('no space left');
     failure.mockRestore();
     expect(await GameModel.countDocuments()).toBe(0);
@@ -221,7 +223,7 @@ describe('writing the entry of a catalogue game (012 CA 23, CA 24)', () => {
   it('writes nothing when the catalogue is down', async () => {
     catalog.down = true;
     await expect(
-      createEntryFromCatalog(catalog, user, { igdbId: 101, ...written }),
+      createEntryFromCatalog(catalog, storage, user, { igdbId: 101, ...written }),
     ).rejects.toMatchObject({ code: 'provider_unavailable' });
     expect(await GameModel.countDocuments()).toBe(0);
     expect(await JournalEntryModel.countDocuments()).toBe(0);
@@ -229,8 +231,8 @@ describe('writing the entry of a catalogue game (012 CA 23, CA 24)', () => {
 
   it('writes one entry when two requests arrive together', async () => {
     const results = await Promise.allSettled([
-      createEntryFromCatalog(catalog, user, { igdbId: 101, ...written }),
-      createEntryFromCatalog(catalog, user, { igdbId: 101, ...written }),
+      createEntryFromCatalog(catalog, storage, user, { igdbId: 101, ...written }),
+      createEntryFromCatalog(catalog, storage, user, { igdbId: 101, ...written }),
     ]);
     expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
     expect(results.find((result) => result.status === 'rejected')).toMatchObject({

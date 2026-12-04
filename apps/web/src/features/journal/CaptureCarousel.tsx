@@ -1,17 +1,12 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import {
-  CAPTURE_SLOT_COUNT,
-  canStepCapture,
-  captureSlots,
-  stepCapture,
-  type CaptureDirection,
-} from '@/lib/book';
+import { CAPTURE_LIMIT, type EntryCapture } from '@game-journal/contracts';
+import { canStepCapture, captureSlots, stepCapture, type CaptureDirection } from '@/lib/book';
 import { useT } from '@/lib/i18n';
 import { BookIconButton } from './BookIconButton';
 import { CaptureFrame } from './CaptureFrame';
 
 interface CaptureCarouselProps {
-  images: readonly string[];
+  captures: readonly EntryCapture[];
   gameTitle: string;
   /** Index of the capture on show, from 0 to 2. Owned by the parent so it survives layout changes. */
   index: number;
@@ -23,11 +18,16 @@ interface CaptureCarouselProps {
  * focusable there (`aria-disabled`) so keyboard focus is not lost. With no captures at all it
  * shows a single empty frame and no controls.
  */
-export function CaptureCarousel({ images, gameTitle, index, onIndexChange }: CaptureCarouselProps) {
+export function CaptureCarousel({
+  captures,
+  gameTitle,
+  index,
+  onIndexChange,
+}: CaptureCarouselProps) {
   const t = useT();
   const label = t('book.captures');
 
-  if (images.length === 0) {
+  if (captures.length === 0) {
     return (
       <div role="group" aria-label={label}>
         {/* Spacers as wide as the buttons keep the frame the same size as when the arrows show. */}
@@ -41,12 +41,14 @@ export function CaptureCarousel({ images, gameTitle, index, onIndexChange }: Cap
   }
 
   const step = (direction: CaptureDirection) => {
-    if (canStepCapture(index, direction)) onIndexChange(stepCapture(index, direction));
+    if (canStepCapture(index, direction, CAPTURE_LIMIT)) {
+      onIndexChange(stepCapture(index, direction, CAPTURE_LIMIT));
+    }
   };
   const button = (direction: CaptureDirection) => (
     <BookIconButton
       label={t(direction === 'next' ? 'book.nextCapture' : 'book.previousCapture')}
-      inactive={!canStepCapture(index, direction)}
+      inactive={!canStepCapture(index, direction, CAPTURE_LIMIT)}
       onClick={() => step(direction)}
     >
       {direction === 'next' ? (
@@ -64,13 +66,13 @@ export function CaptureCarousel({ images, gameTitle, index, onIndexChange }: Cap
         <CaptureFrame
           n={index + 1}
           gameTitle={gameTitle}
-          src={captureSlots(images)[index]}
+          src={captureSlots(captures)[index]?.thumbUrl}
           className="min-w-0 flex-1"
         />
         {button('next')}
       </div>
       <p aria-live="polite" className="text-center text-sm text-cocoa-soft">
-        {t('book.captureIndicator', { n: index + 1, total: CAPTURE_SLOT_COUNT })}
+        {t('book.captureIndicator', { n: index + 1, total: CAPTURE_LIMIT })}
       </p>
     </div>
   );

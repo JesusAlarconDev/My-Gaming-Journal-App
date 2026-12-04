@@ -25,7 +25,7 @@ const COMPLETE: JournalEntry = {
   likedText: 'Me gustó.',
   dislikedText: 'No me gustó.',
   categoryRatings: { gameplay: 5, music: 3 },
-  images: [],
+  captures: [],
 };
 
 const MINIMAL: JournalEntry = {
@@ -34,7 +34,7 @@ const MINIMAL: JournalEntry = {
   gameId: 'g2',
   status: 'backlog',
   loggedAt: '2026-10-01T10:00:00.000Z',
-  images: [],
+  captures: [],
 };
 
 /** A valid draft to start from in the validation tests. */

@@ -266,40 +266,41 @@ describe('isCompactWidth', () => {
 
 describe('stepCapture', () => {
   it('moves one capture at a time in both directions', () => {
-    expect(stepCapture(0, 'next')).toBe(1);
-    expect(stepCapture(1, 'next')).toBe(2);
-    expect(stepCapture(2, 'previous')).toBe(1);
-    expect(stepCapture(1, 'previous')).toBe(0);
+    expect(stepCapture(0, 'next', 3)).toBe(1);
+    expect(stepCapture(1, 'next', 3)).toBe(2);
+    expect(stepCapture(2, 'previous', 3)).toBe(1);
+    expect(stepCapture(1, 'previous', 3)).toBe(0);
   });
 
   it('stops at the ends instead of wrapping around', () => {
-    expect(stepCapture(2, 'next')).toBe(2);
-    expect(stepCapture(0, 'previous')).toBe(0);
+    expect(stepCapture(2, 'next', 3)).toBe(2);
+    expect(stepCapture(0, 'previous', 3)).toBe(0);
   });
 
   it('reports the ends through canStepCapture', () => {
-    expect(canStepCapture(0, 'previous')).toBe(false);
-    expect(canStepCapture(0, 'next')).toBe(true);
-    expect(canStepCapture(1, 'previous')).toBe(true);
-    expect(canStepCapture(1, 'next')).toBe(true);
-    expect(canStepCapture(2, 'previous')).toBe(true);
-    expect(canStepCapture(2, 'next')).toBe(false);
+    expect(canStepCapture(0, 'previous', 3)).toBe(false);
+    expect(canStepCapture(0, 'next', 3)).toBe(true);
+    expect(canStepCapture(1, 'previous', 3)).toBe(true);
+    expect(canStepCapture(1, 'next', 3)).toBe(true);
+    expect(canStepCapture(2, 'previous', 3)).toBe(true);
+    expect(canStepCapture(2, 'next', 3)).toBe(false);
   });
 
   it('pulls an out-of-range index back inside the three captures', () => {
-    expect(stepCapture(7, 'next')).toBe(2);
-    expect(stepCapture(7, 'previous')).toBe(1);
-    expect(stepCapture(-3, 'previous')).toBe(0);
-    expect(stepCapture(-3, 'next')).toBe(1);
+    expect(stepCapture(7, 'next', 3)).toBe(2);
+    expect(stepCapture(7, 'previous', 3)).toBe(1);
+    expect(stepCapture(-3, 'previous', 3)).toBe(0);
+    expect(stepCapture(-3, 'next', 3)).toBe(1);
   });
 
   it('visits the three captures once each, going forward and back', () => {
     let index = 0;
     const forward = [index];
-    while (canStepCapture(index, 'next')) forward.push((index = stepCapture(index, 'next')));
+    while (canStepCapture(index, 'next', 3)) forward.push((index = stepCapture(index, 'next', 3)));
     expect(forward).toEqual([0, 1, 2]);
     const back = [index];
-    while (canStepCapture(index, 'previous')) back.push((index = stepCapture(index, 'previous')));
+    while (canStepCapture(index, 'previous', 3))
+      back.push((index = stepCapture(index, 'previous', 3)));
     expect(back).toEqual([2, 1, 0]);
   });
 });
