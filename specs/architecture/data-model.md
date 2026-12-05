@@ -145,6 +145,19 @@ La entrada guarda además `captures: [{ captureId, publicId }]`, en orden, para 
 
 Reglas: como mucho **3** por entrada (`CAPTURE_LIMIT`). Una captura es de una sola entrada. Eliminar una entrada (o su juego) y deshacerlo conserva sus capturas. La API borra del almacenamiento, al arrancar y cada hora, las sueltas de más de 24 horas y las de entradas que ya no existen. Los documentos anteriores con `images` se leen sin capturas (no hay datos de producción).
 
+## Respaldo (feature 014)
+
+No es una entidad guardada: es el **archivo** que el jugador descarga y puede volver a subir. Su esquema (`BackupFile`) vive en `contracts`, con una versión para poder leer los respaldos antiguos.
+
+| Parte | Contenido |
+|---|---|
+| Cabecera | Identificador de respaldo de Game Journal, `version` del formato y fecha en que se hizo |
+| Juegos | Los de la colección, con lo que muestra la Colección (`title`, `igdbId?`, `coverUrl?`, `platforms`, `genres`, `releaseYear?`) y una clave propia del archivo, a la que remiten entradas y marcapáginas |
+| Entradas | Todos los campos de `JournalEntry` salvo `id`, `userId`, `gameId` (sustituido por la clave del juego) y `captures`; `loggedAt` es el original |
+| Marcapáginas | `style` y `color`, de la entrada de un juego del archivo |
+
+No lleva ids de la base de datos, email, nombre, idioma, capturas, sesiones ni nada eliminado. Restaurar **solo añade**: un juego se reconoce por `igdbId` o, si es propio, por título (`normalizeTitle`); una entrada se omite si su juego ya tiene una; los marcapáginas solo acompañan a entradas añadidas y respetan `BOOKMARK_LIMIT`. Todo en una transacción. La forma exacta la fija el plan de la 014.
+
 ## Bookmark (feature 007)
 
 Marcapáginas que el usuario pone en una entrada desde el índice del libro. Vive en `packages/contracts` (`bookmark.ts`).

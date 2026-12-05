@@ -151,6 +151,10 @@ Las recomendaciones deberán explicar por qué un videojuego podría gustarle al
 
 Esta funcionalidad se desarrollará después del MVP.
 
+### 5.6. Tus datos (respaldo)
+
+La feature 014 añade al Perfil un **respaldo** de los datos del jugador: descarga un archivo JSON con sus juegos, entradas y marcapáginas (sin capturas, sin idioma y sin datos de la cuenta) y puede volver a subirlo, en su cuenta o en otra. Restaurar **solo añade lo que falta**: no duplica juegos, conserva las entradas que ya hay y no cambia nada; al terminar dice qué se añadió y qué se omitió.
+
 ## 6. Experiencia visual
 
 Dirección artística:
@@ -202,6 +206,7 @@ Incluido (Fase 3):
 - Persistencia en MongoDB a través de la API (hecho: 009 y 010).
 - Autenticación (hecho: 011; cuentas con email y contraseña, JWT y refresh token en cookie, ADR-004).
 - Integración con un proveedor externo de videojuegos (hecho: 012; IGDB, ADR-005; la cuenta de demostración empieza sin juegos).
+- Respaldo de los datos: descargarlos en un archivo y restaurarlos añadiendo lo que falta (014, ampliación tras el MVP).
 - Subida y almacenamiento de capturas de cada entrada (objetivo 3; hecho: 013; Cloudinary con direcciones firmadas, ADR-006; hasta 3 por entrada).
 
 No incluido inicialmente:
@@ -222,7 +227,7 @@ El MVP se entrega por fases. Cada feature tiene su spec en `specs/features/NNN-n
 | 0 — Foundation | Documentación de base: PRD, constitución, arquitectura, modelo de datos y ADR | — | Completada |
 | 1 — Frontend Foundation | Monorepo, Design System, navegación y vistas con datos mock | 001 App Shell & Design System | Completada |
 | 2 — Core Journal Experience | Diario y Colección completos con datos mock y persistencia local (ADR-002) | 002 Journal Book, 003 Create/Edit Entries, 004 Collection Navigation, 005 Delete Entries/Games, 006 Game Details, 007 Journal Index & Bookmarks, 008 Language Selector | Completada |
-| 3 — Backend Integration | API Express, persistencia en MongoDB, autenticación, proveedor de juegos y capturas | 009 base del backend (`apps/api` con MongoDB, con un usuario fijo; ADR-003), 010 conectar el frontend a la API, 011 autenticación, 012 proveedor externo de juegos, 013 subida de capturas | Completada |
+| 3 — Backend Integration | API Express, persistencia en MongoDB, autenticación, proveedor de juegos y capturas | 009 base del backend (`apps/api` con MongoDB, con un usuario fijo; ADR-003), 010 conectar el frontend a la API, 011 autenticación, 012 proveedor externo de juegos, 013 subida de capturas; ampliación: 014 respaldo de los datos | MVP completado (009 a 013); 014 en curso |
 | 4 — Personalized Discovery | My Taste y recomendaciones | Por definir | Después del MVP |
 
 Condiciones para pasar de fase:
